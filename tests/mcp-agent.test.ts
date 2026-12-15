@@ -79,6 +79,7 @@ const publishedTools = {
   opentv_get_job: ['jobId'],
   opentv_get_node: ['nodeId', 'projectId'],
   opentv_import_asset: ['position.x', 'position.y', 'projectId'],
+  opentv_import_feishu_doc: ['docUrl'],
   opentv_inspect_media: [],
   opentv_instantiate_template: ['templateId'],
   opentv_list_assets: ['projectId'],
@@ -1132,7 +1133,7 @@ describe('OpenTV Stage C MCP, Local Agent & Stitch Gate', () => {
     const probe = await checkStdioMcpTransport(codexRes.transportConfig as any);
     assert.equal(probe.ok, true, `Managed launcher handshake failed: ${probe.error}`);
     assert.equal(probe.serverName, 'opentv');
-    assert.ok((probe.toolCount ?? 0) >= 28);
+    assert.ok((probe.toolCount ?? 0) >= 29);
     assert.ok((probe.resourceCount ?? 0) >= 4);
 
     // Secret redaction check
@@ -1165,7 +1166,7 @@ describe('OpenTV Stage C MCP, Local Agent & Stitch Gate', () => {
     try {
       const { url } = await handle.listen(0, '127.0.0.1');
 
-      // 1. /api/mcp/config returns full 32-tool catalog (28 core + 3 Sculta/Stage3D + 1 Local H3), 4 resources, and expanded hosts
+      // 1. /api/mcp/config returns full 33-tool catalog (28 core + 1 Feishu import + 3 Sculta/Stage3D + 1 Local H3), 5 resources, and expanded hosts
       const cfgRes = await fetch(`${url}/api/mcp/config`);
       assert.equal(cfgRes.status, 200);
       const cfg = (await cfgRes.json()) as {
@@ -1175,7 +1176,7 @@ describe('OpenTV Stage C MCP, Local Agent & Stitch Gate', () => {
         resources: Array<{ uri: string }>;
       };
       assert.equal(cfg.recommendedTimeoutSec, 1200);
-      assert.equal(cfg.tools.length, 32);
+      assert.equal(cfg.tools.length, 33);
       assert.equal(cfg.resources.length, 5);
       const clientIds = new Set(cfg.clients.map((c) => c.id));
       for (const expectedClient of ['codex', 'claude-code', 'antigravity', 'cursor', 'dsh', 'opencode', 'workbuddy', 'deepseek', 'chatgpt']) {
@@ -1208,7 +1209,7 @@ describe('OpenTV Stage C MCP, Local Agent & Stitch Gate', () => {
       assert.notEqual(docCall.isError, true);
       const doc = docCall.structuredContent!;
       assert.equal(doc.ok, true);
-      assert.equal(doc.mcp.toolCount, 32);
+      assert.equal(doc.mcp.toolCount, 33);
       assert.equal(doc.mcp.resourceCount, 5);
       assert.equal(doc.mcp.recommendedTimeoutSec, 1200);
       assert.equal(typeof doc.media.ffmpegAvailable, 'boolean');

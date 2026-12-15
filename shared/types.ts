@@ -417,6 +417,8 @@ export interface AgentToolCall {
   error?: string;
 }
 
+export type AgentPluginId = 'feishu-doc-importer' | 'web-markdown-importer';
+
 export interface AgentMessage {
   id: string;
   role: 'user' | 'assistant' | 'system';
@@ -426,6 +428,7 @@ export interface AgentMessage {
   modelId?: string;
   mentions?: MentionItem[];
   attachments?: AssetRef[];
+  plugins?: AgentPluginId[];
   toolCalls?: AgentToolCall[];
   streaming?: boolean;
 }
@@ -519,6 +522,171 @@ export interface AppEvent {
   jobId?: string;
   payload?: Record<string, unknown>;
   timestamp: string;
+}
+
+// ==================== PLUGINS ====================
+
+export type PluginId =
+  | 'local-folder-sync'
+  | 'feishu-doc-importer'
+  | 'web-markdown-importer'
+  | (string & {});
+
+export type PluginStatus = 'active' | 'upcoming';
+
+export type FeishuAuthMode = 'auto' | 'lark-cli' | 'openapi';
+
+export type FeishuApiBase = 'feishu' | 'lark';
+
+export interface FeishuPluginStoredConfig {
+  appId?: string;
+  appSecret?: string;
+  apiBase?: FeishuApiBase;
+  preferredMode?: FeishuAuthMode;
+  updatedAt?: string;
+}
+
+export interface FeishuPluginPublicConfig {
+  configured: boolean;
+  appId?: string;
+  hasAppSecret: boolean;
+  appSecretPreview?: string;
+  apiBase: FeishuApiBase;
+  preferredMode: FeishuAuthMode;
+  source: 'config' | 'env' | 'none';
+  updatedAt?: string;
+}
+
+export type FeishuDocType = 'docx' | 'wiki' | 'base' | 'sheets' | 'unknown';
+
+export type FeishuCliSetupState =
+  | 'ready'
+  | 'not_installed'
+  | 'not_configured'
+  | 'not_logged_in'
+  | 'missing_scope';
+
+export interface FeishuLarkCliStatus {
+  installed: boolean;
+  version?: string;
+  loggedIn: boolean;
+  identity: 'user' | 'bot' | 'none';
+  brand?: string;
+  userName?: string;
+  setupState?: FeishuCliSetupState;
+  recommendedCommand?: string;
+  hasDocReadScope?: boolean;
+  hasBaseReadScope?: boolean;
+  hasSheetsReadScope?: boolean;
+  message?: string;
+}
+
+export interface FeishuTablePreview {
+  kind: 'base' | 'sheets';
+  tableId?: string;
+  tableName?: string;
+  columns: string[];
+  rowCount: number;
+  totalRows?: number;
+  truncated?: boolean;
+  availableTables?: Array<{ id: string; name: string }>;
+}
+
+export interface FeishuOpenApiStatus {
+  configured: boolean;
+  appId?: string;
+  hasAppSecret: boolean;
+  appSecretPreview?: string;
+  apiBase: FeishuApiBase;
+  source: 'config' | 'env' | 'none';
+  verified?: boolean;
+  error?: string;
+}
+
+export interface FeishuCheckResult {
+  ok: boolean;
+  recommendedMode: 'lark-cli' | 'openapi' | 'none';
+  preferredMode: FeishuAuthMode;
+  larkCli: FeishuLarkCliStatus;
+  openApi: FeishuOpenApiStatus;
+  checkedAt: string;
+}
+
+export interface PluginCatalogItem {
+  id: PluginId;
+  status: PluginStatus;
+  category: 'workspace' | 'document';
+  version?: string;
+  skillName?: string;
+  titleZh: string;
+  titleEn: string;
+  descZh: string;
+  descEn: string;
+  capabilities: string[];
+  config?: FeishuPluginPublicConfig;
+  feishuStatus?: FeishuCheckResult;
+}
+
+export interface FetchedDocumentResult {
+  source: 'feishu' | 'markdown';
+  mode: 'lark-cli' | 'openapi' | 'paste' | 'file';
+  apiBase?: FeishuApiBase;
+  docType?: FeishuDocType;
+  docToken?: string;
+  sourceUrl?: string;
+  title: string;
+  markdown: string;
+  revisionId?: number;
+  charCount: number;
+  lineCount: number;
+  shotsPreviewCount?: number;
+  tablePreview?: FeishuTablePreview;
+  imageTokens?: string[];
+  warnings?: string[];
+}
+
+export interface ImportDocumentToProjectInput {
+  source: 'feishu' | 'markdown';
+  docUrl?: string;
+  feishuMode?: FeishuAuthMode;
+  feishuApiBase?: FeishuApiBase;
+  title?: string;
+  markdown?: string;
+  filename?: string;
+  inputMode?: 'paste' | 'file';
+  target: 'new-project' | 'existing-project';
+  projectId?: string;
+  canvasId?: string;
+  projectName?: string;
+  projectKind?: ProjectMetadata['kind'];
+  aspectRatio?: AspectRatio;
+  nodeType?: 'script' | 'text';
+  saveScriptAsset?: boolean;
+  downloadImages?: boolean;
+  imageTokens?: string[];
+  extractEntities?: boolean;
+  createCharacterNodes?: boolean;
+}
+
+export interface ImportDocumentToProjectResult {
+  project: ProjectMetadata;
+  canvas: CanvasDocument;
+  node: CanvasNode;
+  scriptAsset?: AssetRef;
+  downloadedAssets: AssetRef[];
+  entities: StoryEntity[];
+  createdCharacterNodes: CanvasNode[];
+  document: {
+    source: 'feishu' | 'markdown';
+    mode: 'lark-cli' | 'openapi' | 'paste' | 'file';
+    title: string;
+    docType?: FeishuDocType;
+    docToken?: string;
+    charCount: number;
+    lineCount: number;
+    shotCount: number;
+    warnings: string[];
+  };
 }
 
 export interface ScultaStatus {

@@ -2,6 +2,7 @@ import { buildAssetUrl } from '@shared/asset-urls';
 import type {
   AccountStatus,
   AgentExecutionMode,
+  AgentPluginId,
   AgentSession,
   AspectRatio,
   AssetItem,
@@ -9,11 +10,19 @@ import type {
   CanvasDocument,
   CanvasEdge,
   CanvasNode,
+  FeishuApiBase,
+  FeishuAuthMode,
+  FeishuCheckResult,
+  FeishuPluginPublicConfig,
+  FetchedDocumentResult,
+  ImportDocumentToProjectInput,
+  ImportDocumentToProjectResult,
   LocalAgentInfo,
   LocalH3DoctorReport,
   MentionItem,
   ModelDescriptor,
   ModelModality,
+  PluginCatalogItem,
   ProjectMetadata,
   ProviderConfig,
   ScultaBuildResult,
@@ -620,6 +629,7 @@ export const api = {
       mode?: AgentExecutionMode;
       mentions?: MentionItem[];
       attachments?: AssetRef[];
+      plugins?: AgentPluginId[];
       selectedNodeIds?: string[];
       canvasId?: string;
     },
@@ -755,6 +765,57 @@ export const api = {
     verify?: boolean;
   }): Promise<McpSetupResponse> {
     return request<McpSetupResponse>('/api/mcp/setup', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  },
+
+  async listPlugins(includeCheck = false): Promise<PluginCatalogItem[]> {
+    const data = await request<unknown>(`/api/plugins${includeCheck ? '?check=true' : ''}`);
+    return unwrap<PluginCatalogItem[]>(data, 'plugins');
+  },
+
+  async getFeishuPluginConfig(): Promise<FeishuPluginPublicConfig> {
+    const data = await request<unknown>('/api/plugins/feishu/config');
+    return unwrap<FeishuPluginPublicConfig>(data, 'config');
+  },
+
+  async saveFeishuPluginConfig(patch: {
+    appId?: string;
+    appSecret?: string;
+    clearAppSecret?: boolean;
+    apiBase?: FeishuApiBase;
+    preferredMode?: FeishuAuthMode;
+  }): Promise<FeishuPluginPublicConfig> {
+    const data = await request<unknown>('/api/plugins/feishu/config', {
+      method: 'PUT',
+      body: JSON.stringify(patch),
+    });
+    return unwrap<FeishuPluginPublicConfig>(data, 'config');
+  },
+
+  async checkFeishuPlugin(verifyOpenApi = false): Promise<FeishuCheckResult> {
+    return request<FeishuCheckResult>('/api/plugins/feishu/check', {
+      method: 'POST',
+      body: JSON.stringify({ verifyOpenApi }),
+    });
+  },
+
+  async fetchFeishuDoc(input: {
+    docUrl: string;
+    mode?: FeishuAuthMode;
+  }): Promise<FetchedDocumentResult> {
+    const data = await request<unknown>('/api/plugins/feishu/fetch', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+    return unwrap<FetchedDocumentResult>(data, 'document');
+  },
+
+  async importDocumentToProject(
+    input: ImportDocumentToProjectInput,
+  ): Promise<ImportDocumentToProjectResult> {
+    return request<ImportDocumentToProjectResult>('/api/plugins/import-to-project', {
       method: 'POST',
       body: JSON.stringify(input),
     });

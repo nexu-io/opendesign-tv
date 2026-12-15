@@ -3,6 +3,7 @@ import { CURATED_MODELS, DEFAULT_MODEL_BY_MODALITY } from '@shared/model-presets
 import type {
   AccountStatus,
   AgentExecutionMode,
+  AgentPluginId,
   AgentSession,
   AgentToolCall,
   AppEvent,
@@ -294,6 +295,11 @@ export interface AppState {
   activeDrawer: DrawerKind;
   viewMode: ViewMode;
   agentDock: AgentDockMode;
+  agentComposerDraft: {
+    plugins: AgentPluginId[];
+    prompt?: string;
+    focusNonce: number;
+  } | null;
   canvasToolMode: CanvasToolMode;
   canvasInputMode: CanvasInputMode;
   canvasScrollbarMode: CanvasScrollbarMode;
@@ -345,6 +351,7 @@ export interface AppState {
     launchAgent?: boolean;
     agentId?: string;
     modelId?: string;
+    skipTrackClick?: boolean;
   }) => Promise<ProjectMetadata>;
   updateProject: (
     projectId: string,
@@ -463,9 +470,16 @@ export interface AppState {
       mode?: AgentExecutionMode;
       mentions?: MentionItem[];
       attachments?: AssetRef[];
+      plugins?: AgentPluginId[];
       selectedNodeIds?: string[];
     },
   ) => Promise<void>;
+  launchPluginInAgent: (opts: {
+    pluginId: AgentPluginId;
+    prompt?: string;
+    preferNewCanvas?: boolean;
+  }) => Promise<{ projectId: string; canvasId?: string }>;
+  clearAgentComposerDraft: () => void;
 
   setActiveDrawer: (drawer: DrawerKind) => void;
   toggleDrawer: (drawer: Exclude<DrawerKind, null>) => void;
@@ -543,6 +557,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   activeDrawer: null,
   viewMode: 'canvas',
   agentDock: 'sidebar',
+  agentComposerDraft: null,
   canvasToolMode: 'select',
   canvasInputMode: readStoredCanvasInputMode(),
   canvasScrollbarMode: readStoredCanvasScrollbarMode(),
@@ -837,11 +852,13 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   createProject: async (input) => {
     workspaceNavSeq += 1;
-    trackUiClick('project_create', 'create_blank', {
-      project_kind: input.kind ?? 'short-drama',
-      aspect_ratio: input.aspectRatio ?? get().defaultAspectRatio,
-      has_initial_prompt: Boolean(input.initialPrompt?.trim()),
-    });
+    if (!input.skipTrackClick) {
+      trackUiClick('project_create', 'create_blank', {
+        project_kind: input.kind ?? 'short-drama',
+        aspect_ratio: input.aspectRatio ?? get().defaultAspectRatio,
+        has_initial_prompt: Boolean(input.initialPrompt?.trim()),
+      });
+    }
     const { project, canvas } = await api.createProject({
       name: input.name,
       kind: input.kind ?? 'short-drama',
@@ -2078,6 +2095,7 @@ export const useAppStore = create<AppState>((set, get) => ({
               createdAt: now,
               mentions: payload.mentions,
               attachments: payload.attachments,
+              ...(payload.plugins?.length ? { plugins: payload.plugins } : {}),
             },
             {
               id: tempAssistantId,
@@ -2159,6 +2177,68 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ viewMode });
   },
   setAgentDock: (agentDock) => set({ agentDock }),
+  clearAgentComposerDraft: () => set({ agentComposerDraft: null }),
+  launchPluginInAgent: async ({ pluginId, prompt, preferNewCanvas = false }) => {
+    const state = get();
+    trackUiClick('plugins', 'use_plugin_in_agent', {
+      plugin_id: pluginId,
+      has_prompt: Boolean(prompt?.trim()),
+    });
+
+    const projectExists = (id: string | null | undefined): id is string =>
+      Boolean(id && state.projects.some((p) => p.id === id));
+
+    const lastOpenProjectId = [...state.openProjectIds].reverse().find((id) => projectExists(id));
+    const reusableProjectId = !preferNewCanvas
+      ? projectExists(state.activeProjectId)
+        ? state.activeProjectId
+        : lastOpenProjectId ?? null
+      : null;
+
+    let projectId: string;
+    let canvasId: string | undefined;
+
+    if (reusableProjectId) {
+      projectId = reusableProjectId;
+      const targetCanvas =
+        (state.activeProjectId === reusableProjectId ? state.activeCanvasId : undefined) ??
+        state.projects.find((p) => p.id === reusableProjectId)?.activeCanvasId;
+      const opened = await get().openProject(projectId, targetCanvas);
+      if (!opened.ok) {
+        throw new Error(opened.error || 'Failed to open project canvas');
+      }
+      canvasId = opened.canvasId ?? targetCanvas;
+    } else {
+      const idx = state.projects.length + 1;
+      const isZh = state.locale === 'zh-CN';
+      const defaultName =
+        pluginId === 'feishu-doc-importer'
+          ? isZh
+            ? `飞书创作画布 ${idx}`
+            : `Feishu Studio ${idx}`
+          : isZh
+            ? `剧本创作画布 ${idx}`
+            : `Script Studio ${idx}`;
+      const created = await get().createProject({
+        name: defaultName,
+        kind: 'short-drama',
+        aspectRatio: state.defaultAspectRatio && state.defaultAspectRatio !== 'auto' ? state.defaultAspectRatio : '9:16',
+        skipTrackClick: true,
+      });
+      projectId = created.id;
+      canvasId = get().activeCanvasId ?? created.activeCanvasId ?? created.canvases?.[0]?.id;
+    }
+
+    set({
+      agentDock: 'sidebar',
+      agentComposerDraft: {
+        plugins: [pluginId],
+        ...(prompt ? { prompt } : {}),
+        focusNonce: Date.now(),
+      },
+    });
+    return { projectId, canvasId };
+  },
   setCanvasToolMode: (canvasToolMode) => set({ canvasToolMode }),
   setCanvasInputMode: (canvasInputMode) => {
     try {

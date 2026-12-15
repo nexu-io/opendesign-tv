@@ -8,6 +8,7 @@ import { DEFAULT_MODEL_BY_MODALITY, resolveModelAlias } from '../../shared/model
 import type {
   AgentExecutionMode,
   AgentMessage,
+  AgentPluginId,
   AgentSession,
   AgentToolCall,
   AspectRatio,
@@ -16,14 +17,19 @@ import type {
   CanvasDocument,
   CanvasEdge,
   CanvasNode,
+  FeishuAuthMode,
   LocalAgentInfo,
   MentionItem,
   NodeType,
 } from '../../shared/types.ts';
 import { emitEvent } from '../events.ts';
+import { redactSecrets } from '../mcp/doctor.ts';
 import { DEFAULT_MCP_TOOL_TIMEOUT_SEC } from '../mcp/hosts.ts';
 import { importProjectAssetAndAttach, inspectLocalMediaFile } from '../mcp/tools.ts';
 import { ffmpegMedia } from '../media/ffmpeg.ts';
+import { PluginError } from '../plugins/errors.ts';
+import { parseStructuredShotsFromMarkdown } from '../plugins/markdown-import.ts';
+import { PluginRegistry } from '../plugins/registry.ts';
 import { extractProjectEntities } from '../projects/entities.ts';
 import { ProjectStore, sanitizeId, writeJsonAtomic } from '../projects/store.ts';
 import { TemplateStore } from '../projects/templates.ts';
@@ -44,6 +50,7 @@ export interface AgentRuntimeDeps {
   providers?: ProviderService;
   executor?: WorkflowExecutor;
   templateStore?: TemplateStore;
+  pluginRegistry?: PluginRegistry;
   mcpUrl?: string;
 }
 
@@ -55,6 +62,7 @@ export interface SendAgentMessageInput {
   mode?: AgentExecutionMode;
   mentions?: MentionItem[];
   attachments?: AssetRef[];
+  plugins?: AgentPluginId[];
   mcpUrl?: string;
   signal?: AbortSignal;
 }
@@ -430,6 +438,74 @@ export const NATIVE_AGENT_TOOLS: ChatToolDefinition[] = [
       },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'feishu_check_status',
+      description:
+        'Check local lark-cli installation/auth readiness (with exact on-demand setup command) and optional Feishu OpenAPI configuration status without exposing secrets.',
+      parameters: {
+        type: 'object',
+        properties: {},
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'feishu_fetch_doc',
+      description:
+        'Read-only fetch and preview of a Feishu / Lark cloud document (/docx/, /wiki/), Bitable (/base/), or Spreadsheet (/sheets/) via local lark-cli or OpenAPI. Use this first to inspect content/storyboard rows before mutating the canvas.',
+      parameters: {
+        type: 'object',
+        required: ['docUrl'],
+        properties: {
+          docUrl: {
+            type: 'string',
+            description: 'Feishu/Lark URL (/docx/, /wiki/, /base/, /sheets/) or document token.',
+          },
+          mode: {
+            type: 'string',
+            enum: ['auto', 'lark-cli', 'openapi'],
+          },
+          maxPreviewChars: {
+            type: 'number',
+            description: 'Maximum Markdown preview characters to return (default 12000, max 40000).',
+          },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'feishu_import_to_canvas',
+      description:
+        'Import a Feishu / Lark cloud document (/docx/, /wiki/) or storyboard table (/base/, /sheets/) directly into the CURRENT active project canvas as a script/text node, saving Markdown to assets/scripts/ and optionally extracting character/scene/prop entities.',
+      parameters: {
+        type: 'object',
+        required: ['docUrl'],
+        properties: {
+          docUrl: {
+            type: 'string',
+            description: 'Feishu/Lark URL (/docx/, /wiki/, /base/, /sheets/) or document token.',
+          },
+          mode: {
+            type: 'string',
+            enum: ['auto', 'lark-cli', 'openapi'],
+          },
+          nodeType: {
+            type: 'string',
+            enum: ['script', 'text'],
+          },
+          title: { type: 'string' },
+          extractEntities: { type: 'boolean' },
+          createCharacterNodes: { type: 'boolean' },
+          downloadImages: { type: 'boolean' },
+        },
+      },
+    },
+  },
 ];
 
 function summarizeNode(node: CanvasNode): Record<string, unknown> {
@@ -694,10 +770,76 @@ export async function stageAgySessionMcpPlugin(
   return { pluginDir, cleanup };
 }
 
+const VALID_AGENT_PLUGINS = new Set<AgentPluginId>(['feishu-doc-importer', 'web-markdown-importer']);
+
+function sanitizeAgentPlugins(raw: unknown): AgentPluginId[] {
+  if (!Array.isArray(raw)) return [];
+  const deduped: AgentPluginId[] = [];
+  for (const item of raw) {
+    if (typeof item === 'string' && VALID_AGENT_PLUGINS.has(item as AgentPluginId)) {
+      const id = item as AgentPluginId;
+      if (!deduped.includes(id)) deduped.push(id);
+    }
+  }
+  return deduped;
+}
+
+const FEISHU_URL_HINT_RE = /https?:\/\/[a-z0-9.-]*\.(?:feishu\.cn|larksuite\.com|larkoffice\.com)\//i;
+
+function buildPluginContextGuidance(
+  plugins: AgentPluginId[],
+  latestUserMsg: string,
+  runtimeTarget: 'native' | 'local-cli' = 'native',
+): string {
+  const sections: string[] = [];
+  const hasFeishu = plugins.includes('feishu-doc-importer') || FEISHU_URL_HINT_RE.test(latestUserMsg);
+  const hasMarkdown = plugins.includes('web-markdown-importer');
+
+  if (hasFeishu) {
+    if (runtimeTarget === 'native') {
+      sections.push(
+        [
+          '[Active Plugin: Feishu / 飞书]',
+          '- Supported read-only Feishu sources: Cloud Docs (/docx/), Wiki (/wiki/), Bitable (/base/), and Spreadsheets (/sheets/).',
+          '- Prerequisite check & on-demand auth: if readiness is uncertain or a fetch fails with auth/CLI errors, call `feishu_check_status` and guide the user with the exact official `lark-cli` command (`npx @larksuite/cli@latest install` -> `lark-cli config init --new` -> `lark-cli auth login --recommend` or `lark-cli auth login --domain docs|base|sheets`), plus note the `/plugins` OpenAPI fallback.',
+          '- Read-first workflow: call `feishu_fetch_doc` first to inspect the document or storyboard table. Present a clear concise overview (title, source type, shot/row count, key points). If the user did not specify an action, ask whether they want to (1) summarize, (2) import as a script/text node into the current canvas via `feishu_import_to_canvas`, or (3) build a multi-shot storyboard workflow via `batch_build_workflow`.',
+          '- Never trigger paid image/video generation (`run_node` / `run_workflow`) after reading a Feishu doc/table unless the user explicitly asked to generate media in `auto` mode.',
+        ].join('\n'),
+      );
+    } else {
+      sections.push(
+        [
+          '[Active Plugin: Feishu / 飞书]',
+          '- Supported read-only Feishu sources: Cloud Docs (/docx/), Wiki (/wiki/), Bitable (/base/), and Spreadsheets (/sheets/).',
+          '- Read-first workflow: inspect local `lark-cli` readiness (`lark-cli auth status --json`) or read the document/table first (`lark-cli docs +fetch --as user`, `lark-cli base +record-list --as user`, `lark-cli sheets +table-get --as user`). If `lark-cli` is not installed or signed in, guide the user with `npx @larksuite/cli@latest install`, `lark-cli config init --new`, or `lark-cli auth login --recommend`.',
+          '- To import into the current OpenTV canvas or build multi-shot workflows, use the OpenTV MCP tools `opentv_import_feishu_doc` and `opentv_batch_build_workflow` (do not trigger paid media generation unless explicitly requested).',
+        ].join('\n'),
+      );
+    }
+  }
+
+  if (hasMarkdown) {
+    sections.push(
+      runtimeTarget === 'native'
+        ? [
+            '[Active Plugin: Markdown Script Importer / Markdown 剧本]',
+            '- Treat pasted Markdown scripts or uploaded `.md`/`.txt` attachments as source scripts: summarize shot structure, extract entities (`extract_entities`) when requested, or build script/storyboard nodes on the current canvas.',
+          ].join('\n')
+        : [
+            '[Active Plugin: Markdown Script Importer / Markdown 剧本]',
+            '- Treat pasted Markdown scripts or uploaded `.md`/`.txt` attachments as source scripts: summarize shot structure, extract entities via `opentv_extract_entities`, or build script/storyboard nodes via `opentv_batch_build_workflow`.',
+          ].join('\n'),
+    );
+  }
+
+  return sections.join('\n\n');
+}
+
 export class AgentRuntime {
   readonly projectStore: ProjectStore;
   readonly providers: ProviderService;
   readonly templateStore: TemplateStore;
+  readonly pluginRegistry: PluginRegistry;
   private executor?: WorkflowExecutor;
   private defaultMcpUrl: string;
 
@@ -705,6 +847,12 @@ export class AgentRuntime {
     this.projectStore = deps.projectStore;
     this.providers = deps.providers ?? getProviderService();
     this.templateStore = deps.templateStore ?? new TemplateStore();
+    this.pluginRegistry =
+      deps.pluginRegistry ??
+      new PluginRegistry({
+        store: this.projectStore,
+        providers: this.providers,
+      });
     this.executor = deps.executor;
     this.defaultMcpUrl = deps.mcpUrl ?? 'http://127.0.0.1:41730/mcp';
   }
@@ -919,6 +1067,7 @@ export class AgentRuntime {
     if (input.mode) session.mode = input.mode;
     if (input.canvasId) session.canvasId = input.canvasId;
 
+    const activePlugins = sanitizeAgentPlugins(input.plugins);
     const userMsg: AgentMessage = {
       id: `msg-${randomUUID().slice(0, 8)}`,
       role: 'user',
@@ -926,6 +1075,7 @@ export class AgentRuntime {
       createdAt: new Date().toISOString(),
       mentions: input.mentions,
       attachments: input.attachments,
+      ...(activePlugins.length > 0 ? { plugins: activePlugins } : {}),
     };
 
     const assistantMsg: AgentMessage = {
@@ -1015,6 +1165,8 @@ export class AgentRuntime {
         'get_job',
         'list_jobs',
         'inspect_media',
+        'feishu_check_status',
+        'feishu_fetch_doc',
       ].includes(name)
     ) {
       return { error: `Mode is "plan" (read-only). Tool "${name}" is disabled.` };
@@ -1513,6 +1665,133 @@ export class AgentRuntime {
         return { ok: true, jobId, cancelled, job };
       }
 
+      case 'feishu_check_status': {
+        const status = await this.pluginRegistry.checkFeishuStatus({ verifyOpenApi: false });
+        return {
+          ok: status.ok,
+          recommendedMode: status.recommendedMode,
+          preferredMode: status.preferredMode,
+          larkCli: status.larkCli,
+          openApi: status.openApi,
+          checkedAt: status.checkedAt,
+        };
+      }
+
+      case 'feishu_fetch_doc': {
+        const docUrl = typeof rawArgs.docUrl === 'string' ? rawArgs.docUrl.trim() : '';
+        if (!docUrl) {
+          return { ok: false, error: 'feishu_fetch_doc requires a non-empty docUrl' };
+        }
+        const rawMode = rawArgs.mode;
+        const mode: FeishuAuthMode | undefined =
+          rawMode === 'auto' || rawMode === 'lark-cli' || rawMode === 'openapi'
+            ? rawMode
+            : undefined;
+        const maxPreviewChars =
+          typeof rawArgs.maxPreviewChars === 'number' && Number.isFinite(rawArgs.maxPreviewChars)
+            ? Math.max(500, Math.min(40_000, Math.round(rawArgs.maxPreviewChars)))
+            : 12_000;
+        try {
+          const doc = await this.pluginRegistry.fetchFeishuDoc({ docUrl, mode });
+          const shotsPreviewCount =
+            doc.shotsPreviewCount ?? parseStructuredShotsFromMarkdown(doc.markdown).length;
+          const truncatedPreview = doc.markdown.length > maxPreviewChars;
+          return {
+            ok: true,
+            title: doc.title,
+            docType: doc.docType ?? 'unknown',
+            mode: doc.mode,
+            sourceUrl: doc.sourceUrl,
+            charCount: doc.charCount,
+            lineCount: doc.lineCount,
+            shotsPreviewCount,
+            ...(doc.tablePreview ? { tablePreview: doc.tablePreview } : {}),
+            imageCount: doc.imageTokens?.length ?? 0,
+            truncatedPreview,
+            markdownPreview: truncatedPreview
+              ? `${doc.markdown.slice(0, maxPreviewChars)}\n\n...[truncated for preview]`
+              : doc.markdown,
+            warnings: doc.warnings ?? [],
+          };
+        } catch (error) {
+          const code = error instanceof PluginError ? error.code : 'FEISHU_FETCH_FAILED';
+          const msg = redactSecrets(error instanceof Error ? error.message : String(error), process.env);
+          const status = await this.pluginRegistry.checkFeishuStatus({ verifyOpenApi: false }).catch(() => null);
+          return {
+            ok: false,
+            code,
+            error: msg,
+            ...(status
+              ? {
+                  setupGuide: {
+                    setupState: status.larkCli.setupState,
+                    recommendedCommand: status.larkCli.recommendedCommand,
+                    openApiConfigured: status.openApi.configured,
+                  },
+                }
+              : {}),
+          };
+        }
+      }
+
+      case 'feishu_import_to_canvas': {
+        const docUrl = typeof rawArgs.docUrl === 'string' ? rawArgs.docUrl.trim() : '';
+        if (!docUrl) {
+          return { ok: false, error: 'feishu_import_to_canvas requires a non-empty docUrl' };
+        }
+        const rawMode = rawArgs.mode;
+        const feishuMode: FeishuAuthMode | undefined =
+          rawMode === 'auto' || rawMode === 'lark-cli' || rawMode === 'openapi'
+            ? rawMode
+            : undefined;
+        try {
+          const res = await this.pluginRegistry.importToProject({
+            source: 'feishu',
+            docUrl,
+            feishuMode,
+            target: 'existing-project',
+            projectId,
+            canvasId,
+            nodeType: rawArgs.nodeType === 'text' ? 'text' : 'script',
+            title: typeof rawArgs.title === 'string' ? rawArgs.title : undefined,
+            extractEntities: rawArgs.extractEntities === true,
+            ...(typeof rawArgs.createCharacterNodes === 'boolean'
+              ? { createCharacterNodes: rawArgs.createCharacterNodes }
+              : {}),
+            downloadImages: rawArgs.downloadImages === true,
+          });
+          return {
+            ok: true,
+            projectId: res.project.id,
+            canvasId: res.canvas.id,
+            node: summarizeNode(res.node),
+            document: res.document,
+            scriptAssetPath: res.scriptAsset?.relativePath,
+            downloadedImagesCount: res.downloadedAssets.length,
+            entityCount: res.entities.length,
+            createdCharacterNodeIds: res.createdCharacterNodes.map((n) => n.id),
+          };
+        } catch (error) {
+          const code = error instanceof PluginError ? error.code : 'FEISHU_IMPORT_FAILED';
+          const msg = redactSecrets(error instanceof Error ? error.message : String(error), process.env);
+          const status = await this.pluginRegistry.checkFeishuStatus({ verifyOpenApi: false }).catch(() => null);
+          return {
+            ok: false,
+            code,
+            error: msg,
+            ...(status
+              ? {
+                  setupGuide: {
+                    setupState: status.larkCli.setupState,
+                    recommendedCommand: status.larkCli.recommendedCommand,
+                    openApiConfigured: status.openApi.configured,
+                  },
+                }
+              : {}),
+          };
+        }
+      }
+
       default:
         return { error: `Unknown tool: ${name}` };
     }
@@ -1529,17 +1808,25 @@ export class AgentRuntime {
     const targetModel = resolved.textModelOverride || session.modelId || DEFAULT_MODEL_BY_MODALITY.text;
     assistantMsg.modelId = targetModel;
 
+    const latestUserEntry = session.messages[session.messages.length - 2];
+    const pluginGuidance = buildPluginContextGuidance(
+      latestUserEntry?.plugins ?? [],
+      latestUserEntry?.content ?? '',
+      'native',
+    );
+
     const systemPrompt = [
       'You are OpenTV Studio Agent, an AI film/short-drama/motion-comic director and workflow architect.',
       `Active Project: "${project.name}" (id=${project.id}, kind=${project.kind}, aspectRatio=${project.aspectRatio}, rootDir=${project.rootDir}).`,
       `Active Canvas: "${canvas.name}" (id=${canvas.id}, nodes=${canvas.nodes.length}, edges=${canvas.edges.length}).`,
       `Execution Mode: ${session.mode}.`,
       'Default low-cost high-efficiency models: Text=`deepseek-ai/deepseek-v4.1-flash`, Image=`google/nano-banana-3/text-to-image` (or `openai/gpt-image-2.5-flare/text-to-image`), Video=`minimax/h3-developer/image-to-video` ($0.015/s) or `alibaba/happywan/image-to-video`, Audio=`google/gemini-2.5-flash-tts`.',
+      pluginGuidance,
       resolved.preferredMediaModels.length
         ? `User @mentioned media models (prefer using these): ${resolved.preferredMediaModels.join(', ')}`
         : '',
       resolved.contextLines.length ? `Referenced Context:\n${resolved.contextLines.join('\n')}` : '',
-      'When asked to create or modify workflows, call the provided canvas tools (`batch_build_workflow`, `add_node`, `connect_nodes`, `run_node`, `run_workflow`, `stitch_video`, etc.) directly, then report concise results in the user language.',
+      'When asked to create or modify workflows, call the provided canvas tools (`batch_build_workflow`, `add_node`, `connect_nodes`, `run_node`, `run_workflow`, `stitch_video`, `feishu_fetch_doc`, `feishu_import_to_canvas`, etc.) directly, then report concise results in the user language.',
     ]
       .filter(Boolean)
       .join('\n\n');
@@ -1621,10 +1908,25 @@ export class AgentRuntime {
         let toolResult: unknown;
         try {
           toolResult = await this.executeNativeTool(session, tc.function.name, parsedArgs);
-          toolRecord.status = 'completed';
-          toolRecord.resultSummary = JSON.stringify(toolResult).slice(0, 400);
+          const resultObj =
+            toolResult && typeof toolResult === 'object' && !Array.isArray(toolResult)
+              ? (toolResult as Record<string, unknown>)
+              : null;
+          const logicalError =
+            resultObj &&
+            (resultObj.ok === false || (typeof resultObj.error === 'string' && resultObj.error.trim().length > 0));
+          if (logicalError) {
+            toolRecord.status = 'error';
+            toolRecord.error =
+              typeof resultObj.error === 'string'
+                ? resultObj.error.slice(0, 400)
+                : JSON.stringify(toolResult).slice(0, 400);
+          } else {
+            toolRecord.status = 'completed';
+            toolRecord.resultSummary = JSON.stringify(toolResult).slice(0, 400);
+          }
         } catch (err) {
-          const errStr = err instanceof Error ? err.message : String(err);
+          const errStr = redactSecrets(err instanceof Error ? err.message : String(err), process.env);
           toolRecord.status = 'error';
           toolRecord.error = errStr;
           toolResult = { error: errStr };
@@ -1667,11 +1969,18 @@ export class AgentRuntime {
       throw new Error(`Local CLI agent "${session.agentId}" is not installed on this machine.`);
     }
 
-    const latestUserMsg = session.messages[session.messages.length - 2]?.content ?? '';
+    const latestUserEntry = session.messages[session.messages.length - 2];
+    const latestUserMsg = latestUserEntry?.content ?? '';
+    const pluginGuidance = buildPluginContextGuidance(
+      latestUserEntry?.plugins ?? [],
+      latestUserMsg,
+      'local-cli',
+    );
     const instructions = [
       `You are operating inside OpenTV project "${project.name}" (id=${project.id}, rootDir=${project.rootDir}, activeCanvasId=${session.canvasId ?? project.activeCanvasId}).`,
       `Project files: project.json, canvases/*.canvas.json, assets/{characters,images,videos,audio,scripts}/*, sessions/*.json.`,
-      `OpenTV MCP Server URL: ${mcpUrl} (you can inspect or mutate canvases, run nodes, and stitch video via OpenTV MCP tools or directly edit the project files cleanly).`,
+      `OpenTV MCP Server URL: ${mcpUrl} (you can inspect or mutate canvases, import Feishu docs/tables via opentv_import_feishu_doc, run nodes, and stitch video via OpenTV MCP tools or directly edit the project files cleanly).`,
+      pluginGuidance,
       resolved.preferredMediaModels.length
         ? `Preferred @mentioned models: ${resolved.preferredMediaModels.join(', ')}`
         : '',

@@ -47,6 +47,7 @@ import {
   getProviderService,
   ProviderService,
 } from '../providers/store.ts';
+import { PluginRegistry } from '../plugins/registry.ts';
 import { WorkflowExecutor } from '../workflows/executor.ts';
 import type { OpenTvTracker, RequestTrackingContext } from '../tracking.ts';
 import { redactSecrets } from './doctor.ts';
@@ -54,7 +55,7 @@ import { DEFAULT_MCP_TOOL_TIMEOUT_SEC } from './hosts.ts';
 import { readRuntimeState, resolveOpenTvHome } from './runtime-state.ts';
 
 export const OPENTV_MCP_INSTRUCTIONS =
-  'OpenTV Headless MCP server for local-first AI short dramas, motion comics, and infinite-canvas video workflows (28 tools, 4 resources). Call opentv_doctor to inspect local readiness, read opentv://skills/director when orchestrating multi-shot pipelines, import local files in one step with opentv_import_asset, track jobs with opentv_get_job/opentv_list_jobs, and verify outputs with opentv_inspect_media.';
+  'OpenTV Headless MCP server for local-first AI short dramas, motion comics, and infinite-canvas video workflows (33 tools, 5 resources). Call opentv_doctor to inspect local readiness, read opentv://skills/director when orchestrating multi-shot pipelines, import local files with opentv_import_asset or Feishu/Lark cloud scripts with opentv_import_feishu_doc, track jobs with opentv_get_job/opentv_list_jobs, and verify outputs with opentv_inspect_media.';
 
 export interface McpSessionState {
   currentProjectId?: string;
@@ -66,6 +67,7 @@ export interface McpDeps {
   providers: ProviderService;
   executor: WorkflowExecutor;
   templateStore?: TemplateStore;
+  pluginRegistry?: PluginRegistry;
   state?: McpSessionState;
   tracker?: OpenTvTracker;
   transport?: 'http' | 'stdio';
@@ -88,11 +90,16 @@ export function createDefaultMcpDeps(options: {
     createWorkflowProviderAdapter(providers),
   );
   const templateStore = new TemplateStore(options.templatesPath);
+  const pluginRegistry = new PluginRegistry({
+    store: projectStore,
+    providers,
+  });
   return {
     projectStore,
     providers,
     executor,
     templateStore,
+    pluginRegistry,
     state: {},
     ...(options.tracker ? { tracker: options.tracker } : {}),
     ...(options.transport ? { transport: options.transport } : {}),
@@ -2208,6 +2215,107 @@ export const OPENTV_MCP_TOOLS: McpToolDefinition[] = [
     },
   },
   {
+    name: 'opentv_import_feishu_doc',
+    title: 'Import Feishu / Lark Doc or Storyboard Table',
+    description:
+      'Fetch a Feishu / Lark cloud document (/docx/, /wiki/), Bitable (/base/), or Spreadsheet (/sheets/) via local lark-cli or configured Feishu OpenAPI credentials, save the Markdown script asset, create a script/text node in a new or existing OpenTV project canvas, and optionally extract characters/scenes/props.',
+    inputShape: {
+      docUrl: z
+        .string()
+        .min(1)
+        .describe(
+          'Feishu / Lark URL (https://*.feishu.cn/docx/..., /wiki/..., /base/..., /sheets/...) or document token.',
+        ),
+      mode: z
+        .enum(['auto', 'lark-cli', 'openapi'])
+        .optional()
+        .describe('Reading mode: auto (prefer local lark-cli), lark-cli, or openapi.'),
+      projectId: z
+        .string()
+        .optional()
+        .describe('Existing project ID to import into. Omit to create a new project.'),
+      canvasId: z
+        .string()
+        .optional()
+        .describe('Target canvas ID when importing into an existing project.'),
+      projectName: z
+        .string()
+        .optional()
+        .describe('Custom project name when creating a new project (defaults to doc title).'),
+      projectKind: z
+        .enum(['short-drama', 'comic-drama', 'video', 'custom'])
+        .optional()
+        .describe('Project kind when creating a new project (default: short-drama).'),
+      aspectRatio: ASPECT_RATIO_ENUM.optional(),
+      nodeType: z
+        .enum(['script', 'text'])
+        .optional()
+        .describe('Canvas node type to create for the imported script (default: script).'),
+      extractEntities: z
+        .boolean()
+        .optional()
+        .describe('Whether to extract characters, scenes, and props into the project story bible.'),
+      createCharacterNodes: z
+        .boolean()
+        .optional()
+        .describe('When extractEntities is true, also create character turnaround image nodes (default: true).'),
+      downloadImages: z
+        .boolean()
+        .optional()
+        .describe('Whether to download embedded Feishu document images into project assets/images/.'),
+    },
+    handler: async (args, deps) => {
+      const registry =
+        deps.pluginRegistry ??
+        new PluginRegistry({
+          store: deps.projectStore,
+          providers: deps.providers,
+        });
+      const target = args.projectId ? 'existing-project' : 'new-project';
+      const result = await registry.importToProject({
+        source: 'feishu',
+        docUrl: String(args.docUrl),
+        feishuMode: args.mode,
+        target,
+        ...(args.projectId ? { projectId: String(args.projectId) } : {}),
+        ...(args.canvasId ? { canvasId: String(args.canvasId) } : {}),
+        ...(args.projectName ? { projectName: String(args.projectName) } : {}),
+        ...(args.projectKind ? { projectKind: args.projectKind } : {}),
+        ...(args.aspectRatio ? { aspectRatio: args.aspectRatio } : {}),
+        nodeType: args.nodeType ?? 'script',
+        extractEntities: Boolean(args.extractEntities),
+        createCharacterNodes: args.createCharacterNodes,
+        downloadImages: Boolean(args.downloadImages),
+      });
+      rememberCurrent(deps, result.project.id, result.canvas.id);
+      if (target === 'new-project') {
+        deps.tracker?.trackWorkCreated({
+          source: 'import_feishu',
+          kind: result.project.kind,
+          aspectRatio: result.project.aspectRatio,
+          ctx: deps.trackingContext,
+        });
+      }
+      return {
+        ok: true,
+        project: {
+          id: result.project.id,
+          name: result.project.name,
+          kind: result.project.kind,
+          aspectRatio: result.project.aspectRatio,
+        },
+        canvasId: result.canvas.id,
+        canvasRevision: result.canvas.revision,
+        node: result.node,
+        ...(result.scriptAsset ? { scriptAsset: result.scriptAsset } : {}),
+        downloadedAssetCount: result.downloadedAssets.length,
+        entityCount: result.entities.length,
+        createdCharacterNodeCount: result.createdCharacterNodes.length,
+        document: result.document,
+      };
+    },
+  },
+  {
     name: 'opentv_build_3d_sculta',
     title: 'Build 3D Scene/Prop with Sculta',
     description:
@@ -2457,6 +2565,7 @@ const TOOL_CATEGORY_BY_NAME: Record<string, McpToolCategory> = {
   opentv_batch_build_workflow: 'canvas',
   opentv_list_assets: 'asset',
   opentv_import_asset: 'asset',
+  opentv_import_feishu_doc: 'asset',
   opentv_extract_entities: 'asset',
   opentv_inspect_media: 'asset',
   opentv_run_node: 'execution',

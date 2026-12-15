@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="feishu-teal" x1="12" y1="8.5" x2="32" y2="26" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00E5C8"/>
+      <stop offset="100%" stop-color="#00C4AB"/>
+    </linearGradient>
+    <linearGradient id="feishu-body" x1="16" y1="19" x2="41" y2="33" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E5EFF"/>
+      <stop offset="100%" stop-color="#1241C4"/>
+    </linearGradient>
+    <linearGradient id="feishu-wing" x1="7" y1="19" x2="29" y2="39" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B7BFF"/>
+      <stop offset="100%" stop-color="#2260F5"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.5" y="0.5" width="47" height="47" rx="11.5" fill="#FFFFFF" stroke="#E5E7EB"/>
+  <g transform="translate(5.2, 5.4) scale(0.78)">
+    <!-- Upper teal wing -->
+    <path d="M13 8.5 H27.2 C30.4 11.3 32.3 15.6 33.1 18.2 L26.6 25.2 C22.9 17.5 16.4 12.1 13 8.5 Z" fill="url(#feishu-teal)"/>
+    <!-- Sweeping cobalt right wing & body -->
+    <path d="M7 18.2 C10.4 22.6 15.2 26.8 19.6 28.4 C22.5 29.4 25.8 27.3 28.6 23.9 C34.8 16.5 39.6 17.4 42.6 18.9 C38.2 21.4 39.4 29.2 32.6 35.1 C28.2 38.9 23.6 40 19.3 40 C13.4 40 9.1 36.9 7 34.6 V18.2 Z" fill="url(#feishu-body)"/>
+    <!-- Front royal-blue folded wing -->
+    <path d="M7 18.2 C10.4 23.2 16.2 29.1 22.9 32.5 C26.2 34.1 29.5 34.7 32.5 34.1 C28.8 37.8 24.1 40 19.3 40 C13.4 40 9.1 36.9 7 34.6 V18.2 Z" fill="url(#feishu-wing)"/>
+  </g>
+</svg>

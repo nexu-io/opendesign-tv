@@ -26,3 +26,11 @@ targetRules = ["generic-api-key"]
 paths = ['''(^|/)scripts/verify-all\.ts$''']
 regexTarget = "line"
 regexes = ['''^\s*\['apikey',\s*'[0-9a-f]{32}'\]\.join\('-'\),$''']
+
+[[allowlists]]
+description = "Synthetic Feishu token/appSecret fixtures in tests/plugins-feishu.test.ts"
+condition = "AND"
+targetRules = ["generic-api-key"]
+paths = ['''(^|/)tests/plugins-feishu\.test\.ts$''']
+regexTarget = "secret"
+regexes = ['''^(?:Abcdef12345678901234|Bas12345678901234|Sht12345678901234|Sht123456789012345|Sld123456789012345|Z1FjAbCdEfGhIjKlMnOpQr|wrong-secret-never-leak-7777)$''']

@@ -473,7 +473,7 @@ export class OpenTvTracker {
   }
 
   trackWorkCreated(input: {
-    source: 'blank' | 'template' | 'link_folder' | 'import_zip';
+    source: 'blank' | 'template' | 'link_folder' | 'import_zip' | 'import_feishu' | 'import_markdown';
     kind?: string;
     templateId?: string;
     aspectRatio?: string;
@@ -610,6 +610,39 @@ export class OpenTvTracker {
         ...input.ctx,
         surface: input.ctx?.surface ?? 'external_mcp',
       },
+    );
+  }
+
+  trackPluginImportFinished(input: {
+    pluginId: 'feishu-doc-importer' | 'web-markdown-importer';
+    importMode?: 'lark-cli' | 'openapi' | 'paste' | 'file';
+    target: 'new-project' | 'existing-project';
+    nodeType: 'script' | 'text';
+    extractEntities: boolean;
+    charCount?: number;
+    durationMs: number;
+    outcome: 'success' | 'failure';
+    error?: unknown;
+    ctx?: RequestTrackingContext;
+  }): void {
+    this.capture(
+      'plugin_import_finished',
+      {
+        plugin_id: input.pluginId,
+        ...(input.importMode ? { import_mode: input.importMode } : {}),
+        target: input.target,
+        node_type: input.nodeType,
+        extract_entities: input.extractEntities,
+        ...(typeof input.charCount === 'number' && Number.isFinite(input.charCount)
+          ? { char_count: Math.max(0, Math.round(input.charCount)) }
+          : {}),
+        duration_ms: Math.max(0, Math.round(input.durationMs)),
+        outcome: input.outcome,
+        ...(input.outcome !== 'success' && input.error !== undefined
+          ? { error_category: classifyTrackingError(input.error) }
+          : {}),
+      },
+      input.ctx,
     );
   }
 

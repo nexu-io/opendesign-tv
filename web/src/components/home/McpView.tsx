@@ -123,7 +123,7 @@ export function McpView() {
         verify: true,
       });
       const verified = res.verification?.ok;
-      const toolCount = res.verification?.toolCount ?? mcpConfig?.tools?.length ?? 28;
+      const toolCount = res.verification?.toolCount ?? mcpConfig?.tools?.length ?? 33;
       const target = res.setup.configFile ?? res.setup.launcherPath;
       const isHandoff = res.setup.registrationMode === 'agent-handoff';
       setHostInstallStatus((prev) => ({
@@ -420,7 +420,7 @@ export function McpView() {
             <Wrench size={13} />
             <span>{isZh ? 'Headless 工具覆盖' : 'Headless Tool Surface'}</span>
           </div>
-          <div style={{ fontSize: 20, fontWeight: 700 }}>{tools.length || 28} Tools</div>
+          <div style={{ fontSize: 'var(--od-text-title)', fontWeight: 700 }}>{tools.length || 33} Tools</div>
           <div className="otv-subtle" style={{ fontSize: 11.5 }}>
             {isZh ? '项目 · 节点 · 资源导入 · 任务 · FFmpeg 导出' : 'Projects · Nodes · Assets · Jobs · FFmpeg'}
           </div>

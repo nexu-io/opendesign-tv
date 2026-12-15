@@ -11,6 +11,10 @@ import {
 } from '../../shared/model-presets.ts';
 import type {
   AccountStatus,
+  FeishuApiBase,
+  FeishuAuthMode,
+  FeishuPluginPublicConfig,
+  FeishuPluginStoredConfig,
   ModelDescriptor,
   ModelModality,
   ProviderConfig,
@@ -71,6 +75,10 @@ export interface OpenTvConfigFile {
   providers?: ProviderConfig[];
   customAgents?: CustomAgentConfig[];
   settings?: UserSettingsConfig;
+  plugins?: {
+    feishu?: FeishuPluginStoredConfig;
+    [key: string]: unknown;
+  };
   [key: string]: unknown;
 }
 
@@ -198,8 +206,8 @@ export function getOpenTvConfigPath(): string {
 function maskApiKey(key?: string): string | undefined {
   const trimmed = key?.trim();
   if (!trimmed) return undefined;
-  if (trimmed.length <= 8) return `${trimmed.slice(0, 2)}***`;
-  return `${trimmed.slice(0, 6)}...${trimmed.slice(-4)}`;
+  if (trimmed.length <= 12) return '••••••';
+  return `${trimmed.slice(0, 4)}...${trimmed.slice(-4)}`;
 }
 
 function sanitizeProviderForClient(provider: ProviderConfig): ProviderConfig {
@@ -549,6 +557,127 @@ export class ProviderService {
       return { ...cfg, settings: merged };
     });
     return nextSettings;
+  }
+
+  async getFeishuPluginConfigInternal(
+    env: Readonly<Record<string, string | undefined>> = process.env,
+  ): Promise<{
+    appId?: string;
+    appSecret?: string;
+    apiBase: FeishuApiBase;
+    preferredMode: FeishuAuthMode;
+    source: 'config' | 'env' | 'none';
+    updatedAt?: string;
+  }> {
+    const cfg = await this.readConfigFile();
+    const stored = cfg.plugins?.feishu;
+    const storedAppId = typeof stored?.appId === 'string' ? stored.appId.trim() || undefined : undefined;
+    const storedSecret =
+      typeof stored?.appSecret === 'string' ? stored.appSecret.trim() || undefined : undefined;
+    const envAppId = env.FEISHU_APP_ID?.trim() || env.LARK_APP_ID?.trim() || undefined;
+    const envSecret = env.FEISHU_APP_SECRET?.trim() || env.LARK_APP_SECRET?.trim() || undefined;
+
+    // Resolve credentials per source without mixing stored appId with unrelated env appSecret.
+    const hasAnyStoredCred = Boolean(storedAppId || storedSecret);
+    let appId: string | undefined;
+    let appSecret: string | undefined;
+    let source: 'config' | 'env' | 'none' = 'none';
+
+    if (hasAnyStoredCred) {
+      appId = storedAppId;
+      appSecret = storedSecret;
+      source = 'config';
+    } else if (envAppId || envSecret) {
+      appId = envAppId;
+      appSecret = envSecret;
+      source = 'env';
+    }
+
+    const apiBase: FeishuApiBase = stored?.apiBase === 'lark' ? 'lark' : 'feishu';
+    const preferredMode: FeishuAuthMode =
+      stored?.preferredMode === 'lark-cli' || stored?.preferredMode === 'openapi'
+        ? stored.preferredMode
+        : 'auto';
+
+    return {
+      ...(appId ? { appId } : {}),
+      ...(appSecret ? { appSecret } : {}),
+      apiBase,
+      preferredMode,
+      source,
+      ...(stored?.updatedAt ? { updatedAt: stored.updatedAt } : {}),
+    };
+  }
+
+  async getFeishuPluginConfigPublic(
+    env: Readonly<Record<string, string | undefined>> = process.env,
+  ): Promise<FeishuPluginPublicConfig> {
+    const resolved = await this.getFeishuPluginConfigInternal(env);
+    const hasAppSecret = Boolean(resolved.appSecret);
+    const appSecretPreview = maskApiKey(resolved.appSecret);
+    return {
+      configured: Boolean(resolved.appId && resolved.appSecret),
+      ...(resolved.appId ? { appId: resolved.appId } : {}),
+      hasAppSecret,
+      ...(appSecretPreview ? { appSecretPreview } : {}),
+      apiBase: resolved.apiBase,
+      preferredMode: resolved.preferredMode,
+      source: resolved.source,
+      ...(resolved.updatedAt ? { updatedAt: resolved.updatedAt } : {}),
+    };
+  }
+
+  async updateFeishuPluginConfig(
+    patch: {
+      appId?: string;
+      appSecret?: string;
+      clearAppSecret?: boolean;
+      apiBase?: FeishuApiBase;
+      preferredMode?: FeishuAuthMode;
+    },
+    env: Readonly<Record<string, string | undefined>> = process.env,
+  ): Promise<FeishuPluginPublicConfig> {
+    await this.writeConfigFile((cfg) => {
+      const prev = cfg.plugins?.feishu ?? {};
+      const nextAppId =
+        patch.appId !== undefined ? patch.appId.trim() || undefined : prev.appId;
+      let nextAppSecret = prev.appSecret;
+      if (patch.clearAppSecret) {
+        nextAppSecret = undefined;
+      } else if (patch.appSecret !== undefined) {
+        const trimmed = patch.appSecret.trim();
+        nextAppSecret = trimmed || undefined;
+      }
+      const nextApiBase: FeishuApiBase =
+        patch.apiBase === 'lark' || patch.apiBase === 'feishu'
+          ? patch.apiBase
+          : prev.apiBase === 'lark'
+            ? 'lark'
+            : 'feishu';
+      const nextPreferredMode: FeishuAuthMode =
+        patch.preferredMode === 'auto' ||
+        patch.preferredMode === 'lark-cli' ||
+        patch.preferredMode === 'openapi'
+          ? patch.preferredMode
+          : prev.preferredMode ?? 'auto';
+
+      const nextFeishu: FeishuPluginStoredConfig = {
+        ...(nextAppId ? { appId: nextAppId } : {}),
+        ...(nextAppSecret ? { appSecret: nextAppSecret } : {}),
+        apiBase: nextApiBase,
+        preferredMode: nextPreferredMode,
+        updatedAt: new Date().toISOString(),
+      };
+
+      return {
+        ...cfg,
+        plugins: {
+          ...(cfg.plugins ?? {}),
+          feishu: nextFeishu,
+        },
+      };
+    });
+    return this.getFeishuPluginConfigPublic(env);
   }
 
   async upsertProvider(

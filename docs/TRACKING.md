@@ -54,7 +54,7 @@
 2. **DNT / GPC 联动**：浏览器检测到 `navigator.doNotTrack === '1'` 时暂停前端采集、锁定设置页开关，并向 API 附带 `X-OpenTV-DNT: 1`；服务端识别 `DNT: 1`、`Sec-GPC: 1`、`X-OpenTV-DNT: 1` 并跳过对应请求的上报。
 3. **测试与 CI 隔离**：检测到 `NODE_ENV=test`、`NODE_TEST_CONTEXT`、`JEST_WORKER_ID`、`VITEST`、`CI=true|1` 或 `process.execArgv` 含 `--test` / `--test-*` 时自动关闭上报，且禁用/未配置状态下**不会向磁盘写入 `tracking-identity.json`**。
 4. **字段脱敏红线**：前后端统一经过 [`sanitizeTrackingProperties`](../shared/tracking-config.ts) 递归过滤，**严禁采集**以下敏感键名（忽略大小写）：
-   `prompt`, `prompts`, `systemPrompt`, `negativePrompt`, `dialogue`, `dialogueText`, `script`, `content`, `message`, `apiKey`, `token`, `accessToken`, `secret`, `password`, `email`, `authorization`, `cookie`, `rootDir`, `filePath`, `absPath`, `stderr`, `stdout`。
+   `prompt`, `prompts`, `systemPrompt`, `negativePrompt`, `dialogue`, `dialogueText`, `script`, `content`, `message`, `apiKey`, `appId`, `appSecret`, `token`, `accessToken`, `secret`, `password`, `email`, `authorization`, `cookie`, `docUrl`, `docToken`, `markdown`, `rootDir`, `filePath`, `absPath`, `stderr`, `stdout`。
 
 ---
 
@@ -66,10 +66,11 @@
 | `page_engagement` | 界面（SDK 自动） | Web / Desktop 前端 | 前台活跃停留心跳（15s 间隔，分析侧按 `engagement_id` 取最大 `sample_seq`） | [`web/src/tracking/tracert.ts`](../web/src/tracking/tracert.ts)（`pageViews.engagement`） | 页面有效停留时长 |
 | `page_performance` | 性能（SDK 自动） | Web / Desktop 前端 | 硬加载 Web Vitals（TTFB/FCP/LCP/CLS/INP）、软路由绘制耗时与长任务（`load+final` 两阶段快照） | [`web/src/tracking/tracert.ts`](../web/src/tracking/tracert.ts)（`webPerformance`） | 首屏与切页性能监控 |
 | `element_clicked` | 界面交互 | Web / Desktop 前端 | 关键创作/配置/登录交互触发时（统一收口在 Zustand Store Action 入口，避免多按钮重复上报） | [`web/src/store/useAppStore.ts`](../web/src/store/useAppStore.ts) | 核心功能点击意图与漏斗起点 |
-| `work_created` | 业务事实 | Node 服务端 | 项目创建、模板实例化、本地目录关联或 `.opentv.zip` 导入成功 | [`server/index.ts`](../server/index.ts) | 发起创作数、入口来源分布、模板复用率 |
+| `work_created` | 业务事实 | Node 服务端 / MCP | 项目创建、模板实例化、本地目录关联、`.opentv.zip` 或插件剧本导入成功 | [`server/index.ts`](../server/index.ts)、[`server/mcp/tools.ts`](../server/mcp/tools.ts) | 发起创作数、入口来源分布、模板复用率 |
 | `generation_finished` | 业务事实 | Node 服务端 | 单个画布节点执行到达终态（`success` / `failure` / `cancelled`） | [`server/index.ts`](../server/index.ts)（`POST .../nodes/:nid/run`） | 节点生成成功率、模型分布、耗时与估算成本 |
 | `workflow_run_finished` | 业务事实 | Node 服务端 | 画布整条工作流批量执行到达终态（`success` / `failure` / `cancelled`） | [`server/index.ts`](../server/index.ts)（`POST .../canvases/:cid/run`） | 端到端批量出片成功率与耗时 |
 | `export_finished` | 业务事实 | Node 服务端 | FFmpeg 成片拼接（`video_stitch`）或项目归档导出（`project_zip`）到达终态 | [`server/index.ts`](../server/index.ts)（`POST .../stitch`, `GET .../export`） | 成片导出成功率与交付转化 |
+| `plugin_import_finished` | 业务事实 | Node 服务端 | 插件剧本导入（飞书文档 / Markdown）写入画布到达终态（`success` / `failure`） | [`server/index.ts`](../server/index.ts)（`POST /api/plugins/import-to-project`） | 飞书/Markdown 插件渗透率、读取模式分布与导入成功率 |
 | `turn_finished` | 业务事实 | Node 服务端 | Agent 会话单轮对话到达终态（`success` / `failure`） | [`server/index.ts`](../server/index.ts)（`POST .../agent/sessions/:sid/messages`） | Agent 对话成功率与各 Agent/模式占比 |
 | `tool_call_finished` | 业务事实 | Node 服务端 / Stdio MCP | 全部 MCP 工具任意一次调用返回（`success` / `failure`） | [`server/mcp/tools.ts`](../server/mcp/tools.ts)（`callOpenTvMcpTool`） | MCP 工具调用分布、成功率与外部 Agent 生态渗透 |
 
@@ -100,11 +101,17 @@
 | `settings_providers` | `test_provider` | `provider_id` | 测试模型供应商连通性 |
 | `account` | `signin_click` | — | 点击登录 OpenDesign Go |
 | `account` | `signout_click` | — | 点击退出登录 |
+| `plugins` | `open_importer` | `plugin_id`（`'feishu-doc-importer' \| 'web-markdown-importer'`） | `/plugins` 卡片点击进入飞书或 Markdown 剧本导入工作台 |
+| `plugins` | `open_plugin_detail` | `plugin_id`（`'feishu-doc-importer' \| 'web-markdown-importer'`） | `/plugins` 点击插件卡片「使用」打开插件详情弹窗 |
+| `plugins` | `use_plugin_in_agent` | `plugin_id`、`has_prompt`（boolean） | 从插件详情弹窗或首页快捷词启动画布 Agent 并预填插件标签（绝不上报提示词或文档链接） |
+| `plugins` | `fetch_feishu_doc` | `mode`（`'auto' \| 'lark-cli' \| 'openapi'`） | `/plugins` 点击拉取飞书文档/分镜表预览（不上报链接、标题或正文） |
+| `plugins` | `save_feishu_config` | `preferred_mode`、`api_base`、`configured`（boolean） | `/plugins` 保存飞书 OpenAPI 凭据配置（绝不上报 App ID / Secret） |
+| `agent_panel` | `toggle_plugin` | `plugin_id`、`action`（`'attach' \| 'remove'`） | 画布 Agent 输入框 `＋` 菜单挂载或移除插件标签 |
 
 ### 4.3 服务端与 MCP 终态事件私参
 
 - **`work_created`**
-  - `source`: `'blank' | 'template' | 'link_folder' | 'import_zip'`（必填）
+  - `source`: `'blank' | 'template' | 'link_folder' | 'import_zip' | 'import_feishu' | 'import_markdown'`（必填）
   - `project_kind`: `string`（可选，如 `'short-drama' | 'comic-drama'`）
   - `template_id`: `string`（可选，仅 `source='template'`）
   - `aspect_ratio`: `string`（可选，如 `'9:16' | '16:9'`）
@@ -130,6 +137,16 @@
 - **`turn_finished`**
   - `agent_id`: `string`（必填，默认 `'opentv-native'` 或本地 CLI ID 如 `'codex'` / `'claude'`）
   - `agent_mode`: `string`（可选，`'auto' | 'plan' | 'canvas-only'`）
+  - `duration_ms`: `number`（必填）
+  - `outcome`: `'success' | 'failure'`（必填）
+  - `error_category`: `string`（可选，同上）
+- **`plugin_import_finished`**
+  - `plugin_id`: `'feishu-doc-importer' | 'web-markdown-importer'`（必填）
+  - `import_mode`: `'lark-cli' | 'openapi' | 'paste' | 'file'`（可选）
+  - `target`: `'new-project' | 'existing-project'`（必填）
+  - `node_type`: `'script' | 'text'`（必填）
+  - `extract_entities`: `boolean`（必填）
+  - `char_count`: `number`（可选，仅文档字符计数，绝不上报正文、标题、链接或密钥）
   - `duration_ms`: `number`（必填）
   - `outcome`: `'success' | 'failure'`（必填）
   - `error_category`: `string`（可选，同上）

@@ -18,6 +18,8 @@ import type {
   AssetRef,
   AssetRole,
   CanvasDocument,
+  FeishuAuthMode,
+  ImportDocumentToProjectInput,
   LocalAgentInfo,
   MaterialCategory,
   ModelModality,
@@ -50,6 +52,9 @@ import {
   getMediaToolStatus,
   type SubtitleCue,
 } from './media/ffmpeg.ts';
+import { PluginError } from './plugins/errors.ts';
+import type { FeishuPluginDeps } from './plugins/feishu-doc.ts';
+import { PluginRegistry } from './plugins/registry.ts';
 import {
   buildScultaAsset,
   getScultaStatus,
@@ -125,6 +130,7 @@ export interface ServerOptions {
   writeRuntimeState?: boolean;
   runtimeStatePath?: string;
   tracking?: OpenTvTrackerOptions;
+  feishuDeps?: FeishuPluginDeps;
 }
 
 export interface OpenTvServerHandle {
@@ -136,6 +142,7 @@ export interface OpenTvServerHandle {
   store: ProjectStore;
   templateStore: TemplateStore;
   providers: ProviderService;
+  pluginRegistry: PluginRegistry;
   executor: WorkflowExecutor;
   agentRuntime: AgentRuntime;
   watcher: ProjectWatcher;
@@ -242,6 +249,17 @@ export async function createServer(
     createWorkflowProviderAdapter(providers),
   );
 
+  const pluginRegistry = new PluginRegistry({
+    store,
+    providers,
+    feishuDeps: options.feishuDeps,
+    onProjectCreated: (project) => {
+      if (options.enableWatcher !== false) {
+        watcher.watchProject(project);
+      }
+    },
+  });
+
   let currentBaseUrl = `http://${host}:${configuredPort || DEFAULT_OPENTV_PORT}`;
   const shouldWriteRuntimeState =
     options.writeRuntimeState ?? process.env.OPENTV_WRITE_RUNTIME_STATE === '1';
@@ -251,6 +269,7 @@ export async function createServer(
     providers,
     executor,
     templateStore,
+    pluginRegistry,
     mcpUrl: `${currentBaseUrl}/mcp`,
   });
 
@@ -282,6 +301,15 @@ export async function createServer(
           code: err.code,
         },
         err.statusCode as 400 | 409,
+      );
+    }
+    if (err instanceof PluginError) {
+      return c.json(
+        {
+          error: err.message,
+          code: err.code,
+        },
+        err.statusCode as 400 | 401 | 403 | 404 | 413 | 415 | 422 | 502 | 504,
       );
     }
     const message = err instanceof Error ? err.message : String(err);
@@ -1842,6 +1870,7 @@ export async function createServer(
         value: string;
       }>;
       attachments?: AssetRef[];
+      plugins?: Array<'feishu-doc-importer' | 'web-markdown-importer'>;
       canvasId?: string;
     };
     const origin = resolveRequestOrigin(c.req.raw, currentBaseUrl);
@@ -1855,6 +1884,7 @@ export async function createServer(
         mode: body.mode,
         mentions: body.mentions,
         attachments: body.attachments?.map((asset) => storedAsset(asset, projectId)),
+        plugins: body.plugins,
         canvasId: body.canvasId,
         mcpUrl: `${origin}/mcp`,
       });
@@ -1967,12 +1997,140 @@ export async function createServer(
     return c.json({ setup: result, verification });
   });
 
+  // ==================== PLUGINS ====================
+
+  const readJsonObjectBody = async (
+    req: Request,
+    opts?: { allowEmpty?: boolean },
+  ): Promise<Record<string, unknown>> => {
+    const raw = await req.text();
+    if (!raw.trim()) {
+      if (opts?.allowEmpty) return {};
+      throw new PluginError('PLUGIN_INVALID_JSON', 'Request body must be a JSON object.', 400);
+    }
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      throw new PluginError('PLUGIN_INVALID_JSON', 'Request body is not valid JSON.', 400);
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new PluginError('PLUGIN_INVALID_JSON', 'Request body must be a JSON object.', 400);
+    }
+    return parsed as Record<string, unknown>;
+  };
+
+  app.get('/api/plugins', async (c) => {
+    const includeFeishuCheck = c.req.query('check') === 'true';
+    const plugins = await pluginRegistry.listPlugins({ includeFeishuCheck });
+    return c.json({ plugins });
+  });
+
+  app.get('/api/plugins/feishu/config', async (c) => {
+    const config = await pluginRegistry.getFeishuConfigPublic();
+    return c.json({ config });
+  });
+
+  app.put('/api/plugins/feishu/config', async (c) => {
+    if (!isJsonRequest(c.req.raw)) {
+      return c.json({ error: 'Content-Type must be application/json' }, 415);
+    }
+    const body = await readJsonObjectBody(c.req.raw);
+    const config = await pluginRegistry.updateFeishuConfig({
+      appId: body.appId,
+      appSecret: body.appSecret,
+      clearAppSecret: body.clearAppSecret,
+      apiBase: body.apiBase,
+      preferredMode: body.preferredMode,
+    });
+    return c.json({ config });
+  });
+
+  app.post('/api/plugins/feishu/check', async (c) => {
+    const body = isJsonRequest(c.req.raw)
+      ? await readJsonObjectBody(c.req.raw, { allowEmpty: true })
+      : {};
+    const status = await pluginRegistry.checkFeishuStatus({
+      verifyOpenApi: Boolean(body.verifyOpenApi),
+    });
+    return c.json(status);
+  });
+
+  app.post('/api/plugins/feishu/fetch', async (c) => {
+    if (!isJsonRequest(c.req.raw)) {
+      return c.json({ error: 'Content-Type must be application/json' }, 415);
+    }
+    const body = await readJsonObjectBody(c.req.raw);
+    if (typeof body.docUrl !== 'string') {
+      throw new PluginError('FEISHU_INVALID_INPUT', 'docUrl must be a string.', 400);
+    }
+    if (body.mode !== undefined && typeof body.mode !== 'string') {
+      throw new PluginError('FEISHU_INVALID_MODE', 'mode must be a string.', 400);
+    }
+    const document = await pluginRegistry.fetchFeishuDoc({
+      docUrl: body.docUrl,
+      mode: body.mode as FeishuAuthMode | undefined,
+    });
+    return c.json({ document });
+  });
+
+  app.post('/api/plugins/import-to-project', async (c) => {
+    if (!isJsonRequest(c.req.raw)) {
+      return c.json({ error: 'Content-Type must be application/json' }, 415);
+    }
+    const body = (await readJsonObjectBody(c.req.raw)) as unknown as ImportDocumentToProjectInput;
+    const startedAt = Date.now();
+    const ctx = extractRequestTrackingContext(c.req.raw);
+    const pluginId =
+      body.source === 'feishu' ? 'feishu-doc-importer' : 'web-markdown-importer';
+    const target = body.target === 'existing-project' ? 'existing-project' : 'new-project';
+    const nodeType = body.nodeType === 'text' ? 'text' : 'script';
+    const extractEntities = Boolean(body.extractEntities);
+
+    try {
+      const result = await pluginRegistry.importToProject(body);
+      if (target === 'new-project') {
+        tracker.trackWorkCreated({
+          source: body.source === 'feishu' ? 'import_feishu' : 'import_markdown',
+          kind: result.project.kind,
+          aspectRatio: result.project.aspectRatio,
+          ctx,
+        });
+      }
+      tracker.trackPluginImportFinished({
+        pluginId,
+        importMode: result.document.mode,
+        target,
+        nodeType,
+        extractEntities,
+        charCount: result.document.charCount,
+        durationMs: Date.now() - startedAt,
+        outcome: 'success',
+        ctx,
+      });
+      return c.json(result, target === 'new-project' ? 201 : 200);
+    } catch (error) {
+      tracker.trackPluginImportFinished({
+        pluginId,
+        target,
+        nodeType,
+        extractEntities,
+        durationMs: Date.now() - startedAt,
+        outcome: 'failure',
+        error,
+        ctx,
+      });
+      throw error;
+    }
+  });
+
   app.all('/mcp', async (c) => {
     return handleMcpHttp(c.req.raw, {
       store,
       executor,
       providers,
       templateStore,
+      pluginRegistry,
       agentRuntime,
       tracker,
     });
@@ -2137,6 +2295,7 @@ export async function createServer(
     store,
     templateStore,
     providers,
+    pluginRegistry,
     executor,
     agentRuntime,
     watcher,

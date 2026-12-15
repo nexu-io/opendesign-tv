@@ -22,6 +22,7 @@ import { FEATURED_CANVAS_CASES, type FeaturedCanvasCase, type FeaturedCategory }
 import { buildWorkspacePath } from '../../router/paths';
 import { useAppStore, useI18n } from '../../store/useAppStore';
 import { SelectDropdown } from '../common/SelectDropdown';
+import { PluginLogo } from './PluginLogo';
 
 export function HomeView() {
   const t = useI18n();
@@ -39,6 +40,7 @@ export function HomeView() {
   const setEdges = useAppStore((s) => s.setEdges);
   const deleteProject = useAppStore((s) => s.deleteProject);
   const importProjectZip = useAppStore((s) => s.importProjectZip);
+  const launchPluginInAgent = useAppStore((s) => s.launchPluginInAgent);
   const openModal = useAppStore((s) => s.openModal);
   const pushToast = useAppStore((s) => s.pushToast);
 
@@ -79,7 +81,7 @@ export function HomeView() {
 
   const handleComposerLaunch = async (overridePrompt?: string, kind: 'short-drama' | 'comic-drama' | 'video' = 'short-drama') => {
     const finalPrompt = (overridePrompt ?? prompt).trim();
-    if (!finalPrompt) return;
+    if (!finalPrompt || creating) return;
     setCreating(true);
     try {
       const shortTitle = finalPrompt.replace(/\s+/g, ' ').slice(0, 18);
@@ -160,10 +162,37 @@ export function HomeView() {
   });
 
   const quickPills: Array<{
+    id: string;
     label: string;
+    icon?: React.ReactNode;
     onClick: () => void;
   }> = [
     {
+      id: 'feishu',
+      label: t.home.quickPills.feishuDoc,
+      icon: <PluginLogo pluginId="feishu-doc-importer" size={16} />,
+      onClick: () => {
+        if (creating) return;
+        setCreating(true);
+        void launchPluginInAgent({
+          pluginId: 'feishu-doc-importer',
+          prompt:
+            locale === 'zh-CN'
+              ? '请帮我读取下面这条飞书文档或分镜表链接，先预览内容再决定拆解分镜与导入画布：\n'
+              : 'Read this Feishu Doc / Bitable / Sheet link first, preview the content, then help import it to the canvas:\n',
+          preferNewCanvas: true,
+        })
+          .then(({ projectId, canvasId }) => {
+            void navigate(buildWorkspacePath(projectId, 'canvas', canvasId));
+          })
+          .catch((err) => {
+            pushToast(err instanceof Error ? err.message : 'Failed to open Feishu canvas', 'error');
+          })
+          .finally(() => setCreating(false));
+      },
+    },
+    {
+      id: 'shortDrama',
       label: t.home.quickPills.shortDrama,
       onClick: () =>
         void handleComposerLaunch(
@@ -174,6 +203,7 @@ export function HomeView() {
         ),
     },
     {
+      id: 'comicDrama',
       label: t.home.quickPills.comicDrama,
       onClick: () =>
         void handleComposerLaunch(
@@ -184,6 +214,7 @@ export function HomeView() {
         ),
     },
     {
+      id: 'lowCostVideo',
       label: t.home.quickPills.lowCostVideo,
       onClick: () =>
         void handleComposerLaunch(
@@ -194,6 +225,7 @@ export function HomeView() {
         ),
     },
     {
+      id: 'linkLocal',
       label: t.home.quickPills.linkLocal,
       onClick: () => openModal('link-folder'),
     },
@@ -327,7 +359,16 @@ export function HomeView() {
 
           <div className="otv-composer-pills">
             {quickPills.map((pill) => (
-              <Button key={pill.label} type="button" variant="plain" className="otv-pill" onClick={pill.onClick}>
+              <Button
+                key={pill.id}
+                type="button"
+                variant="plain"
+                className="otv-pill"
+                disabled={creating}
+                onClick={pill.onClick}
+                data-testid={`home-pill-${pill.id}`}
+              >
+                {pill.icon}
                 <span>{pill.label}</span>
               </Button>
             ))}
