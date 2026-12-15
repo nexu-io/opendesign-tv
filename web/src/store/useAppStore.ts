@@ -28,7 +28,17 @@ import type {
   WorkflowJob,
   WorkflowTemplate,
 } from '@shared/types';
-import { api, type HealthResponse, type McpConfigResponse } from '../api/client';
+import {
+  SKILL_CATEGORY_CATALOG,
+  type SkillCatalogSourceInfo,
+  type SkillCategory,
+  type SkillCategoryMeta,
+  type SkillExecutionBoundary,
+  type SkillInstallTargetInfo,
+  type SkillMediaType,
+  type SkillRecord,
+} from '@shared/skill-catalog';
+import { api, type HealthResponse, type InstallSkillsResponse, type McpConfigResponse } from '../api/client';
 import { getTranslations, type Locale, type TranslationDict } from '../i18n';
 import { buildSettingsPath, buildWorkspacePath, homeTabToPath, type HomeTab, type ViewMode } from '../router/paths';
 import { navigateApp } from '../router/navigation';
@@ -270,6 +280,12 @@ export interface AppState {
   activeSessionId: Record<string, string>;
   jobs: WorkflowJob[];
   mcpConfig: McpConfigResponse | null;
+  skills: SkillRecord[];
+  skillsLoaded: boolean;
+  skillCategories: SkillCategoryMeta[];
+  skillSource: SkillCatalogSourceInfo | null;
+  skillInstallTargets: SkillInstallTargetInfo[];
+  pendingSkillIds: string[];
   templates: WorkflowTemplate[];
   usageAnalytics: UsageAnalyticsSummary | null;
 
@@ -332,6 +348,7 @@ export interface AppState {
     launchAgent?: boolean;
     agentId?: string;
     modelId?: string;
+    skillIds?: string[];
   }) => Promise<ProjectMetadata>;
   updateProject: (
     projectId: string,
@@ -425,6 +442,30 @@ export interface AppState {
   addCustomAgent: (agent: LocalAgentInfo) => Promise<void>;
   deleteCustomAgent: (agentId: string) => Promise<void>;
   refreshMcpConfig: () => Promise<void>;
+  refreshSkills: (refresh?: boolean) => Promise<void>;
+  syncSkills: () => Promise<boolean>;
+  toggleSkillEnabled: (id: string, enabled: boolean) => Promise<void>;
+  installSkill: (id: string, host?: string, force?: boolean) => Promise<InstallSkillsResponse>;
+  installAllSkills: (host?: string, force?: boolean) => Promise<InstallSkillsResponse>;
+  importCustomSkill: (input: {
+    sourceDir: string;
+    id?: string;
+    category?: SkillCategory;
+    mediaType?: SkillMediaType;
+    executionBoundary?: SkillExecutionBoundary;
+    force?: boolean;
+  }) => Promise<SkillRecord>;
+  deleteCustomSkill: (id: string) => Promise<void>;
+  mountSkillForComposer: (
+    skillId: string,
+    source: 'marketplace' | 'home_slash' | 'agent_slash',
+  ) => void;
+  unmountSkillForComposer: (skillId: string) => void;
+  clearPendingSkills: () => void;
+  trackSkillMarketplaceAction: (
+    element: 'filter_category' | 'view_detail',
+    props?: Record<string, unknown>,
+  ) => void;
   refreshSettings: () => Promise<void>;
   updateUserSettings: (patch: Partial<UserSettingsConfig>) => Promise<void>;
   setDefaultModel: (modality: ModelModality, modelId: string) => Promise<void>;
@@ -449,6 +490,7 @@ export interface AppState {
       modelId?: string;
       mode?: AgentExecutionMode;
       mentions?: MentionItem[];
+      skillIds?: string[];
       attachments?: AssetRef[];
       selectedNodeIds?: string[];
     },
@@ -519,6 +561,12 @@ export const useAppStore = create<AppState>((set, get) => ({
   activeSessionId: {},
   jobs: [],
   mcpConfig: null,
+  skills: [],
+  skillsLoaded: false,
+  skillCategories: [...SKILL_CATEGORY_CATALOG],
+  skillSource: null,
+  skillInstallTargets: [],
+  pendingSkillIds: [],
   templates: [],
   usageAnalytics: null,
 
@@ -588,6 +636,15 @@ export const useAppStore = create<AppState>((set, get) => ({
         api.getMcpConfig().then((mcpConfig) => {
           set({ mcpConfig });
         }).catch(() => undefined),
+        api.listSkills().then((res) => {
+          set({
+            skills: res.skills,
+            skillsLoaded: true,
+            skillCategories: res.categories,
+            skillSource: res.source,
+            skillInstallTargets: res.hosts,
+          });
+        }).catch(() => set({ skillsLoaded: true })),
         api.listJobs().then((jobs) => {
           set({ jobs });
         }).catch(() => undefined),
@@ -643,9 +700,14 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ route: 'home', homeTab });
     if (homeTab === 'assets') {
       void get().refreshAllAssets();
+    } else if (homeTab === 'skills') {
+      void get().refreshSkills();
     } else if (homeTab === 'mcp' || homeTab === 'plugins') {
       void get().refreshAgents();
       void get().refreshMcpConfig();
+      if (homeTab === 'plugins') {
+        void get().refreshSkills();
+      }
     } else if (homeTab === 'usage') {
       void get().refreshUsageAnalytics();
     } else if (homeTab === 'featured') {
@@ -859,6 +921,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         agentId: input.agentId,
         modelId: input.modelId,
         mode: 'auto',
+        ...(input.skillIds?.length ? { skillIds: input.skillIds } : {}),
       });
     }
 
@@ -1864,6 +1927,130 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
+  refreshSkills: async (refresh) => {
+    try {
+      const res = await api.listSkills(refresh ? { refresh: true } : undefined);
+      set({
+        skills: res.skills,
+        skillsLoaded: true,
+        skillCategories: res.categories,
+        skillSource: res.source,
+        skillInstallTargets: res.hosts,
+      });
+    } catch {
+      set({ skillsLoaded: true });
+    }
+  },
+
+  syncSkills: async () => {
+    try {
+      const res = await api.syncSkills();
+      set({
+        skills: res.skills,
+        skillsLoaded: true,
+        skillCategories: res.categories,
+        skillSource: res.source,
+        skillInstallTargets: res.hosts,
+      });
+      await get().refreshMcpConfig();
+      return true;
+    } catch (err) {
+      get().pushToast(err instanceof Error ? err.message : 'Failed to sync skills', 'error');
+      return false;
+    }
+  },
+
+  toggleSkillEnabled: async (id, enabled) => {
+    const existing = get().skills.find((s) => s.id === id);
+    const trackingSkillId = existing?.origin === 'custom' ? 'custom' : id;
+    trackUiClick('skill_marketplace', 'toggle_skill', { skill_id: trackingSkillId, enabled });
+    const updated = await api.setSkillEnabled(id, enabled);
+    set((state) => ({
+      skills: state.skills.map((s) => (s.id === updated.id ? updated : s)),
+      pendingSkillIds: enabled
+        ? state.pendingSkillIds
+        : state.pendingSkillIds.filter((sid) => sid !== updated.id),
+    }));
+    void get().refreshMcpConfig();
+  },
+
+  installSkill: async (id, host = 'agents', force = false) => {
+    const existing = get().skills.find((s) => s.id === id);
+    const trackingSkillId = existing?.origin === 'custom' ? 'custom' : id;
+    trackUiClick('skill_marketplace', 'install_skill', {
+      skill_id: trackingSkillId,
+      host,
+      scope: 'single',
+    });
+    const res = await api.installSkill(id, { host, force });
+    await get().refreshSkills();
+    return res;
+  },
+
+  installAllSkills: async (host = 'agents', force = false) => {
+    trackUiClick('skill_marketplace', 'install_skill', {
+      skill_id: 'all',
+      host,
+      scope: 'all',
+    });
+    const res = await api.installAllSkills({ host, force });
+    await get().refreshSkills();
+    return res;
+  },
+
+  importCustomSkill: async (input) => {
+    const skill = await api.importCustomSkill(input);
+    trackUiClick('skill_marketplace', 'import_custom_skill', {
+      category: skill.category,
+      file_count: skill.files.length,
+    });
+    await get().refreshSkills();
+    void get().refreshMcpConfig();
+    return skill;
+  },
+
+  deleteCustomSkill: async (id) => {
+    await api.deleteCustomSkill(id);
+    set((state) => ({
+      skills: state.skills.filter((s) => s.id !== id),
+      pendingSkillIds: state.pendingSkillIds.filter((sid) => sid !== id),
+    }));
+    void get().refreshMcpConfig();
+  },
+
+  mountSkillForComposer: (skillId, source) => {
+    const existing = get().skills.find((s) => s.id === skillId);
+    if (existing && !existing.enabled) return;
+    const trackingSkillId = existing?.origin === 'custom' ? 'custom' : skillId;
+    trackUiClick('skill_marketplace', 'mount_skill', {
+      skill_id: trackingSkillId,
+      source,
+    });
+    set((state) => ({
+      pendingSkillIds: state.pendingSkillIds.includes(skillId)
+        ? state.pendingSkillIds
+        : [...state.pendingSkillIds, skillId],
+    }));
+  },
+
+  unmountSkillForComposer: (skillId) => {
+    set((state) => ({
+      pendingSkillIds: state.pendingSkillIds.filter((id) => id !== skillId),
+    }));
+  },
+
+  clearPendingSkills: () => {
+    set({ pendingSkillIds: [] });
+  },
+
+  trackSkillMarketplaceAction: (element, props) => {
+    const sanitizedProps =
+      props && props.origin === 'custom' && typeof props.skill_id === 'string'
+        ? { ...props, skill_id: 'custom' }
+        : props;
+    trackUiClick('skill_marketplace', element, sanitizedProps);
+  },
+
   refreshSettings: async () => {
     try {
       const userSettings = await api.getSettings();
@@ -2047,6 +2234,7 @@ export const useAppStore = create<AppState>((set, get) => ({
               content: payload.content,
               createdAt: now,
               mentions: payload.mentions,
+              ...(payload.skillIds?.length ? { skillIds: payload.skillIds } : {}),
               attachments: payload.attachments,
             },
             {

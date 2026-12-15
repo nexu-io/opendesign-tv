@@ -63,11 +63,14 @@ const QUICK_AGENT_PROMPTS_EN = [
   },
 ];
 
-const SLASH_COMMANDS = [
-  { cmd: '/director', label: 'AI 导演拆解分镜', insert: '请作为 AI 导演帮我拆解故事分镜并自动生成节点工作流：' },
-  { cmd: '/short-drama', label: '9:16 短剧全流程', insert: '请帮我搭建一套 9:16 竖屏短剧工作流（剧本 -> 关键帧 -> H3 $0.015/s -> TTS -> FFmpeg 合成）：' },
-  { cmd: '/comic-drama', label: '国风赛博漫剧全流程', insert: '请帮我搭建国风赛博漫剧工作流（角色设定 -> 漫剧分格 -> 视频动效 -> 旁白 -> 成片）：' },
-  { cmd: '/stitch', label: 'FFmpeg 合成成片', insert: '请汇总当前画布的所有视频片段和音频，调用 opentv_stitch_video 导出最终 MP4 成片。' },
+const BUILTIN_UTILITY_SLASH = [
+  {
+    cmd: '/stitch',
+    labelZh: 'FFmpeg 合成成片',
+    labelEn: 'FFmpeg Stitch MP4',
+    insertZh: '请汇总当前画布的所有视频片段和音频，调用 opentv_stitch_video 导出最终 MP4 成片。',
+    insertEn: 'Gather all finished video clips and audio tracks on this canvas and run opentv_stitch_video to export final.mp4.',
+  },
 ];
 
 export const AgentPanel: React.FC = () => {
@@ -79,6 +82,10 @@ export const AgentPanel: React.FC = () => {
   const activeSessionMap = useAppStore((s) => s.activeSessionId);
   const localAgents = useAppStore((s) => s.localAgents);
   const models = useAppStore((s) => s.models);
+  const skills = useAppStore((s) => s.skills);
+  const pendingSkillIds = useAppStore((s) => s.pendingSkillIds);
+  const clearPendingSkills = useAppStore((s) => s.clearPendingSkills);
+  const mountSkillForComposer = useAppStore((s) => s.mountSkillForComposer);
   const canvas = useAppStore((s) => s.getActiveCanvas());
   const selectedNodeIds = useAppStore((s) => s.selectedNodeIds);
   const selectNode = useAppStore((s) => s.selectNode);
@@ -94,10 +101,12 @@ export const AgentPanel: React.FC = () => {
   const [selectedModelId, setSelectedModelId] = useState('openai/gpt-6.3-astra-codex');
   const [execMode, setExecMode] = useState<AgentExecutionMode>('auto');
   const [mentions, setMentions] = useState<MentionItem[]>([]);
+  const [mountedSkillIds, setMountedSkillIds] = useState<string[]>([]);
   const [attachments, setAttachments] = useState<AssetRef[]>([]);
   const [mentionOpen, setMentionOpen] = useState(false);
   const [mentionQuery, setMentionQuery] = useState('');
   const [slashOpen, setSlashOpen] = useState(false);
+  const [slashQuery, setSlashQuery] = useState('');
   const [configOpen, setConfigOpen] = useState(false);
   const [sending, setSending] = useState(false);
 
@@ -130,6 +139,13 @@ export const AgentPanel: React.FC = () => {
   useEffect(() => {
     streamEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [activeSession?.messages.length]);
+
+  // Absorb any skill mounted from Marketplace when entering workspace
+  useEffect(() => {
+    if (pendingSkillIds.length === 0) return;
+    setMountedSkillIds((prev) => [...new Set([...prev, ...pendingSkillIds])]);
+    clearPendingSkills();
+  }, [pendingSkillIds, clearPendingSkills]);
 
   useEffect(() => {
     if (!mentionOpen && !slashOpen) return;
@@ -176,6 +192,28 @@ export const AgentPanel: React.FC = () => {
   }, []);
 
   const textModels = useMemo(() => models.filter((m) => m.modality === 'text'), [models]);
+  const enabledSkills = useMemo(() => skills.filter((s) => s.enabled), [skills]);
+  const mountedSkills = useMemo(
+    () =>
+      mountedSkillIds
+        .map((id) => enabledSkills.find((s) => s.id === id))
+        .filter((s): s is NonNullable<typeof s> => Boolean(s)),
+    [mountedSkillIds, enabledSkills],
+  );
+  const filteredSlashSkills = useMemo(() => {
+    const q = slashQuery.trim().toLowerCase();
+    if (!q) return enabledSkills.slice(0, 12);
+    return enabledSkills
+      .filter(
+        (s) =>
+          s.slashCommand.toLowerCase().includes(q) ||
+          s.id.toLowerCase().includes(q) ||
+          s.titleZh.toLowerCase().includes(q) ||
+          s.titleEn.toLowerCase().includes(q) ||
+          s.tags.some((tag) => tag.toLowerCase().includes(q)),
+      )
+      .slice(0, 12);
+  }, [enabledSkills, slashQuery]);
   const canvasNodes = canvas?.nodes ?? [];
   const selectedNodes = useMemo(
     () => canvasNodes.filter((n) => selectedNodeIds.includes(n.id)),
@@ -255,11 +293,31 @@ export const AgentPanel: React.FC = () => {
       return;
     }
     setMentionOpen(false);
-    if (val.startsWith('/') && !val.includes(' ')) {
+    const slashMatch = val.match(/(?:^|\s)\/([^\s/]{0,32})$/);
+    if (slashMatch) {
+      setSlashQuery(slashMatch[1]);
       setSlashOpen(true);
     } else {
       setSlashOpen(false);
+      setSlashQuery('');
     }
+  };
+
+  const pickSlashSkill = (skillId: string) => {
+    const skill = enabledSkills.find((s) => s.id === skillId);
+    if (!skill) return;
+    const cleaned = input.replace(/(?:^|\s)\/([^\s/]{0,32})$/, '').trim();
+    if (!cleaned) {
+      setInput(isZh ? skill.starterPromptZh : skill.starterPromptEn);
+    } else {
+      setInput(`${cleaned} `);
+    }
+    setMountedSkillIds((prev) => (prev.includes(skill.id) ? prev : [...prev, skill.id]));
+    mountSkillForComposer(skill.id, 'agent_slash');
+    clearPendingSkills();
+    setSlashOpen(false);
+    setSlashQuery('');
+    textareaRef.current?.focus();
   };
 
   const pickMention = (item: MentionItem) => {
@@ -302,14 +360,17 @@ export const AgentPanel: React.FC = () => {
       if (!overrideText) setInput('');
       const currentMentions = mentions;
       const currentAttachments = attachments;
+      const currentSkillIds = mountedSkillIds;
       setMentions([]);
       setAttachments([]);
+      setMountedSkillIds([]);
       await sendAgentMessage(activeProjectId, sid, {
         content: text,
         agentId: selectedAgentId,
         modelId: selectedModelId,
         mode: execMode,
         mentions: currentMentions,
+        ...(currentSkillIds.length > 0 ? { skillIds: currentSkillIds } : {}),
         attachments: currentAttachments,
         selectedNodeIds,
       });
@@ -513,6 +574,18 @@ export const AgentPanel: React.FC = () => {
           messages.map((msg) =>
             msg.role === 'user' ? (
               <div key={msg.id} className="otv-msg-user">
+                {msg.skillIds && msg.skillIds.length > 0 && (
+                  <div className="otv-msg-skill-chips">
+                    {msg.skillIds.map((sid) => {
+                      const matched = skills.find((s) => s.id === sid);
+                      return (
+                        <span key={sid} className="otv-badge otv-badge-accent otv-msg-skill-chip">
+                          {matched?.slashCommand ?? `/${sid}`}
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
                 {msg.content}
               </div>
             ) : (
@@ -613,32 +686,80 @@ export const AgentPanel: React.FC = () => {
 
         {/* / Skill Shortcut Menu */}
         {slashOpen && (
-          <div className="otv-popover otv-mention-popover">
+          <div className="otv-popover otv-mention-popover" data-testid="agent-slash-popover">
             <div className="otv-subtle" style={{ fontSize: 11, fontWeight: 600, padding: '4px 6px' }}>
-              {isZh ? '内置创作技能快捷指令' : 'Built-in Skill Shortcuts'}
+              {isZh ? '技能市场 / 快捷挂载（支持多选）' : 'Skill Marketplace / Shortcuts'}
             </div>
-            {SLASH_COMMANDS.map((sc) => (
+            {filteredSlashSkills.map((skill) => (
               <Button
-                key={sc.cmd}
+                key={skill.id}
                 type="button"
                 variant="plain"
                 className="otv-mention-item"
-                onClick={() => {
-                  setInput(sc.insert);
-                  setSlashOpen(false);
-                  textareaRef.current?.focus();
-                }}
+                onClick={() => pickSlashSkill(skill.id)}
+                data-testid={`agent-slash-skill-${skill.id}`}
               >
-                <span style={{ fontWeight: 600 }}>{sc.cmd}</span>
-                <span className="otv-subtle" style={{ fontSize: 11 }}>{sc.label}</span>
+                <div className="otv-slash-item-body">
+                  <span className="font-semibold">
+                    {skill.slashCommand}{' '}
+                    <span className="otv-muted font-medium">
+                      {isZh ? skill.titleZh : skill.titleEn}
+                    </span>
+                  </span>
+                  <span className="otv-subtle otv-slash-item-summary">
+                    {isZh ? skill.summaryZh : skill.summaryEn}
+                  </span>
+                </div>
+                <span
+                  className={`otv-badge otv-slash-item-badge ${
+                    skill.triggersGenerationCost ? 'otv-badge-gold' : 'otv-badge-success'
+                  }`}
+                >
+                  {skill.triggersGenerationCost ? (isZh ? '确认生成' : 'Confirm') : isZh ? '0消耗' : '$0'}
+                </span>
               </Button>
             ))}
+            {!slashQuery.trim() &&
+              BUILTIN_UTILITY_SLASH.map((sc) => (
+                <Button
+                  key={sc.cmd}
+                  type="button"
+                  variant="plain"
+                  className="otv-mention-item"
+                  onClick={() => {
+                    setInput(isZh ? sc.insertZh : sc.insertEn);
+                    setSlashOpen(false);
+                    setSlashQuery('');
+                    textareaRef.current?.focus();
+                  }}
+                >
+                  <span className="font-semibold">{sc.cmd}</span>
+                  <span className="otv-subtle otv-slash-item-summary">
+                    {isZh ? sc.labelZh : sc.labelEn}
+                  </span>
+                </Button>
+              ))}
           </div>
         )}
 
-        {/* Attached Selected Node Chips & Uploaded Files */}
-        {(selectedNodes.length > 0 || attachments.length > 0 || mentions.length > 0) && (
+        {/* Attached Mounted Skills, Selected Node Chips & Uploaded Files */}
+        {(mountedSkills.length > 0 || selectedNodes.length > 0 || attachments.length > 0 || mentions.length > 0) && (
           <div className="otv-agent-chips-row">
+            {mountedSkills.map((sk) => (
+              <span key={sk.id} className="otv-badge otv-badge-gold" data-testid={`agent-mounted-skill-${sk.id}`}>
+                <Sparkles size={10} />
+                <span>{sk.slashCommand}</span>
+                <Button
+                  type="button"
+                  variant="plain"
+                  style={{ display: 'inline-flex', padding: 0, color: 'inherit', cursor: 'pointer' }}
+                  aria-label={isZh ? '移除技能' : 'Remove skill'}
+                  onClick={() => setMountedSkillIds((prev) => prev.filter((id) => id !== sk.id))}
+                >
+                  <X size={11} aria-hidden="true" />
+                </Button>
+              </span>
+            ))}
             {selectedNodes.map((n) => (
               <span key={n.id} className="otv-badge otv-badge-accent">
                 <span>{n.data.label}</span>

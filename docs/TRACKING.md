@@ -60,7 +60,7 @@
 
 | 事件名 | 层 | 上报端 | 触发时机 | 代码位置 | 支撑指标 |
 | --- | --- | --- | --- | --- | --- |
-| `page_view` | 界面（SDK 自动） | Web / Desktop 前端 | History 路由首次到达及每次软路由切换（`/`, `/projects`, `/assets`, `/plugins`, `/usage`, `/academy`, `/featured`, `/challenge`, `/settings/:section`, `/projects/:id/canvas/:cid`, `/projects/:id/storyboard/:cid`） | [`web/src/tracking/tracert.ts`](../web/src/tracking/tracert.ts)（`pageViews({ mode: 'history' })`） | DAU / UV、页面到达与路由转化 |
+| `page_view` | 界面（SDK 自动） | Web / Desktop 前端 | History 路由首次到达及每次软路由切换（`/`, `/projects`, `/assets`, `/skills`, `/mcp-hub`, `/plugins`, `/usage`, `/academy`, `/featured`, `/challenge`, `/settings/:section`, `/projects/:id/canvas/:cid`, `/projects/:id/storyboard/:cid`） | [`web/src/tracking/tracert.ts`](../web/src/tracking/tracert.ts)（`pageViews({ mode: 'history' })`） | DAU / UV、页面到达与路由转化 |
 | `page_engagement` | 界面（SDK 自动） | Web / Desktop 前端 | 前台活跃停留心跳（15s 间隔，分析侧按 `engagement_id` 取最大 `sample_seq`） | [`web/src/tracking/tracert.ts`](../web/src/tracking/tracert.ts)（`pageViews.engagement`） | 页面有效停留时长 |
 | `page_performance` | 性能（SDK 自动） | Web / Desktop 前端 | 硬加载 Web Vitals（TTFB/FCP/LCP/CLS/INP）、软路由绘制耗时与长任务（`load+final` 两阶段快照） | [`web/src/tracking/tracert.ts`](../web/src/tracking/tracert.ts)（`webPerformance`） | 首屏与切页性能监控 |
 | `element_clicked` | 界面交互 | Web / Desktop 前端 | 关键创作/配置/登录交互触发时（统一收口在 Zustand Store Action 入口，避免多按钮重复上报） | [`web/src/store/useAppStore.ts`](../web/src/store/useAppStore.ts) | 核心功能点击意图与漏斗起点 |
@@ -69,7 +69,7 @@
 | `workflow_run_finished` | 业务事实 | Node 服务端 | 画布整条工作流批量执行到达终态（`success` / `failure` / `cancelled`） | [`server/index.ts`](../server/index.ts)（`POST .../canvases/:cid/run`） | 端到端批量出片成功率与耗时 |
 | `export_finished` | 业务事实 | Node 服务端 | FFmpeg 成片拼接（`video_stitch`）或项目归档导出（`project_zip`）到达终态 | [`server/index.ts`](../server/index.ts)（`POST .../stitch`, `GET .../export`） | 成片导出成功率与交付转化 |
 | `turn_finished` | 业务事实 | Node 服务端 | Agent 会话单轮对话到达终态（`success` / `failure`） | [`server/index.ts`](../server/index.ts)（`POST .../agent/sessions/:sid/messages`） | Agent 对话成功率与各 Agent/模式占比 |
-| `tool_call_finished` | 业务事实 | Node 服务端 / Stdio MCP | 22 个 MCP 工具任意一次调用返回（`success` / `failure`） | [`server/mcp/tools.ts`](../server/mcp/tools.ts)（`callOpenTvMcpTool`） | MCP 工具调用分布、成功率与外部 Agent 生态渗透 |
+| `tool_call_finished` | 业务事实 | Node 服务端 / Stdio MCP | 28 个 MCP 工具任意一次调用返回（`success` / `failure`） | [`server/mcp/tools.ts`](../server/mcp/tools.ts)（`callOpenTvMcpTool`） | MCP 工具调用分布、成功率与外部 Agent 生态渗透 |
 
 ---
 
@@ -98,6 +98,12 @@
 | `settings_providers` | `test_provider` | `provider_id` | 测试模型供应商连通性 |
 | `account` | `signin_click` | — | 点击登录 OpenDesign Go |
 | `account` | `signout_click` | — | 点击退出登录 |
+| `skill_marketplace` | `filter_category` | `category`（`'all'` 或 7 大赛道 ID） | 技能市场切换赛道分类筛选 |
+| `skill_marketplace` | `view_detail` | `skill_id`（自定义本地导入技能统一脱敏为 `'custom'`）、`category`、`origin`（`'official' \| 'hosted' \| 'custom'`） | 打开技能详情与源码预览弹窗 |
+| `skill_marketplace` | `install_skill` | `skill_id`（官方 ID、`'all'` 或 `'custom'`）、`host`、`scope`（`'single' \| 'all'`） | 一键安装单个或全部技能到本机 Agent 目录 |
+| `skill_marketplace` | `toggle_skill` | `skill_id`（自定义技能脱敏为 `'custom'`）、`enabled`（boolean） | 启用或停用技能对 MCP 与 `/` 入口的开放 |
+| `skill_marketplace` | `import_custom_skill` | `category`、`file_count`（不含本地路径与自定义目录名） | 导入本地自定义 Skill 目录成功 |
+| `skill_marketplace` | `mount_skill` | `skill_id`（自定义技能脱敏为 `'custom'`）、`source`（`'marketplace' \| 'home_slash' \| 'agent_slash'`） | 将技能挂载到首页或画布 Agent 对话框 |
 
 ### 4.3 服务端与 MCP 终态事件私参
 

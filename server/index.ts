@@ -66,12 +66,24 @@ import {
   ProviderService,
 } from './providers/store.ts';
 import { getCachedAccountUserId } from './providers/opendesign.ts';
+import { SkillStore, SkillStoreError, type SkillStoreOptions } from './skills/store.ts';
 import {
   extractRequestTrackingContext,
   OpenTvTracker,
   type OpenTvTrackerOptions,
 } from './tracking.ts';
+import {
+  ALLOWED_SKILL_TEXT_EXTENSIONS,
+  isSkillCategory,
+  isSkillExecutionBoundary,
+  isSkillMediaType,
+  type SkillCategory,
+  type SkillExecutionBoundary,
+  type SkillMediaType,
+  type SkillOrigin,
+} from '../shared/skill-catalog.ts';
 import { injectTrackingRuntimeConfigIntoHtml } from '../shared/tracking-config.ts';
+import { listMcpResourceCatalogAsync } from './mcp/tools.ts';
 import { WorkflowExecutor } from './workflows/executor.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -108,6 +120,8 @@ export interface ServerOptions {
   writeRuntimeState?: boolean;
   runtimeStatePath?: string;
   tracking?: OpenTvTrackerOptions;
+  skills?: SkillStoreOptions;
+  skillStore?: SkillStore;
 }
 
 export interface OpenTvServerHandle {
@@ -118,6 +132,7 @@ export interface OpenTvServerHandle {
   url: string;
   store: ProjectStore;
   templateStore: TemplateStore;
+  skillStore: SkillStore;
   providers: ProviderService;
   executor: WorkflowExecutor;
   agentRuntime: AgentRuntime;
@@ -165,6 +180,46 @@ function isJsonRequest(req: Request): boolean {
   return ct.toLowerCase().includes('application/json');
 }
 
+function isLoopbackHostName(hostname: string): boolean {
+  const normalized = hostname.trim().toLowerCase().replace(/^\[|\]$/g, '');
+  return normalized === 'localhost' || normalized === '127.0.0.1' || normalized === '::1';
+}
+
+function checkLoopbackMutationGuard(
+  req: Request,
+  requireJson: boolean,
+): { ok: true } | { ok: false; status: 403 | 415; error: string } {
+  const hostHeader = req.headers.get('host')?.trim();
+  if (hostHeader) {
+    try {
+      const hostname = new URL(`http://${hostHeader}`).hostname;
+      if (!isLoopbackHostName(hostname)) {
+        return { ok: false, status: 403, error: 'Forbidden: non-loopback Host header' };
+      }
+    } catch {
+      return { ok: false, status: 403, error: 'Forbidden: invalid Host header' };
+    }
+  }
+  const originHeader = req.headers.get('origin')?.trim();
+  if (originHeader) {
+    try {
+      const parsed = new URL(originHeader);
+      if (
+        (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') ||
+        !isLoopbackHostName(parsed.hostname)
+      ) {
+        return { ok: false, status: 403, error: 'Forbidden: cross-origin mutation rejected' };
+      }
+    } catch {
+      return { ok: false, status: 403, error: 'Forbidden: invalid Origin header' };
+    }
+  }
+  if (requireJson && !isJsonRequest(req)) {
+    return { ok: false, status: 415, error: 'Content-Type must be application/json' };
+  }
+  return { ok: true };
+}
+
 function dimensionsForAspectRatio(aspectRatio: AspectRatio | undefined): {
   width: number;
   height: number;
@@ -200,6 +255,7 @@ export async function createServer(
   const store = new ProjectStore(options.projectsDir);
   await store.ensureRoot();
   const templateStore = new TemplateStore(options.templatesPath);
+  const skillStore = options.skillStore ?? new SkillStore(options.skills);
 
   const watcher = new ProjectWatcher(250);
   store.onWrite = (projectId: string) => {
@@ -234,6 +290,7 @@ export async function createServer(
     providers,
     executor,
     templateStore,
+    skillStore,
     mcpUrl: `${currentBaseUrl}/mcp`,
   });
 
@@ -259,6 +316,15 @@ export async function createServer(
           code: err.code,
         },
         err.statusCode as 400 | 409,
+      );
+    }
+    if (err instanceof SkillStoreError) {
+      return c.json(
+        {
+          error: err.message,
+          code: err.code,
+        },
+        err.statusCode as 400 | 404 | 409 | 500 | 502 | 503,
       );
     }
     const message = err instanceof Error ? err.message : String(err);
@@ -1663,11 +1729,12 @@ export async function createServer(
       modelId?: string;
       mode?: 'auto' | 'plan' | 'canvas-only';
       mentions?: Array<{
-        kind: 'model' | 'node' | 'asset' | 'file';
+        kind: 'model' | 'node' | 'asset' | 'file' | 'skill';
         id: string;
         label: string;
         value: string;
       }>;
+      skillIds?: string[];
       attachments?: AssetRef[];
       canvasId?: string;
     };
@@ -1681,6 +1748,7 @@ export async function createServer(
         modelId: body.modelId,
         mode: body.mode,
         mentions: body.mentions,
+        skillIds: body.skillIds,
         attachments: body.attachments,
         canvasId: body.canvasId,
         mcpUrl: `${origin}/mcp`,
@@ -1706,9 +1774,181 @@ export async function createServer(
     }
   });
 
-  app.get('/api/mcp/config', (c) => {
+  // ==================== SKILL MARKETPLACE ====================
+
+  app.get('/api/skills', async (c) => {
+    const q = c.req.query('q') || undefined;
+    const rawCat = c.req.query('category');
+    const rawMedia = c.req.query('mediaType');
+    const rawBoundary = c.req.query('boundary');
+    const rawOrigin = c.req.query('origin');
+    const enabledOnly = c.req.query('enabledOnly') === 'true';
+    const refresh = c.req.query('refresh') === 'true';
+
+    const category: SkillCategory | undefined =
+      rawCat && isSkillCategory(rawCat) ? rawCat : undefined;
+    const mediaType: SkillMediaType | undefined =
+      rawMedia && isSkillMediaType(rawMedia) ? rawMedia : undefined;
+    const boundary: SkillExecutionBoundary | undefined =
+      rawBoundary && isSkillExecutionBoundary(rawBoundary) ? rawBoundary : undefined;
+    const origin: SkillOrigin | undefined =
+      rawOrigin === 'official' || rawOrigin === 'hosted' || rawOrigin === 'custom'
+        ? rawOrigin
+        : undefined;
+
+    const result = await skillStore.listCatalog({
+      q,
+      category,
+      mediaType,
+      boundary,
+      origin,
+      enabledOnly,
+      refresh,
+    });
+    return c.json(result);
+  });
+
+  app.post('/api/skills/sync', async (c) => {
+    const guard = checkLoopbackMutationGuard(c.req.raw, true);
+    if (!guard.ok) return c.json({ error: guard.error }, guard.status);
+    const result = await skillStore.listCatalog({ refresh: true });
+    return c.json(result);
+  });
+
+  app.post('/api/skills/import', async (c) => {
+    const guard = checkLoopbackMutationGuard(c.req.raw, true);
+    if (!guard.ok) return c.json({ error: guard.error }, guard.status);
+    const body = (await c.req.json().catch(() => ({}))) as {
+      sourceDir?: string;
+      id?: string;
+      category?: SkillCategory;
+      mediaType?: SkillMediaType;
+      executionBoundary?: SkillExecutionBoundary;
+      force?: boolean;
+    };
+    if (!body.sourceDir || typeof body.sourceDir !== 'string') {
+      return c.json({ error: 'sourceDir is required' }, 400);
+    }
+    const skill = await skillStore.importCustomSkill({
+      sourceDir: body.sourceDir,
+      id: body.id,
+      category: body.category,
+      mediaType: body.mediaType,
+      executionBoundary: body.executionBoundary,
+      force: body.force,
+    });
+    return c.json({ skill }, 201);
+  });
+
+  app.post('/api/skills/install', async (c) => {
+    const guard = checkLoopbackMutationGuard(c.req.raw, true);
+    if (!guard.ok) return c.json({ error: guard.error }, guard.status);
+    const body = (await c.req.json().catch(() => ({}))) as {
+      skillIds?: string[];
+      host?: string;
+      force?: boolean;
+    };
+    // Deliberately ignore any client-supplied skillsDirectory over HTTP; restrict to known host targets only.
+    const result = await skillStore.installSkillsToHost({
+      skillIds: Array.isArray(body.skillIds) ? body.skillIds : undefined,
+      host: body.host ?? 'agents',
+      force: Boolean(body.force),
+    });
+    return c.json(result);
+  });
+
+  app.get('/api/skills/:id', async (c) => {
+    const id = c.req.param('id');
+    const filePath = c.req.query('file') || 'SKILL.md';
+    const skill = await skillStore.getSkillDetail(id, filePath);
+    return c.json({ skill });
+  });
+
+  app.get('/api/skills/:id/files', async (c) => {
+    const id = c.req.param('id');
+    const relPath = c.req.query('path') || 'SKILL.md';
+    const { file, bytes } = await skillStore.readSkillFileBytes(id, relPath);
+    const ext = path.extname(file.path).toLowerCase();
+    const isBinary = !ALLOWED_SKILL_TEXT_EXTENSIONS.has(ext);
+    return c.json({
+      file,
+      isBinary,
+      content: isBinary
+        ? `[Binary asset: ${file.path} (${bytes.byteLength} bytes)]`
+        : bytes.toString('utf8'),
+    });
+  });
+
+  app.get('/api/skills/:id/asset', async (c) => {
+    const id = c.req.param('id');
+    const relPath = c.req.query('path') || '';
+    if (!relPath) {
+      return c.json({ error: 'Query param "path" is required' }, 400);
+    }
+    const { file, bytes, contentType } = await skillStore.readSkillImageAsset(id, relPath);
+    const etag = `"${file.sha256}"`;
+    if (c.req.header('if-none-match') === etag) {
+      return new Response(null, {
+        status: 304,
+        headers: {
+          ETag: etag,
+          'Cache-Control': 'public, max-age=86400',
+        },
+      });
+    }
+    return new Response(new Uint8Array(bytes), {
+      status: 200,
+      headers: {
+        'Content-Type': contentType,
+        'Content-Length': String(bytes.byteLength),
+        ETag: etag,
+        'Cache-Control': 'public, max-age=86400',
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Security-Policy': "default-src 'none'; sandbox",
+      },
+    });
+  });
+
+  app.patch('/api/skills/:id', async (c) => {
+    const guard = checkLoopbackMutationGuard(c.req.raw, true);
+    if (!guard.ok) return c.json({ error: guard.error }, guard.status);
+    const id = c.req.param('id');
+    const body = (await c.req.json().catch(() => ({}))) as { enabled?: boolean };
+    if (typeof body.enabled !== 'boolean') {
+      return c.json({ error: 'enabled boolean is required' }, 400);
+    }
+    const skill = await skillStore.setSkillEnabled(id, body.enabled);
+    return c.json({ skill });
+  });
+
+  app.post('/api/skills/:id/install', async (c) => {
+    const guard = checkLoopbackMutationGuard(c.req.raw, true);
+    if (!guard.ok) return c.json({ error: guard.error }, guard.status);
+    const id = c.req.param('id');
+    const body = (await c.req.json().catch(() => ({}))) as {
+      host?: string;
+      force?: boolean;
+    };
+    const result = await skillStore.installSkillsToHost({
+      skillIds: id === 'all' ? undefined : [id],
+      host: body.host ?? 'agents',
+      force: Boolean(body.force),
+    });
+    return c.json(result);
+  });
+
+  app.delete('/api/skills/:id', async (c) => {
+    const guard = checkLoopbackMutationGuard(c.req.raw, false);
+    if (!guard.ok) return c.json({ error: guard.error }, guard.status);
+    const id = c.req.param('id');
+    await skillStore.deleteCustomSkill(id);
+    return c.json({ ok: true });
+  });
+
+  app.get('/api/mcp/config', async (c) => {
     const origin = resolveRequestOrigin(c.req.raw, currentBaseUrl);
-    return c.json(getClientConfigs(origin, REPO_ROOT));
+    const resources = await listMcpResourceCatalogAsync(skillStore);
+    return c.json(getClientConfigs(origin, REPO_ROOT, resources));
   });
 
   app.post('/api/mcp/check', async (c) => {
@@ -1800,6 +2040,7 @@ export async function createServer(
       executor,
       providers,
       templateStore,
+      skillStore,
       agentRuntime,
       tracker,
     });
@@ -1963,6 +2204,7 @@ export async function createServer(
     },
     store,
     templateStore,
+    skillStore,
     providers,
     executor,
     agentRuntime,

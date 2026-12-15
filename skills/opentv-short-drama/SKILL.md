@@ -43,8 +43,9 @@ Use this playbook whenever the user asks to produce a live-action style or cinem
 5. `vo-1` .. `vo-N` (`audio`, `audioTrackKind: 'voiceover'`, per-character `voiceId`) + `bgm-main` (`audio`, `audioTrackKind: 'bgm'`) + `sfx-*` (`audio`, `audioTrackKind: 'sfx'`).
 6. `final-editor` (`editor`) — Wired from all final `video` clips and `audio` stems, outputting `720x1280` or `1080x1920` `final.mp4` + `.srt`.
 
-## 4. Verification Checklist
+## 4. Execution Gate & Verification Checklist
 
-- Check every generated asset exists inside `<projectRoot>/assets/`.
+- **Build First, Spend After Confirmation**: Construct the complete 9:16 DAG with `opentv_extract_entities` and `opentv_batch_build_workflow`, list every shot's model, duration, and estimated USD cost, and pause for user confirmation before running `opentv_run_node` or `opentv_run_workflow` (unless the user explicitly asked to run generation immediately).
+- Check every generated asset exists inside `<projectRoot>/assets/` and validate playability via `opentv_inspect_media`.
 - Run `opentv_stitch_video` (or execute the `editor` node) and verify `final.mp4` has valid `h264` + `aac` streams, optional `mov_text` subtitle track, and non-zero duration.
 - Calculate total cost and compare against Seedance 2.5 (`totalSeconds * $0.125`) to surface the cost-savings ratio.

@@ -67,12 +67,15 @@ OpenTV watches the project directory with `fs.watch` and emits SSE `canvas:updat
 
 ## 3. MCP Resources
 
-- `opentv://skills/director` — This director playbook.
-- `opentv://skills/short-drama` — 9:16 vertical short drama production guide.
-- `opentv://skills/comic-drama` — Motion comic (漫剧) production guide.
+- `opentv://skills/<slug>` — Dynamic resources exposing every enabled OpenTV skill package (`director`, `short-drama`, `comic-drama`, `cinematic-shot-designer`, `storyboard-script-breakdown`, `canvas-asset-wiring-auditor`, and user-imported skills).
 - `opentv://project/current/canvas` — Live snapshot of the most recently opened/active project and canvas JSON.
 
-## 4. Standard Director Workflow
+## 4. Standard Director Workflow & Confirmation Boundary
+
+> **Execution & Cost Boundary (Mandatory)**:
+> - **Phase A (Zero Generation Cost)**: Project setup, entity extraction (`opentv_extract_entities`), importing local files (`opentv_import_asset`), and building/wiring the full canvas DAG (`opentv_batch_build_workflow`, `opentv_add_node`, `opentv_connect_nodes`) do **not** run paid image/video/audio models.
+> - **Confirmation Gate**: After Phase A, report the created node IDs, wired reference assets, selected models, and estimated USD cost (compared against Seedance 2.5 `$0.125/s`). **Stop and wait for explicit user confirmation** before invoking `opentv_run_node` or `opentv_run_workflow` unless the user explicitly requested end-to-end auto execution in the same prompt.
+> - **Phase B (Paid Execution & Verification)**: Execute approved nodes, track via `opentv_get_job` / `opentv_list_jobs`, verify outputs with `opentv_inspect_media`, and stitch with `opentv_stitch_video`.
 
 1. **Bootstrap from Template or Scratch**: Call `opentv_list_templates` to check if a built-in workflow template fits (`opentv_instantiate_template`), or call `opentv_create_project` + `opentv_list_models` (defaulting to `budget-10x` models).
 2. **Extract Entities & Lock Consistency**: Call `opentv_extract_entities` on the story premise/script to register recurring `StoryEntity` records (`character`, `scene`, `prop` with distinct voices like `Zephyr`, `Puck`, `Kore`, `Fenrir`) and character reference nodes. Set `canvas.consistencyLock` (`locked: true`, `characterIds`, `stylePrompt`) so every downstream `image`/`video` run automatically receives character identity prompts + reference images.
@@ -86,8 +89,9 @@ OpenTV watches the project directory with `fs.watch` and emits SSE `canvas:updat
 4. **A/B Branching & Take History**:
    - To compare two video models (e.g. `minimax/h3-developer` vs `alibaba/happywan`) on the same keyframe, connect both `video` nodes from the same `image` node in `opentv_batch_build_workflow`.
    - Re-running a node keeps prior outputs in `data.takeHistory` (`v1 / v2`) so nothing is lost.
-5. **Execute, Stitch with SRT & Report Cost**:
-   - Run via `opentv_run_workflow` (or `opentv_cancel_job` if aborting a slow run) and stitch with `opentv_stitch_video` including `subtitlesSrt` when dialogue exists.
+5. **Confirm, Execute, Stitch with SRT & Report Cost**:
+   - Pause for user approval on the wired graph & cost estimate unless auto-run was explicitly requested.
+   - Run via `opentv_run_workflow` (or `opentv_cancel_job` if aborting a slow run), inspect assets with `opentv_inspect_media`, and stitch with `opentv_stitch_video` including `subtitlesSrt` when dialogue exists.
    - Summarize actual cost against the flagship benchmark (`bytedance/seedance-2.5`, $0.125/s).
 
 ## 5. Edge Wiring & Mode Rules (`WorkflowExecutor`)

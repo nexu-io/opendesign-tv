@@ -7,6 +7,7 @@ import {
   FileText,
   FolderSync,
   Globe,
+  Layers,
   Plug,
   RefreshCw,
   Sparkles,
@@ -78,8 +79,10 @@ export function PluginsView() {
   const locale = useAppStore((s) => s.locale);
   const isZh = locale === 'zh-CN';
   const mcpConfig = useAppStore((s) => s.mcpConfig);
+  const skills = useAppStore((s) => s.skills);
   const refreshAgents = useAppStore((s) => s.refreshAgents);
   const refreshMcpConfig = useAppStore((s) => s.refreshMcpConfig);
+  const refreshSkills = useAppStore((s) => s.refreshSkills);
   const openModal = useAppStore((s) => s.openModal);
 
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -96,6 +99,20 @@ export function PluginsView() {
 
   const toolCount = mcpConfig?.tools?.length ?? 28;
   const hostCount = mcpConfig?.clients?.length ?? 8;
+  const skillCount = skills.length > 0 ? skills.length : BUILT_IN_SKILLS.length;
+  const featuredSkills =
+    skills.length > 0
+      ? skills.filter((s) => s.featured).slice(0, 6)
+      : BUILT_IN_SKILLS.map((s) => ({
+          id: s.id,
+          titleZh: s.titleZh,
+          titleEn: s.titleEn,
+          summaryZh: s.descZh,
+          summaryEn: s.descEn,
+          slashCommand: `/${s.id.replace('opentv-', '')}`,
+          resourceUri: `opentv://skills/${s.id.replace('opentv-', '')}`,
+          coverUrl: undefined as string | undefined,
+        }));
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }} data-testid="plugins-view">
@@ -113,6 +130,7 @@ export function PluginsView() {
             onClick={() => {
               void refreshAgents();
               void refreshMcpConfig();
+              void refreshSkills();
             }}
           >
             <span>{t.app.refresh}</span>
@@ -129,33 +147,62 @@ export function PluginsView() {
         </div>
       </div>
 
-      {/* Dedicated MCP Hub Cross-Link Banner */}
-      <section className="otv-card otv-card-pad" style={{ gap: 12 }}>
-        <div className="otv-form-row" style={{ flexWrap: 'wrap', gap: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-            <Plug size={18} className="otv-accent-text" />
-            <div>
-              <div style={{ fontWeight: 600, fontSize: 14 }}>
-                {isZh ? 'MCP 无头接入中心已独立升级' : 'Dedicated Headless MCP Hub'}
-              </div>
-              <div className="otv-subtle" style={{ fontSize: 12, marginTop: 2 }}>
-                {isZh
-                  ? `含 ${toolCount} 个 Headless MCP 工具全景、${hostCount} 个外部 Agent 宿主一键写入与实时握手自检。`
-                  : `Explore all ${toolCount} headless MCP tools, ${hostCount} agent host configs, and real-time handshake checks.`}
+      {/* Dedicated Skill Marketplace & MCP Hub Cross-Link Banners */}
+      <div className="otv-grid-2">
+        <section className="otv-card otv-card-pad otv-plugin-banner-card">
+          <div className="otv-form-row otv-plugin-banner-row">
+            <div className="otv-plugin-banner-lead">
+              <Layers size={18} className="otv-accent-text" />
+              <div>
+                <div className="otv-plugin-banner-title">
+                  {isZh ? 'OpenTV 技能市场 (Skill Marketplace)' : 'OpenTV Skill Marketplace'}
+                </div>
+                <div className="otv-subtle otv-plugin-banner-desc">
+                  {isZh
+                    ? `含 ${skillCount} 个覆盖 7 大赛道的原创 Skill 包，支持源码预览、费用边界标识、本地导入与一键安装到 Agent。`
+                    : `Browse ${skillCount} original playbooks across 7 creative tracks with source preview, spend guards, local import, and 1-click Agent install.`}
+                </div>
               </div>
             </div>
+            <Link
+              to={homeTabToPath('skills')}
+              data-odui-component="button"
+              className={buttonClasses('primary', buttonSizes.lg)}
+              data-testid="goto-skills-marketplace"
+            >
+              <span>{isZh ? '进入技能市场' : 'Open Skills'}</span>
+              <ArrowRight size={14} aria-hidden="true" />
+            </Link>
           </div>
-          <Link
-            to={homeTabToPath('mcp')}
-            data-odui-component="button"
-            className={buttonClasses('primary', buttonSizes.lg)}
-            data-testid="goto-mcp-hub"
-          >
-            <span>{isZh ? '前往 MCP 页面' : 'Open MCP Hub'}</span>
-            <ArrowRight size={14} aria-hidden="true" />
-          </Link>
-        </div>
-      </section>
+        </section>
+
+        <section className="otv-card otv-card-pad otv-plugin-banner-card">
+          <div className="otv-form-row otv-plugin-banner-row">
+            <div className="otv-plugin-banner-lead">
+              <Plug size={18} className="otv-accent-text" />
+              <div>
+                <div className="otv-plugin-banner-title">
+                  {isZh ? 'MCP 无头接入中心已独立升级' : 'Dedicated Headless MCP Hub'}
+                </div>
+                <div className="otv-subtle otv-plugin-banner-desc">
+                  {isZh
+                    ? `含 ${toolCount} 个 Headless MCP 工具全景、${hostCount} 个外部 Agent 宿主一键写入与实时握手自检。`
+                    : `Explore all ${toolCount} headless MCP tools, ${hostCount} agent host configs, and real-time handshake checks.`}
+                </div>
+              </div>
+            </div>
+            <Link
+              to={homeTabToPath('mcp')}
+              data-odui-component="button"
+              className={buttonClasses('secondary', buttonSizes.lg)}
+              data-testid="goto-mcp-hub"
+            >
+              <span>{isZh ? '前往 MCP 页面' : 'Open MCP Hub'}</span>
+              <ArrowRight size={14} aria-hidden="true" />
+            </Link>
+          </div>
+        </section>
+      </div>
 
       {/* Workspace & Document Plugins */}
       <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -186,35 +233,67 @@ export function PluginsView() {
         </div>
       </section>
 
-      {/* Built-in Skills */}
-      <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>{t.plugins.builtInSkills}</h2>
+      {/* Built-in & Featured Skills */}
+      <section className="otv-plugin-banner-card" style={{ display: 'flex', flexDirection: 'column' }}>
+        <div className="otv-form-row">
+          <h2 className="otv-plugin-banner-title" style={{ margin: 0 }}>{t.plugins.builtInSkills}</h2>
+          <Link
+            to={homeTabToPath('skills')}
+            className="otv-link-action"
+          >
+            <span>{isZh ? `查看全部 ${skillCount} 个技能` : `View all ${skillCount} skills`}</span>
+            <ArrowRight size={12} aria-hidden="true" />
+          </Link>
+        </div>
         <div className="otv-grid-3">
-          {BUILT_IN_SKILLS.map((skill) => {
-            const uri = `opentv://skills/${skill.id.replace('opentv-', '')}`;
+          {featuredSkills.map((skill) => {
+            const uri = skill.resourceUri;
             return (
-              <div key={skill.id} className="otv-card otv-card-pad" style={{ gap: 8 }}>
-                <div className="otv-form-row">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Sparkles size={15} className="otv-accent-text" />
-                    <strong style={{ fontSize: 13 }}>{isZh ? skill.titleZh : skill.titleEn}</strong>
+              <div key={skill.id} className="otv-card otv-plugin-featured-card">
+                {skill.coverUrl && (
+                  <div className="otv-skill-cover">
+                    <img
+                      src={skill.coverUrl}
+                      alt={isZh ? skill.titleZh : skill.titleEn}
+                      className="otv-skill-cover-img"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <div className="otv-skill-cover-scrim" />
+                    <div className="otv-skill-cover-bottom">
+                      <code className="otv-skill-cover-chip" style={{ fontFamily: 'var(--otv-font-mono)' }}>
+                        {skill.slashCommand}
+                      </code>
+                    </div>
                   </div>
-                  <span className="otv-badge otv-badge-accent">SKILL.md</span>
-                </div>
-                <div className="otv-muted" style={{ fontSize: 12, lineHeight: 1.55 }}>
-                  {isZh ? skill.descZh : skill.descEn}
-                </div>
-                <div className="otv-form-row" style={{ marginTop: 2 }}>
-                  <code style={{ fontSize: 11, color: 'var(--otv-text-subtle)' }}>{uri}</code>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    icon={copiedId === uri ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
-                    onClick={() => void copyText(uri, uri)}
-                  >
-                    <span>{copiedId === uri ? t.app.copied : t.app.copy}</span>
-                  </Button>
+                )}
+                <div className="otv-card-pad otv-plugin-featured-body">
+                  <div className="otv-form-row">
+                    <div className="otv-plugin-featured-title-row">
+                      <Sparkles size={15} className="otv-accent-text shrink-0" />
+                      <strong className="otv-plugin-featured-title">{isZh ? skill.titleZh : skill.titleEn}</strong>
+                    </div>
+                    {!skill.coverUrl && (
+                      <code className="otv-badge otv-badge-accent">{skill.slashCommand}</code>
+                    )}
+                  </div>
+                  <div className="otv-muted otv-plugin-featured-desc">
+                    {isZh ? skill.summaryZh : skill.summaryEn}
+                  </div>
+                  <div className="otv-form-row otv-plugin-featured-footer">
+                    <code className="otv-plugin-featured-uri">
+                      {uri}
+                    </code>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      icon={copiedId === uri ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
+                      onClick={() => void copyText(uri, uri)}
+                    >
+                      <span>{copiedId === uri ? t.app.copied : t.app.copy}</span>
+                    </Button>
+                  </div>
                 </div>
               </div>
             );

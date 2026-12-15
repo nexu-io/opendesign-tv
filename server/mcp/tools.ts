@@ -4,7 +4,7 @@ import { lstat, mkdir, readFile, realpath, stat, writeFile } from 'node:fs/promi
 import os from 'node:os';
 import path from 'node:path';
 import { REPO_ROOT } from '../paths.ts';
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { toJsonSchemaCompat } from '@modelcontextprotocol/sdk/server/zod-json-schema-compat.js';
 import { z } from 'zod';
 import type {
@@ -40,6 +40,7 @@ import {
   getProviderService,
   ProviderService,
 } from '../providers/store.ts';
+import { getSkillStore, SkillStore } from '../skills/store.ts';
 import { WorkflowExecutor } from '../workflows/executor.ts';
 import type { OpenTvTracker, RequestTrackingContext } from '../tracking.ts';
 import { redactSecrets } from './doctor.ts';
@@ -47,7 +48,7 @@ import { DEFAULT_MCP_TOOL_TIMEOUT_SEC } from './hosts.ts';
 import { readRuntimeState, resolveOpenTvHome } from './runtime-state.ts';
 
 export const OPENTV_MCP_INSTRUCTIONS =
-  'OpenTV Headless MCP server for local-first AI short dramas, motion comics, and infinite-canvas video workflows (28 tools, 4 resources). Call opentv_doctor to inspect local readiness, read opentv://skills/director when orchestrating multi-shot pipelines, import local files in one step with opentv_import_asset, track jobs with opentv_get_job/opentv_list_jobs, and verify outputs with opentv_inspect_media.';
+  'OpenTV Headless MCP server for local-first AI short dramas, motion comics, and infinite-canvas video workflows (28 tools + dynamic opentv://skills/* playbooks). Call opentv_doctor to inspect local readiness, read opentv://skills/director (or other opentv://skills/<slug> playbooks) when orchestrating multi-shot pipelines, import local files in one step with opentv_import_asset, track jobs with opentv_get_job/opentv_list_jobs, and verify outputs with opentv_inspect_media.';
 
 export interface McpSessionState {
   currentProjectId?: string;
@@ -59,6 +60,7 @@ export interface McpDeps {
   providers: ProviderService;
   executor: WorkflowExecutor;
   templateStore?: TemplateStore;
+  skillStore?: SkillStore;
   state?: McpSessionState;
   tracker?: OpenTvTracker;
   transport?: 'http' | 'stdio';
@@ -69,6 +71,7 @@ export function createDefaultMcpDeps(options: {
   projectsRoot?: string;
   configPath?: string;
   templatesPath?: string;
+  skillStore?: SkillStore;
   tracker?: OpenTvTracker;
   transport?: 'http' | 'stdio';
 } = {}): McpDeps {
@@ -81,11 +84,13 @@ export function createDefaultMcpDeps(options: {
     createWorkflowProviderAdapter(providers),
   );
   const templateStore = new TemplateStore(options.templatesPath);
+  const skillStore = options.skillStore ?? getSkillStore();
   return {
     projectStore,
     providers,
     executor,
     templateStore,
+    skillStore,
     state: {},
     ...(options.tracker ? { tracker: options.tracker } : {}),
     ...(options.transport ? { transport: options.transport } : {}),
@@ -866,6 +871,7 @@ export const OPENTV_MCP_TOOLS: McpToolDefinition[] = [
         deps.state.currentCanvasId
           ? deps.state.currentCanvasId
           : activeProject?.activeCanvasId ?? null;
+      const activeResources = await listMcpResourceCatalogAsync(deps.skillStore);
       return {
         ok: true,
         server: {
@@ -902,7 +908,7 @@ export const OPENTV_MCP_TOOLS: McpToolDefinition[] = [
           : null,
         mcp: {
           toolCount: OPENTV_MCP_TOOLS.length,
-          resourceCount: OPENTV_MCP_RESOURCES.length,
+          resourceCount: activeResources.length,
           recommendedTimeoutSec: DEFAULT_MCP_TOOL_TIMEOUT_SEC,
         },
         ...(modelsSummary ? { modelsSummary } : {}),
@@ -2262,6 +2268,77 @@ export function listMcpResourceCatalog(): McpResourceCatalogEntry[] {
   }));
 }
 
+export async function listMcpResourceCatalogAsync(
+  skillStore: SkillStore = getSkillStore(),
+): Promise<McpResourceCatalogEntry[]> {
+  const dynamicSkills: McpResourceCatalogEntry[] = [];
+  try {
+    const enabledSkills = await skillStore.listEnabledSkills();
+    for (const skill of enabledSkills) {
+      dynamicSkills.push({
+        uri: skill.resourceUri,
+        name: skill.id,
+        title: `${skill.titleEn} (${skill.titleZh})`,
+        description: `${skill.summaryEn} [${skill.executionBoundary}]`,
+        mimeType: 'text/markdown',
+      });
+    }
+  } catch {
+    for (const res of OPENTV_MCP_RESOURCES) {
+      if (res.uri.startsWith('opentv://skills/')) {
+        dynamicSkills.push({
+          uri: res.uri,
+          name: res.name,
+          title: res.title,
+          description: res.description,
+          mimeType: res.mimeType,
+        });
+      }
+    }
+  }
+  const canvasResource = OPENTV_MCP_RESOURCES.find((r) => r.uri === 'opentv://project/current/canvas');
+  if (canvasResource) {
+    dynamicSkills.push({
+      uri: canvasResource.uri,
+      name: canvasResource.name,
+      title: canvasResource.title,
+      description: canvasResource.description,
+      mimeType: canvasResource.mimeType,
+    });
+  }
+  return dynamicSkills;
+}
+
+export async function readMcpResourceByUri(
+  uri: string,
+  deps: McpDeps,
+): Promise<{ uri: string; mimeType: string; text: string } | null> {
+  if (uri.startsWith('opentv://skills/')) {
+    const slug = uri.slice('opentv://skills/'.length).trim();
+    if (!slug) return null;
+    const store = deps.skillStore ?? getSkillStore();
+    const enabled = await store.listEnabledSkills();
+    const matched = enabled.find((s) => s.resourceSlug === slug || s.id === slug);
+    if (!matched) {
+      return null;
+    }
+    // Propagate integrity or fetch errors instead of masking or serving unverified fallback files.
+    const { bytes } = await store.readSkillFileBytes(matched.id, 'SKILL.md');
+    return {
+      uri: matched.resourceUri,
+      mimeType: 'text/markdown',
+      text: bytes.toString('utf8'),
+    };
+  }
+  const staticResource = OPENTV_MCP_RESOURCE_MAP.get(uri);
+  if (!staticResource) return null;
+  return {
+    uri: staticResource.uri,
+    mimeType: staticResource.mimeType,
+    text: await staticResource.read(deps),
+  };
+}
+
 export const OPENTV_MCP_TOOL_MAP = new Map<string, McpToolDefinition>(
   OPENTV_MCP_TOOLS.map((tool) => [tool.name, tool]),
 );
@@ -2399,21 +2476,63 @@ export function createOpenTvMcpServer(deps: McpDeps): McpServer {
     );
   }
 
-  for (const res of OPENTV_MCP_RESOURCES) {
+  const skillStore = deps.skillStore ?? getSkillStore();
+  server.registerResource(
+    'opentv-skills',
+    new ResourceTemplate('opentv://skills/{slug}', {
+      list: async () => {
+        const all = await listMcpResourceCatalogAsync(skillStore);
+        return {
+          resources: all
+            .filter((r) => r.uri.startsWith('opentv://skills/'))
+            .map((r) => ({
+              uri: r.uri,
+              name: r.name,
+              title: r.title,
+              description: r.description,
+              mimeType: r.mimeType,
+            })),
+        };
+      },
+    }),
+    {
+      title: 'OpenTV Skill Playbooks',
+      description: 'Dynamic OpenTV skill playbooks (SKILL.md) enabled in the local Skill Marketplace.',
+      mimeType: 'text/markdown',
+    },
+    async (uri) => {
+      const resolved = await readMcpResourceByUri(uri.toString(), { ...deps, skillStore });
+      if (!resolved) {
+        throw new Error(`Resource not found or disabled: ${uri.toString()}`);
+      }
+      return {
+        contents: [
+          {
+            uri: resolved.uri,
+            mimeType: resolved.mimeType,
+            text: resolved.text,
+          },
+        ],
+      };
+    },
+  );
+
+  const canvasRes = OPENTV_MCP_RESOURCES.find((r) => r.uri === 'opentv://project/current/canvas');
+  if (canvasRes) {
     server.registerResource(
-      res.name,
-      res.uri,
+      canvasRes.name,
+      canvasRes.uri,
       {
-        title: res.title,
-        description: res.description,
-        mimeType: res.mimeType,
+        title: canvasRes.title,
+        description: canvasRes.description,
+        mimeType: canvasRes.mimeType,
       },
       async () => ({
         contents: [
           {
-            uri: res.uri,
-            mimeType: res.mimeType,
-            text: await res.read(deps),
+            uri: canvasRes.uri,
+            mimeType: canvasRes.mimeType,
+            text: await canvasRes.read(deps),
           },
         ],
       }),

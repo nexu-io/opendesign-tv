@@ -600,6 +600,23 @@ describe('OpenTV Tracert Tracking Integration Tests', () => {
         10_000,
       );
 
+      // Navigate to /skills -> verify automatic page_view and skill_marketplace element_clicked without PII
+      await page.click('[data-testid="nav-skills"]');
+      await page.waitForSelector('[data-testid="skills-view"]', { timeout: 10_000 });
+      await page.waitForSelector('[data-testid="skills-cat-film-directing"]', { timeout: 10_000 });
+      await page.click('[data-testid="skills-cat-film-directing"]');
+      await waitForCondition(
+        () =>
+          collector.events.some(
+            (e) =>
+              e.event === 'element_clicked' &&
+              e.properties?.area === 'skill_marketplace' &&
+              e.properties?.element === 'filter_category' &&
+              e.properties?.category === 'film-directing',
+          ),
+        10_000,
+      );
+
       const browserPageView = collector.events.find(
         (e) => e.event === 'page_view' && e.context?.page?.path === '/plugins',
       );

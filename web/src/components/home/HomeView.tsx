@@ -8,6 +8,8 @@ import {
   FolderOpen,
   Plus,
   Search,
+  Slash,
+  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
@@ -27,6 +29,11 @@ export function HomeView() {
   const projectsLoaded = useAppStore((s) => s.projectsLoaded);
   const models = useAppStore((s) => s.models);
   const localAgents = useAppStore((s) => s.localAgents);
+  const skills = useAppStore((s) => s.skills);
+  const pendingSkillIds = useAppStore((s) => s.pendingSkillIds);
+  const mountSkillForComposer = useAppStore((s) => s.mountSkillForComposer);
+  const unmountSkillForComposer = useAppStore((s) => s.unmountSkillForComposer);
+  const clearPendingSkills = useAppStore((s) => s.clearPendingSkills);
   const announcementDismissed = useAppStore((s) => s.announcementDismissed);
   const dismissAnnouncement = useAppStore((s) => s.dismissAnnouncement);
   const createProject = useAppStore((s) => s.createProject);
@@ -43,6 +50,40 @@ export function HomeView() {
   );
   const [searchQuery, setSearchQuery] = useState('');
   const [creating, setCreating] = useState(false);
+  const [slashOpen, setSlashOpen] = useState(false);
+  const [slashQuery, setSlashQuery] = useState('');
+  const composerBoxRef = useRef<HTMLDivElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const isZh = locale === 'zh-CN';
+  const enabledSkills = skills.filter((s) => s.enabled);
+  const mountedSkills = pendingSkillIds
+    .map((id) => enabledSkills.find((s) => s.id === id))
+    .filter((s): s is NonNullable<typeof s> => Boolean(s));
+  const filteredSlashSkills = enabledSkills
+    .filter((s) => {
+      const q = slashQuery.trim().toLowerCase();
+      if (!q) return true;
+      return (
+        s.slashCommand.toLowerCase().includes(q) ||
+        s.id.toLowerCase().includes(q) ||
+        s.titleZh.toLowerCase().includes(q) ||
+        s.titleEn.toLowerCase().includes(q) ||
+        s.tags.some((tag) => tag.toLowerCase().includes(q))
+      );
+    })
+    .slice(0, 10);
+
+  useEffect(() => {
+    if (!slashOpen) return;
+    const onOutside = (e: MouseEvent) => {
+      if (composerBoxRef.current && !composerBoxRef.current.contains(e.target as Node)) {
+        setSlashOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', onOutside);
+    return () => window.removeEventListener('mousedown', onOutside);
+  }, [slashOpen]);
 
   useEffect(() => {
     if (textModels.length > 0 && !textModels.some((m) => m.id === selectedModelId)) {
@@ -68,12 +109,40 @@ export function HomeView() {
     }
   };
 
+  const handlePromptChange = (val: string) => {
+    setPrompt(val);
+    const slashMatch = val.match(/(?:^|\s)\/([^\s/]{0,32})$/);
+    if (slashMatch) {
+      setSlashQuery(slashMatch[1]);
+      setSlashOpen(true);
+    } else {
+      setSlashOpen(false);
+      setSlashQuery('');
+    }
+  };
+
+  const handlePickHomeSkill = (skillId: string) => {
+    const skill = enabledSkills.find((s) => s.id === skillId);
+    if (!skill) return;
+    mountSkillForComposer(skill.id, 'home_slash');
+    const cleaned = prompt.replace(/(?:^|\s)\/([^\s/]{0,32})$/, '').trim();
+    if (!cleaned) {
+      setPrompt(isZh ? skill.starterPromptZh : skill.starterPromptEn);
+    } else {
+      setPrompt(`${cleaned} `);
+    }
+    setSlashOpen(false);
+    setSlashQuery('');
+    textareaRef.current?.focus();
+  };
+
   const handleComposerLaunch = async (overridePrompt?: string, kind: 'short-drama' | 'comic-drama' | 'video' = 'short-drama') => {
     const finalPrompt = (overridePrompt ?? prompt).trim();
     if (!finalPrompt) return;
     setCreating(true);
     try {
       const shortTitle = finalPrompt.replace(/\s+/g, ' ').slice(0, 18);
+      const launchSkillIds = overridePrompt ? [] : mountedSkills.map((s) => s.id);
       const created = await createProject({
         name: shortTitle || (locale === 'zh-CN' ? 'AI 创作项目' : 'AI Studio Project'),
         kind,
@@ -83,8 +152,12 @@ export function HomeView() {
         launchAgent: true,
         agentId: selectedAgentId,
         modelId: selectedModelId,
+        ...(launchSkillIds.length > 0 ? { skillIds: launchSkillIds } : {}),
       });
       setPrompt('');
+      if (launchSkillIds.length > 0) {
+        clearPendingSkills();
+      }
       const cid = useAppStore.getState().activeCanvasId ?? created.activeCanvasId ?? created.canvases?.[0]?.id;
       void navigate(buildWorkspacePath(created.id, 'canvas', cid));
     } catch (err) {
@@ -236,7 +309,69 @@ export function HomeView() {
 
       {/* Central LibTV-style Capsule Agent Creation Composer */}
       <section className="otv-composer-card">
-        <div className="otv-composer-inner">
+        <div ref={composerBoxRef} className="otv-composer-inner" style={{ position: 'relative' }}>
+          {mountedSkills.length > 0 && (
+            <div className="otv-slash-chips-row">
+              {mountedSkills.map((sk) => (
+                <span key={sk.id} className="otv-badge otv-badge-gold" data-testid={`home-mounted-skill-${sk.id}`}>
+                  <Sparkles size={11} />
+                  <span>
+                    {sk.slashCommand} · {isZh ? sk.titleZh : sk.titleEn}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="plain"
+                    style={{ display: 'inline-flex', padding: 0, color: 'inherit', cursor: 'pointer' }}
+                    aria-label={isZh ? '移除技能' : 'Remove skill'}
+                    onClick={() => unmountSkillForComposer(sk.id)}
+                  >
+                    <X size={11} aria-hidden="true" />
+                  </Button>
+                </span>
+              ))}
+            </div>
+          )}
+
+          {slashOpen && filteredSlashSkills.length > 0 && (
+            <div
+              className="otv-popover otv-slash-popover-home"
+              data-testid="home-slash-popover"
+            >
+              <div className="otv-subtle otv-slash-popover-title">
+                {isZh ? '输入 / 唤起 OpenTV 技能市场（支持挂载多个技能）' : 'Type / to mount OpenTV Skills'}
+              </div>
+              {filteredSlashSkills.map((skill) => (
+                <Button
+                  key={skill.id}
+                  type="button"
+                  variant="plain"
+                  className="otv-mention-item"
+                  onClick={() => handlePickHomeSkill(skill.id)}
+                  data-testid={`home-slash-skill-${skill.id}`}
+                >
+                  <div className="otv-slash-item-body">
+                    <span className="font-semibold">
+                      {skill.slashCommand}{' '}
+                      <span className="otv-muted font-medium">
+                        {isZh ? skill.titleZh : skill.titleEn}
+                      </span>
+                    </span>
+                    <span className="otv-subtle otv-slash-item-summary">
+                      {isZh ? skill.summaryZh : skill.summaryEn}
+                    </span>
+                  </div>
+                  <span
+                    className={`otv-badge otv-slash-item-badge ${
+                      skill.triggersGenerationCost ? 'otv-badge-gold' : 'otv-badge-success'
+                    }`}
+                  >
+                    {skill.triggersGenerationCost ? (isZh ? '确认后生成' : 'Confirm Spend') : isZh ? '0 消耗' : '$0'}
+                  </span>
+                </Button>
+              ))}
+            </div>
+          )}
+
           <div className="otv-composer-pill-bar">
             <IconButton
               type="button"
@@ -248,13 +383,30 @@ export function HomeView() {
               icon={<Plus size={16} strokeWidth={1.8} aria-hidden="true" />}
               onClick={() => openModal('link-folder')}
             />
+            <IconButton
+              type="button"
+              variant="ghost"
+              size="md"
+              className="rounded-full"
+              title={isZh ? '/ 选择创作技能' : '/ Pick a skill'}
+              aria-label={isZh ? '/ 选择创作技能' : '/ Pick a skill'}
+              icon={<Slash size={14} strokeWidth={1.8} aria-hidden="true" />}
+              onClick={() => setSlashOpen((v) => !v)}
+              data-testid="home-composer-slash-btn"
+            />
 
             <textarea
+              ref={textareaRef}
               rows={1}
               placeholder={t.home.composerPlaceholder}
               value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
+              onChange={(e) => handlePromptChange(e.target.value)}
               onKeyDown={(e) => {
+                if (e.key === 'Escape' && slashOpen) {
+                  e.preventDefault();
+                  setSlashOpen(false);
+                  return;
+                }
                 if ((e.metaKey || e.ctrlKey || !e.shiftKey) && e.key === 'Enter') {
                   if (prompt.trim()) {
                     e.preventDefault();

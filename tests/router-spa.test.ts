@@ -132,6 +132,7 @@ describe('OpenTV History Router & SPA Fallback Tests', () => {
         '/projects',
         '/assets',
         '/assets/',
+        '/skills',
         '/mcp-hub',
         '/plugins',
         '/usage',
@@ -352,6 +353,14 @@ describe('OpenTV History Router & SPA Fallback Tests', () => {
       await page.reload({ waitUntil: 'domcontentloaded', timeout: 20_000 });
       await page.waitForSelector('[data-testid="plugins-view"]', { timeout: 10_000 });
       assert.equal(await page.evaluate(() => window.location.pathname), '/plugins');
+
+      // Navigate to /skills and reload directly
+      await page.click('[data-testid="nav-skills"]');
+      await page.waitForSelector('[data-testid="skills-view"]', { timeout: 10_000 });
+      assert.equal(await page.evaluate(() => window.location.pathname), '/skills');
+      await page.reload({ waitUntil: 'domcontentloaded', timeout: 20_000 });
+      await page.waitForSelector('[data-testid="skills-view"]', { timeout: 10_000 });
+      assert.equal(await page.evaluate(() => window.location.pathname), '/skills');
 
       // Reload directly on `/assets` (critical check: must not clash with `/assets/*` static files)
       await page.goto(`${url}/assets`, { waitUntil: 'domcontentloaded', timeout: 20_000 });

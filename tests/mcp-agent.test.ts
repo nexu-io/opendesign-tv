@@ -1069,7 +1069,7 @@ describe('OpenTV Stage C MCP, Local Agent & Stitch Gate', () => {
     try {
       const { url } = await handle.listen(0, '127.0.0.1');
 
-      // 1. /api/mcp/config returns full 28-tool catalog, 4 resources, and expanded hosts
+      // 1. /api/mcp/config returns full 28-tool catalog, dynamic skill resources + current-canvas, and expanded hosts
       const cfgRes = await fetch(`${url}/api/mcp/config`);
       assert.equal(cfgRes.status, 200);
       const cfg = (await cfgRes.json()) as {
@@ -1080,7 +1080,12 @@ describe('OpenTV Stage C MCP, Local Agent & Stitch Gate', () => {
       };
       assert.equal(cfg.recommendedTimeoutSec, 1200);
       assert.equal(cfg.tools.length, 28);
-      assert.equal(cfg.resources.length, 4);
+      assert.ok(cfg.resources.length >= 16, `Expected >= 16 dynamic MCP resources, got ${cfg.resources.length}`);
+      const resourceUris = new Set(cfg.resources.map((r) => r.uri));
+      assert.ok(resourceUris.has('opentv://skills/director'));
+      assert.ok(resourceUris.has('opentv://skills/short-drama'));
+      assert.ok(resourceUris.has('opentv://skills/comic-drama'));
+      assert.ok(resourceUris.has('opentv://project/current/canvas'));
       const clientIds = new Set(cfg.clients.map((c) => c.id));
       for (const expectedClient of ['codex', 'claude-code', 'antigravity', 'cursor', 'opencode', 'workbuddy', 'deepseek', 'chatgpt']) {
         assert.ok(clientIds.has(expectedClient), `Expected MCP client config for ${expectedClient}`);
@@ -1113,7 +1118,7 @@ describe('OpenTV Stage C MCP, Local Agent & Stitch Gate', () => {
       const doc = docCall.structuredContent!;
       assert.equal(doc.ok, true);
       assert.equal(doc.mcp.toolCount, 28);
-      assert.equal(doc.mcp.resourceCount, 4);
+      assert.equal(doc.mcp.resourceCount, cfg.resources.length);
       assert.equal(doc.mcp.recommendedTimeoutSec, 1200);
       assert.equal(typeof doc.media.ffmpegAvailable, 'boolean');
       assert.ok((doc.modelsSummary?.total ?? 0) > 0);

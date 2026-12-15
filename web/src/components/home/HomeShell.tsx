@@ -8,6 +8,7 @@ import {
   HelpCircle,
   Home,
   Images,
+  Layers,
   LogIn,
   LogOut,
   Plug,
@@ -52,6 +53,7 @@ export function HomeShell() {
     { id: 'home', label: t.app.home, icon: Home },
     { id: 'projects', label: t.app.projects, icon: FolderKanban },
     { id: 'assets', label: t.app.assets, icon: Images },
+    { id: 'skills', label: t.app.skills, icon: Layers },
     { id: 'mcp', label: t.app.mcp, icon: Plug },
     { id: 'plugins', label: t.app.plugins, icon: Puzzle },
   ];

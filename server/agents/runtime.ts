@@ -31,6 +31,7 @@ import {
   getProviderService,
   ProviderService,
 } from '../providers/store.ts';
+import { getSkillStore, SkillStore } from '../skills/store.ts';
 import { WorkflowExecutor } from '../workflows/executor.ts';
 import { discoverLocalAgents, resolveCliBinary, resolveDiscoveredAgentBinary } from './discovery.ts';
 
@@ -41,6 +42,7 @@ export interface AgentRuntimeDeps {
   providers?: ProviderService;
   executor?: WorkflowExecutor;
   templateStore?: TemplateStore;
+  skillStore?: SkillStore;
   mcpUrl?: string;
 }
 
@@ -51,6 +53,7 @@ export interface SendAgentMessageInput {
   modelId?: string;
   mode?: AgentExecutionMode;
   mentions?: MentionItem[];
+  skillIds?: string[];
   attachments?: AssetRef[];
   mcpUrl?: string;
   signal?: AbortSignal;
@@ -60,6 +63,8 @@ interface ResolvedMentions {
   contextLines: string[];
   textModelOverride?: string;
   preferredMediaModels: string[];
+  skillsPromptBlock?: string;
+  enforcePlanOnly?: boolean;
 }
 
 export const NATIVE_AGENT_TOOLS: ChatToolDefinition[] = [
@@ -658,6 +663,7 @@ export class AgentRuntime {
   readonly projectStore: ProjectStore;
   readonly providers: ProviderService;
   readonly templateStore: TemplateStore;
+  readonly skillStore: SkillStore;
   private executor?: WorkflowExecutor;
   private defaultMcpUrl: string;
 
@@ -665,6 +671,7 @@ export class AgentRuntime {
     this.projectStore = deps.projectStore;
     this.providers = deps.providers ?? getProviderService();
     this.templateStore = deps.templateStore ?? new TemplateStore();
+    this.skillStore = deps.skillStore ?? getSkillStore();
     this.executor = deps.executor;
     this.defaultMcpUrl = deps.mcpUrl ?? 'http://127.0.0.1:41730/mcp';
   }
@@ -774,6 +781,7 @@ export class AgentRuntime {
     content: string,
     explicitMentions: MentionItem[] = [],
     attachments: AssetRef[] = [],
+    explicitSkillIds: string[] = [],
   ): Promise<ResolvedMentions> {
     const contextLines: string[] = [];
     const preferredMediaModels: string[] = [];
@@ -855,7 +863,21 @@ export class AgentRuntime {
       );
     }
 
-    return { contextLines, textModelOverride, preferredMediaModels };
+    const skillMentionIds = collectedMentions
+      .filter((m) => m.kind === 'skill')
+      .map((m) => m.id);
+    const mergedSkillIds = [...new Set([...explicitSkillIds, ...skillMentionIds])];
+    const mountedSkills = await this.skillStore
+      .buildMountedSkillsContext(mergedSkillIds, content)
+      .catch(() => ({ skills: [], promptBlock: '', enforcePlanOnly: false }));
+
+    return {
+      contextLines,
+      textModelOverride,
+      preferredMediaModels,
+      ...(mountedSkills.promptBlock ? { skillsPromptBlock: mountedSkills.promptBlock } : {}),
+      ...(mountedSkills.enforcePlanOnly ? { enforcePlanOnly: true } : {}),
+    };
   }
 
   async sendMessage(
@@ -885,6 +907,7 @@ export class AgentRuntime {
       content: input.content,
       createdAt: new Date().toISOString(),
       mentions: input.mentions,
+      ...(input.skillIds?.length ? { skillIds: input.skillIds } : {}),
       attachments: input.attachments,
     };
 
@@ -912,6 +935,7 @@ export class AgentRuntime {
         input.content,
         input.mentions,
         input.attachments,
+        input.skillIds,
       );
 
       if (session.agentId === NATIVE_AGENT_ID || !session.agentId) {
@@ -960,12 +984,14 @@ export class AgentRuntime {
     session: AgentSession,
     name: string,
     rawArgs: Record<string, unknown>,
+    modeOverride?: AgentExecutionMode,
   ): Promise<unknown> {
     const projectId = session.projectId;
     const canvasId = session.canvasId;
+    const effectiveMode = modeOverride ?? session.mode;
 
     if (
-      session.mode === 'plan' &&
+      effectiveMode === 'plan' &&
       ![
         'list_models',
         'get_canvas',
@@ -980,7 +1006,7 @@ export class AgentRuntime {
       return { error: `Mode is "plan" (read-only). Tool "${name}" is disabled.` };
     }
     if (
-      session.mode === 'canvas-only' &&
+      effectiveMode === 'canvas-only' &&
       ['run_node', 'run_workflow', 'stitch_video', 'cancel_job'].includes(name)
     ) {
       return { error: `Mode is "canvas-only". Execution tool "${name}" is skipped.` };
@@ -1489,16 +1515,18 @@ export class AgentRuntime {
     const targetModel = resolved.textModelOverride || session.modelId || DEFAULT_MODEL_BY_MODALITY.text;
     assistantMsg.modelId = targetModel;
 
+    const effectiveMode: AgentExecutionMode = resolved.enforcePlanOnly ? 'plan' : session.mode;
     const systemPrompt = [
       'You are OpenTV Studio Agent, an AI film/short-drama/motion-comic director and workflow architect.',
       `Active Project: "${project.name}" (id=${project.id}, kind=${project.kind}, aspectRatio=${project.aspectRatio}, rootDir=${project.rootDir}).`,
       `Active Canvas: "${canvas.name}" (id=${canvas.id}, nodes=${canvas.nodes.length}, edges=${canvas.edges.length}).`,
-      `Execution Mode: ${session.mode}.`,
+      `Execution Mode: ${effectiveMode}${resolved.enforcePlanOnly ? ' (enforced by mounted plan-only skill)' : ''}.`,
       'Default low-cost high-efficiency models: Text=`deepseek-ai/deepseek-v4.1-flash`, Image=`google/nano-banana-3/text-to-image` (or `openai/gpt-image-2.5-flare/text-to-image`), Video=`minimax/h3-developer/image-to-video` ($0.015/s) or `alibaba/happywan/image-to-video`, Audio=`google/gemini-2.5-flash-tts`.',
       resolved.preferredMediaModels.length
         ? `User @mentioned media models (prefer using these): ${resolved.preferredMediaModels.join(', ')}`
         : '',
       resolved.contextLines.length ? `Referenced Context:\n${resolved.contextLines.join('\n')}` : '',
+      resolved.skillsPromptBlock ?? '',
       'When asked to create or modify workflows, call the provided canvas tools (`batch_build_workflow`, `add_node`, `connect_nodes`, `run_node`, `run_workflow`, `stitch_video`, etc.) directly, then report concise results in the user language.',
     ]
       .filter(Boolean)
@@ -1580,7 +1608,7 @@ export class AgentRuntime {
 
         let toolResult: unknown;
         try {
-          toolResult = await this.executeNativeTool(session, tc.function.name, parsedArgs);
+          toolResult = await this.executeNativeTool(session, tc.function.name, parsedArgs, effectiveMode);
           toolRecord.status = 'completed';
           toolRecord.resultSummary = JSON.stringify(toolResult).slice(0, 400);
         } catch (err) {
@@ -1636,13 +1664,15 @@ export class AgentRuntime {
         ? `Preferred @mentioned models: ${resolved.preferredMediaModels.join(', ')}`
         : '',
       resolved.contextLines.length ? `Context:\n${resolved.contextLines.join('\n')}` : '',
+      resolved.skillsPromptBlock ?? '',
     ]
       .filter(Boolean)
       .join('\n');
 
+    const effectiveMode: AgentExecutionMode = resolved.enforcePlanOnly ? 'plan' : session.mode;
     const invocation = buildLocalCliInvocation({
       agentId: session.agentId,
-      mode: session.mode,
+      mode: effectiveMode,
       modelId: session.modelId,
       agentInfo,
       projectRootDir: project.rootDir,

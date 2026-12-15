@@ -20,7 +20,33 @@ import type {
   WorkflowJob,
   WorkflowTemplate,
 } from '@shared/types';
+import type {
+  SkillCatalogSourceInfo,
+  SkillCategory,
+  SkillCategoryMeta,
+  SkillDetail,
+  SkillExecutionBoundary,
+  SkillFileManifestEntry,
+  SkillInstallTargetInfo,
+  SkillMediaType,
+  SkillOrigin,
+  SkillRecord,
+} from '@shared/skill-catalog';
 import { detectClientSurface, isBrowserDntEnabled } from '../tracking/tracert';
+
+export interface SkillsCatalogResponse {
+  skills: SkillRecord[];
+  categories: SkillCategoryMeta[];
+  source: SkillCatalogSourceInfo;
+  hosts: SkillInstallTargetInfo[];
+}
+
+export interface InstallSkillsResponse {
+  ok: boolean;
+  host: string;
+  skillsDirectory: string;
+  installedSkills: string[];
+}
 
 export interface HealthResponse {
   ok: boolean;
@@ -564,6 +590,7 @@ export const api = {
       modelId?: string;
       mode?: AgentExecutionMode;
       mentions?: MentionItem[];
+      skillIds?: string[];
       attachments?: AssetRef[];
       selectedNodeIds?: string[];
       canvasId?: string;
@@ -573,6 +600,92 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     });
+  },
+
+  async listSkills(opts?: {
+    q?: string;
+    category?: SkillCategory;
+    mediaType?: SkillMediaType;
+    boundary?: SkillExecutionBoundary;
+    origin?: SkillOrigin;
+    enabledOnly?: boolean;
+    refresh?: boolean;
+  }): Promise<SkillsCatalogResponse> {
+    const params = new URLSearchParams();
+    if (opts?.q) params.set('q', opts.q);
+    if (opts?.category) params.set('category', opts.category);
+    if (opts?.mediaType) params.set('mediaType', opts.mediaType);
+    if (opts?.boundary) params.set('boundary', opts.boundary);
+    if (opts?.origin) params.set('origin', opts.origin);
+    if (opts?.enabledOnly) params.set('enabledOnly', 'true');
+    if (opts?.refresh) params.set('refresh', 'true');
+    const qs = params.toString();
+    return request<SkillsCatalogResponse>(`/api/skills${qs ? `?${qs}` : ''}`);
+  },
+
+  async syncSkills(): Promise<SkillsCatalogResponse> {
+    return request<SkillsCatalogResponse>('/api/skills/sync', {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+  },
+
+  async getSkillDetail(id: string, file?: string): Promise<SkillDetail> {
+    const qs = file ? `?file=${encodeURIComponent(file)}` : '';
+    const data = await request<unknown>(`/api/skills/${encodeURIComponent(id)}${qs}`);
+    return unwrap<SkillDetail>(data, 'skill');
+  },
+
+  async getSkillFile(id: string, filePath: string): Promise<{ file: SkillFileManifestEntry; content: string }> {
+    return request(`/api/skills/${encodeURIComponent(id)}/files?path=${encodeURIComponent(filePath)}`);
+  },
+
+  async setSkillEnabled(id: string, enabled: boolean): Promise<SkillRecord> {
+    const data = await request<unknown>(`/api/skills/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ enabled }),
+    });
+    return unwrap<SkillRecord>(data, 'skill');
+  },
+
+  async installSkill(
+    id: string,
+    opts?: { host?: string; force?: boolean },
+  ): Promise<InstallSkillsResponse> {
+    return request<InstallSkillsResponse>(`/api/skills/${encodeURIComponent(id)}/install`, {
+      method: 'POST',
+      body: JSON.stringify(opts ?? {}),
+    });
+  },
+
+  async installAllSkills(opts?: {
+    skillIds?: string[];
+    host?: string;
+    force?: boolean;
+  }): Promise<InstallSkillsResponse> {
+    return request<InstallSkillsResponse>('/api/skills/install', {
+      method: 'POST',
+      body: JSON.stringify(opts ?? {}),
+    });
+  },
+
+  async importCustomSkill(input: {
+    sourceDir: string;
+    id?: string;
+    category?: SkillCategory;
+    mediaType?: SkillMediaType;
+    executionBoundary?: SkillExecutionBoundary;
+    force?: boolean;
+  }): Promise<SkillRecord> {
+    const data = await request<unknown>('/api/skills/import', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+    return unwrap<SkillRecord>(data, 'skill');
+  },
+
+  async deleteCustomSkill(id: string): Promise<void> {
+    await request(`/api/skills/${encodeURIComponent(id)}`, { method: 'DELETE' });
   },
 
   async getMcpConfig(): Promise<McpConfigResponse> {

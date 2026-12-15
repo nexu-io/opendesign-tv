@@ -35,8 +35,10 @@ Use this playbook when producing stylized anime, guofeng cyber, or webtoon motio
    - Separate `audioTrackKind: 'voiceover'` (sequentially aligned per shot), `'bgm'` (auto-ducked at `0.25` & looped), and `'sfx'` (timed punctuation hits).
    - Include `subtitlesSrt` when running `opentv_stitch_video` or the `editor` node for clean comic dialogue subtitles.
 
-## 3. Multi-Canvas & Template Organization
+## 3. Multi-Canvas Organization & Confirmation Gate
 
 - Instantiate the built-in `16:9 国风赛博漫剧模板` via `opentv_instantiate_template`, or organize multi-chapter projects across tabs:
   - **Canvas 1 (`角色与世界观`)**: World bible `text`, extracted `StoryEntity` sheets, style/palette calibration.
   - **Canvas 2 (`第一集 · 分镜制作`)**: Episode 1 `director` -> panel `image` -> motion `video` (plus optional `extend`/`lipsync`/`upscale`) -> `audio` -> `editor` (`final.mp4`).
+- **Execution Boundary**: Wire character sheets, panel nodes, motion video nodes, and audio nodes first via `opentv_batch_build_workflow`; summarize node IDs, style lock presets, and estimated cost, and wait for user approval before invoking `opentv_run_node` / `opentv_run_workflow` unless auto-execution was explicitly requested.
+- Verify finished clips with `opentv_inspect_media` before calling `opentv_stitch_video`.

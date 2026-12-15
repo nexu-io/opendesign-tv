@@ -384,6 +384,7 @@ export interface AgentMessage {
   agentId?: string;
   modelId?: string;
   mentions?: MentionItem[];
+  skillIds?: string[];
   attachments?: AssetRef[];
   toolCalls?: AgentToolCall[];
   streaming?: boolean;
@@ -420,7 +421,7 @@ export interface WorkflowJob {
 }
 
 export interface MentionItem {
-  kind: 'model' | 'node' | 'asset' | 'file';
+  kind: 'model' | 'node' | 'asset' | 'file' | 'skill';
   id: string;
   label: string;
   sublabel?: string;

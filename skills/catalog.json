@@ -1,0 +1,1398 @@
+{
+  "schemaVersion": 1,
+  "namespace": "opentv-skills",
+  "catalogVersion": "07a167450e85fb70",
+  "generatedAt": "2026-12-15T14:15:00.000Z",
+  "hostedBaseUrl": "https://releases.open-design.ai/open-tv/skills",
+  "categories": [
+    {
+      "id": "film-directing",
+      "labelZh": "专业影视",
+      "labelEn": "Film & Directing",
+      "descriptionZh": "镜头语言设计、分镜脚本拆解、选角定妆与动作调度。",
+      "descriptionEn": "Cinematography, storyboard breakdowns, casting sheets, and action blocking."
+    },
+    {
+      "id": "short-drama",
+      "labelZh": "短剧创作",
+      "labelEn": "Short Drama",
+      "descriptionZh": "9:16 竖屏短剧、前 3 秒黄金钩子与低成本全流程成片。",
+      "descriptionEn": "9:16 vertical short dramas, 3-second viral hooks, and 1/10-cost production."
+    },
+    {
+      "id": "comic-anime",
+      "labelZh": "漫剧动漫",
+      "labelEn": "Motion Comic & Anime",
+      "descriptionZh": "国风赛博与二次元漫剧定妆、条漫关键帧与 2.5D 动态化。",
+      "descriptionEn": "Guofeng cyber & anime character consistency, comic panels, and 2.5D motion."
+    },
+    {
+      "id": "commercial",
+      "labelZh": "商业广告",
+      "labelEn": "Commercial & Ads",
+      "descriptionZh": "15 秒带货买量成片、口播对口型与商业产品棚拍大片。",
+      "descriptionEn": "15s UGC/performance ads, lip-sync testimonials, and studio product showcases."
+    },
+    {
+      "id": "gaming-pv",
+      "labelZh": "游戏 PV",
+      "labelEn": "Gaming & PV",
+      "descriptionZh": "游戏实机素材联动、概念 CG 切镜与燃向预告片混剪。",
+      "descriptionEn": "Gameplay capture remixing, concept cutaways, and high-impact game trailers."
+    },
+    {
+      "id": "music-mv",
+      "labelZh": "音乐 MV",
+      "labelEn": "Music & MV",
+      "descriptionZh": "BPM 节拍分镜规划、视觉卡点、对口型表演与声画合成。",
+      "descriptionEn": "BPM beat-synced storyboards, vocal lip-sync scenes, and music video cuts."
+    },
+    {
+      "id": "workflow-ops",
+      "labelZh": "画布提效",
+      "labelEn": "Canvas & Ops",
+      "descriptionZh": "无限画布总导演、发射前资产巡检、提示词诊断与画幅重构。",
+      "descriptionEn": "Canvas director orchestration, pre-flight asset audits, and prompt/aspect refactors."
+    }
+  ],
+  "skills": [
+    {
+      "id": "opentv-director",
+      "resourceSlug": "director",
+      "slashCommand": "/director",
+      "version": "1.1.0",
+      "category": "workflow-ops",
+      "mediaType": "workflow",
+      "executionBoundary": "full-pipeline-confirm",
+      "triggersGenerationCost": true,
+      "estimatedCostHint": "~$0.18–$0.35 / 集 (1/10价模型)",
+      "titleZh": "OpenTV 无限画布总导演",
+      "titleEn": "OpenTV Infinite-Canvas Director",
+      "summaryZh": "从自然语言规划、提取实体、批量搭建画布 DAG，经用户确认后再执行生成与 FFmpeg 合成。",
+      "summaryEn": "Turn natural language ideas into wired canvas DAGs, pause for approval, then run generation and FFmpeg stitch.",
+      "applicableScenariosZh": [
+        "从零搭建完整多镜头 AI 视频/短剧/漫剧节点工作流",
+        "外部编码 Agent（Codex / Claude Code / Antigravity）通过 28 个 MCP 工具操控本地项目",
+        "多模型 A/B 分支对比与多版本 Take 迭代"
+      ],
+      "applicableScenariosEn": [
+        "Build full multi-shot AI video, short drama, or motion comic DAGs from scratch",
+        "Drive local OpenTV projects from Codex, Claude Code, or Antigravity via 28 MCP tools",
+        "Run A/B video model branches with non-destructive take history"
+      ],
+      "requiredInputsZh": [
+        "故事大纲、创意需求或本地项目目录中的剧本/素材",
+        "目标画幅（9:16 / 16:9 / 1:1）与预算倾向"
+      ],
+      "requiredInputsEn": [
+        "Story premise, creative brief, or existing scripts/assets in the project folder",
+        "Target aspect ratio (9:16, 16:9, 1:1) and cost tier preference"
+      ],
+      "expectedDeliverablesZh": [
+        "阶段 A（0 消耗）：实体表 + 完整连线画布 DAG + 费用预估清单",
+        "阶段 B（确认后）：关键帧、分镜视频、多轨配音及 FFmpeg 合成 final.mp4 + .srt"
+      ],
+      "expectedDeliverablesEn": [
+        "Phase A ($0): StoryEntity records, wired canvas DAG, and itemized USD budget",
+        "Phase B (after confirmation): Keyframes, video clips, audio tracks, and stitched final.mp4 + .srt"
+      ],
+      "starterPromptZh": "请按 OpenTV 总导演工作流先帮我拆解创意并搭建完整画布节点（先建节点与费用预估，等我确认后再运行生成）：",
+      "starterPromptEn": "Use the OpenTV Director playbook to extract entities, wire the full canvas DAG, and show the cost estimate for approval before running generation:",
+      "mcpTools": [
+        "opentv_doctor",
+        "opentv_create_project",
+        "opentv_list_templates",
+        "opentv_instantiate_template",
+        "opentv_extract_entities",
+        "opentv_batch_build_workflow",
+        "opentv_list_models",
+        "opentv_run_workflow",
+        "opentv_get_job",
+        "opentv_inspect_media",
+        "opentv_stitch_video"
+      ],
+      "recommendedModels": [
+        "deepseek-ai/deepseek-v4.1-flash",
+        "google/nano-banana-3/text-to-image",
+        "minimax/h3-developer/image-to-video",
+        "alibaba/happywan/image-to-video",
+        "google/gemini-2.5-flash-tts"
+      ],
+      "aspectRatios": [
+        "9:16",
+        "16:9",
+        "1:1"
+      ],
+      "tags": [
+        "总导演",
+        "MCP",
+        "无限画布",
+        "全流程"
+      ],
+      "author": {
+        "name": "OpenTV Official",
+        "official": true
+      },
+      "featured": true,
+      "entryFile": "SKILL.md",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 10709,
+          "sha256": "224cae1da854e96419d9c9830709e342a8884e1cfb40d20fd3681150882af219",
+          "mediaType": "text/markdown; charset=utf-8",
+          "objectKey": "objects/224cae1da854e96419d9c9830709e342a8884e1cfb40d20fd3681150882af219"
+        },
+        {
+          "path": "assets/cover.webp",
+          "bytes": 41026,
+          "sha256": "8eff8c1104d38434929a1a345964a924c2d33c861f8f210fb2b65786583b49c3",
+          "mediaType": "image/webp",
+          "objectKey": "objects/8eff8c1104d38434929a1a345964a924c2d33c861f8f210fb2b65786583b49c3"
+        }
+      ],
+      "coverImage": "assets/cover.webp"
+    },
+    {
+      "id": "opentv-short-drama",
+      "resourceSlug": "short-drama",
+      "slashCommand": "/short-drama",
+      "version": "1.1.0",
+      "category": "short-drama",
+      "mediaType": "video",
+      "executionBoundary": "full-pipeline-confirm",
+      "triggersGenerationCost": true,
+      "estimatedCostHint": "~$0.15–$0.28 / 集 (H3 $0.015/s)",
+      "titleZh": "9:16 竖屏短剧全流程制作",
+      "titleEn": "9:16 Vertical Short Drama Pipeline",
+      "summaryZh": "3 秒黄金钩子、角色一致性锁定、H3/HappyWan 1/10 成本生视频、对口型与竖屏字幕成片。",
+      "summaryEn": "End-to-end 9:16 vertical drama pipeline with 3s hooks, character lock, 1/10-cost H3/HappyWan video, lip-sync, and SRT stitch.",
+      "applicableScenariosZh": [
+        "都市悬疑、甜宠反转、爽剧等 9:16 竖屏 AI 短剧单集制作",
+        "需要多角色固定音色、口型同步与底部字幕安全区的短视频成片"
+      ],
+      "applicableScenariosEn": [
+        "Vertical 9:16 urban suspense, romance, or twist short-drama episodes",
+        "Multi-speaker drama scenes requiring locked cast voices, lip-sync, and subtitle safe zones"
+      ],
+      "requiredInputsZh": [
+        "一句话短剧梗概或分场剧本",
+        "可选：主角参考图与指定配音风格"
+      ],
+      "requiredInputsEn": [
+        "Short drama premise or scene script",
+        "Optional: lead character reference photos and voice preferences"
+      ],
+      "expectedDeliverablesZh": [
+        "角色三视图定妆节点 + 9:16 多镜头分镜 DAG（确认前零消耗）",
+        "确认后生成视频片段、多角色 TTS/BGM、可选对口型及 9:16 final.mp4 + .srt"
+      ],
+      "expectedDeliverablesEn": [
+        "Character sheets + wired 9:16 shot DAG ($0 before confirmation)",
+        "Approved video clips, multi-speaker TTS/BGM, lip-sync passes, and 9:16 final.mp4 + .srt"
+      ],
+      "starterPromptZh": "请按 9:16 竖屏短剧工作流搭建角色定妆、4 个分镜节点、多角色配音与剪辑器（先连线与算价，确认后生成）：",
+      "starterPromptEn": "Build a 9:16 vertical short drama DAG with character lock, 4 shots, multi-speaker TTS, and editor (wire and estimate cost first before running):",
+      "mcpTools": [
+        "opentv_instantiate_template",
+        "opentv_extract_entities",
+        "opentv_batch_build_workflow",
+        "opentv_run_workflow",
+        "opentv_inspect_media",
+        "opentv_stitch_video"
+      ],
+      "recommendedModels": [
+        "deepseek-ai/deepseek-v4.1-flash",
+        "google/nano-banana-3/text-to-image",
+        "google/nano-banana-3/edit",
+        "minimax/h3-developer/image-to-video",
+        "alibaba/happywan/image-to-video",
+        "veed/lipsync",
+        "google/gemini-2.5-flash-tts"
+      ],
+      "aspectRatios": [
+        "9:16"
+      ],
+      "tags": [
+        "短剧",
+        "9:16",
+        "1/10成本",
+        "对口型"
+      ],
+      "author": {
+        "name": "OpenTV Official",
+        "official": true
+      },
+      "featured": true,
+      "entryFile": "SKILL.md",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 5619,
+          "sha256": "134de9139f96d754c665ba843ee539e9ba8260b2dfc56142fd45df9c89b2e0fa",
+          "mediaType": "text/markdown; charset=utf-8",
+          "objectKey": "objects/134de9139f96d754c665ba843ee539e9ba8260b2dfc56142fd45df9c89b2e0fa"
+        },
+        {
+          "path": "assets/cover.webp",
+          "bytes": 57372,
+          "sha256": "e09f50f818edd0fe6090bc3bb3f3caa9da79ff4fcc96a2c0de65df9822f302c4",
+          "mediaType": "image/webp",
+          "objectKey": "objects/e09f50f818edd0fe6090bc3bb3f3caa9da79ff4fcc96a2c0de65df9822f302c4"
+        }
+      ],
+      "coverImage": "assets/cover.webp"
+    },
+    {
+      "id": "opentv-comic-drama",
+      "resourceSlug": "comic-drama",
+      "slashCommand": "/comic-drama",
+      "version": "1.1.0",
+      "category": "comic-anime",
+      "mediaType": "video",
+      "executionBoundary": "full-pipeline-confirm",
+      "triggersGenerationCost": true,
+      "estimatedCostHint": "~$0.20–$0.35 / 话 (Nano Banana 3 + H3)",
+      "titleZh": "国风 / 二次元漫剧全流程",
+      "titleEn": "Guofeng & Anime Motion Comic Pipeline",
+      "summaryZh": "小说改编 -> 画风配色锁定 -> 漫剧定妆与分格 -> 2.5D 动态视频 -> 旁白与国风配乐合成。",
+      "summaryEn": "Novel adaptation with locked style/palette presets, stylized comic panels, 2.5D motion clips, narration, and FFmpeg final cut.",
+      "applicableScenariosZh": [
+        "网文小说改编国风赛博、玄幻仙侠或韩漫风动态漫剧",
+        "需要多集跨画布维护统一角色服饰与工笔/赛璐璐画风"
+      ],
+      "applicableScenariosEn": [
+        "Adapting web novels into guofeng cyber, xianxia, or webtoon motion comics",
+        "Keeping stylized outfits and ink linework consistent across multi-canvas episodes"
+      ],
+      "requiredInputsZh": [
+        "小说章节、分集梗概或角色设定文本",
+        "偏好的画风（国风赛博 / 条漫厚涂）与画幅（9:16 或 16:9）"
+      ],
+      "requiredInputsEn": [
+        "Novel chapter, episode synopsis, or character sheet notes",
+        "Preferred art style (Guofeng Cyber / Webtoon) and aspect ratio (9:16 or 16:9)"
+      ],
+      "expectedDeliverablesZh": [
+        "世界观实体表 + 锁定画风配色的漫剧节点工作流（确认前零消耗）",
+        "确认后生成漫剧分格、2.5D 动效片段、旁白/音效/BGM 与 final.mp4"
+      ],
+      "expectedDeliverablesEn": [
+        "World entities + style-locked motion comic DAG ($0 before confirmation)",
+        "Approved panels, 2.5D motion video, narration/SFX/BGM, and final.mp4"
+      ],
+      "starterPromptZh": "请按国风/二次元漫剧全流程提取角色实体、锁定画风并搭建分镜与动态视频画布（先建节点与预算，确认后生成）：",
+      "starterPromptEn": "Build a motion comic workflow with extracted entities, locked style/palette presets, comic panels, and 2.5D motion nodes (confirm before spending):",
+      "mcpTools": [
+        "opentv_instantiate_template",
+        "opentv_extract_entities",
+        "opentv_create_canvas",
+        "opentv_batch_build_workflow",
+        "opentv_run_workflow",
+        "opentv_inspect_media",
+        "opentv_stitch_video"
+      ],
+      "recommendedModels": [
+        "deepseek-ai/deepseek-v4.1-flash",
+        "openai/gpt-image-2.5-flare/text-to-image",
+        "google/nano-banana-3/text-to-image",
+        "google/nano-banana-3/edit",
+        "minimax/h3/image-to-video",
+        "minimax/h3-fast/reference-to-video",
+        "alibaba/qwen-audio-3.1-tts-flash/text-to-speech",
+        "minimax/music-3.0"
+      ],
+      "aspectRatios": [
+        "9:16",
+        "16:9"
+      ],
+      "tags": [
+        "漫剧",
+        "国风赛博",
+        "二次元",
+        "一致性锁定"
+      ],
+      "author": {
+        "name": "OpenTV Official",
+        "official": true
+      },
+      "featured": true,
+      "entryFile": "SKILL.md",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 5134,
+          "sha256": "62aabbf455d6721161287c2e0d956ab1a3eccc08ff2ba0c310e9fc800946a14d",
+          "mediaType": "text/markdown; charset=utf-8",
+          "objectKey": "objects/62aabbf455d6721161287c2e0d956ab1a3eccc08ff2ba0c310e9fc800946a14d"
+        },
+        {
+          "path": "assets/cover.webp",
+          "bytes": 92810,
+          "sha256": "b3bf4274f200e505987cb0324d24b7d59ff03a4da68750cab1e9bf4ebbc3c0a2",
+          "mediaType": "image/webp",
+          "objectKey": "objects/b3bf4274f200e505987cb0324d24b7d59ff03a4da68750cab1e9bf4ebbc3c0a2"
+        }
+      ],
+      "coverImage": "assets/cover.webp"
+    },
+    {
+      "id": "cinematic-shot-designer",
+      "resourceSlug": "cinematic-shot-designer",
+      "slashCommand": "/shot-designer",
+      "version": "1.0.0",
+      "category": "film-directing",
+      "mediaType": "text",
+      "executionBoundary": "plan-only",
+      "triggersGenerationCost": false,
+      "estimatedCostHint": "$0.00 (纯镜头规划与提示词)",
+      "titleZh": "电影镜头语言设计师",
+      "titleEn": "Cinematic Shot Designer",
+      "summaryZh": "把一句简单剧情或情绪翻译为摄影机可执行的景别、焦段、光影动机与单轨迹运镜指令。",
+      "summaryEn": "Translate rough scenes and emotions into camera-ready lens, lighting motivation, blocking, and I2V motion prompts with zero spend.",
+      "applicableScenariosZh": [
+        "将抽象情绪词（如悲伤、震撼、压迫感）改写为具体画面与运镜动作",
+        "为单张电影感关键帧、5 秒连续镜头或 3–6 镜段落编写可直接粘贴的提示词"
+      ],
+      "applicableScenariosEn": [
+        "Turn abstract emotion words into observable physical acting and camera moves",
+        "Craft drop-in keyframe and I2V prompts for 1–6 shot cinematic sequences"
+      ],
+      "requiredInputsZh": [
+        "一句话场景描述、角色情绪或待优化的旧提示词",
+        "可选：目标画幅与偏好的摄影风格"
+      ],
+      "requiredInputsEn": [
+        "Scene sentence, emotional beat, or draft prompt to upgrade",
+        "Optional: aspect ratio and visual/lens mood"
+      ],
+      "expectedDeliverablesZh": [
+        "镜头语言拆解表（景别、焦段、光源动机、单轨迹运镜）",
+        "可直接用于图片/视频节点的 Keyframe + Motion 双提示词及推荐模型"
+      ],
+      "expectedDeliverablesEn": [
+        "Cinematography breakdown (scale, focal length, motivated light, camera trajectory)",
+        "Ready-to-paste Keyframe Image + Motion Video prompts with OpenTV model pairing"
+      ],
+      "starterPromptZh": "请作为电影镜头语言设计师，帮我把下面这场戏改写成可执行的关键帧与运镜提示词（纯规划，不执行生成）：",
+      "starterPromptEn": "Act as a cinematic shot designer and turn this scene beat into concrete keyframe and camera-motion prompts (plan only, no generation):",
+      "mcpTools": [
+        "opentv_get_canvas",
+        "opentv_get_node",
+        "opentv_list_models"
+      ],
+      "recommendedModels": [
+        "google/nano-banana-3/text-to-image",
+        "minimax/h3-developer/image-to-video",
+        "alibaba/happywan/image-to-video",
+        "sand-ai/magi-2/image-to-video"
+      ],
+      "aspectRatios": [
+        "16:9",
+        "9:16"
+      ],
+      "tags": [
+        "镜头语言",
+        "运镜",
+        "提示词",
+        "纯规划"
+      ],
+      "author": {
+        "name": "OpenTV Official",
+        "official": true
+      },
+      "featured": true,
+      "entryFile": "SKILL.md",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 3300,
+          "sha256": "da90d02aaa103c31a184bdb0ec2d121773819d4ec28be657af985e784051af3f",
+          "mediaType": "text/markdown; charset=utf-8",
+          "objectKey": "objects/da90d02aaa103c31a184bdb0ec2d121773819d4ec28be657af985e784051af3f"
+        },
+        {
+          "path": "assets/cover.webp",
+          "bytes": 59956,
+          "sha256": "2f6f3f7fd40027b0f507c43761c5e306e66cd513090453bef748c22620e8a520",
+          "mediaType": "image/webp",
+          "objectKey": "objects/2f6f3f7fd40027b0f507c43761c5e306e66cd513090453bef748c22620e8a520"
+        },
+        {
+          "path": "references/camera-grammar.md",
+          "bytes": 1583,
+          "sha256": "136bbb6ea8aac55e65dac686a8be601522c897f6302b5d0183c5666a3c6082fa",
+          "mediaType": "text/markdown; charset=utf-8",
+          "objectKey": "objects/136bbb6ea8aac55e65dac686a8be601522c897f6302b5d0183c5666a3c6082fa"
+        }
+      ],
+      "coverImage": "assets/cover.webp"
+    },
+    {
+      "id": "storyboard-script-breakdown",
+      "resourceSlug": "storyboard-script-breakdown",
+      "slashCommand": "/storyboard-script",
+      "version": "1.0.0",
+      "category": "film-directing",
+      "mediaType": "text",
+      "executionBoundary": "canvas-confirm",
+      "triggersGenerationCost": false,
+      "estimatedCostHint": "$0.00 (纯分镜表/可选建空节点)",
+      "titleZh": "影视分镜脚本与时长核算",
+      "titleEn": "Storyboard Script & Runtime Auditor",
+      "summaryZh": "把一段剧本拆解为全局锚点、节拍时长核对表与逐镜脚本三张表，确保总时长严丝合缝。",
+      "summaryEn": "Decompose scripts into Global Bible, verified Runtime Budget, and Shot-by-Shot tables, optionally wiring idle canvas nodes.",
+      "applicableScenariosZh": [
+        "需要将 30 秒至 3 分钟剧本系统拆解为可执行的逐镜拍摄表",
+        "防止单镜看似合理但整集时长严重偏离目标时长，或遗漏角色素材依赖"
+      ],
+      "applicableScenariosEn": [
+        "Break 30s–3min scripts into auditable shot-by-shot production sheets",
+        "Prevent cumulative runtime drift and track character/prop asset dependencies per shot"
+      ],
+      "requiredInputsZh": [
+        "故事剧本或分场大纲",
+        "目标成片时长（秒）、画幅与必须保留的原台词"
+      ],
+      "requiredInputsEn": [
+        "Script excerpt or scene outline",
+        "Target total duration (sec), aspect ratio, and must-keep dialogue lines"
+      ],
+      "expectedDeliverablesZh": [
+        "三张标准表：全局锚点表、分幕节奏与总时长核对表、逐镜拍摄脚本表",
+        "经你确认后，可一键在画布生成 idle 状态的完整分镜节点拓扑"
+      ],
+      "expectedDeliverablesEn": [
+        "3 auditable tables: Global Bible, Act Runtime Audit, and Shot-by-Shot Script",
+        "Optional idle canvas DAG materialized after explicit user approval"
+      ],
+      "starterPromptZh": "请把下面剧本拆成全局锚点、节奏时长核算表与逐镜脚本表，并核对总秒数是否匹配目标时长（先交表，暂不写入画布）：",
+      "starterPromptEn": "Break this script into the 3 storyboard tables with verified total runtime math (deliver tables first; wait before writing canvas nodes):",
+      "mcpTools": [
+        "opentv_get_canvas",
+        "opentv_extract_entities",
+        "opentv_batch_build_workflow",
+        "opentv_list_models"
+      ],
+      "recommendedModels": [
+        "deepseek-ai/deepseek-v4-pro",
+        "deepseek-ai/deepseek-v4.1-flash",
+        "minimax/h3-developer/image-to-video",
+        "alibaba/happywan/image-to-video"
+      ],
+      "aspectRatios": [
+        "9:16",
+        "16:9"
+      ],
+      "tags": [
+        "分镜脚本",
+        "时长核算",
+        "三张表",
+        "导演筹备"
+      ],
+      "author": {
+        "name": "OpenTV Official",
+        "official": true
+      },
+      "featured": true,
+      "entryFile": "SKILL.md",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 2711,
+          "sha256": "d6b4ac78065a4a237d79765eef554a152c78c0cb52bc638e58387c785d9e7eae",
+          "mediaType": "text/markdown; charset=utf-8",
+          "objectKey": "objects/d6b4ac78065a4a237d79765eef554a152c78c0cb52bc638e58387c785d9e7eae"
+        },
+        {
+          "path": "assets/cover.webp",
+          "bytes": 69312,
+          "sha256": "08640b0460f6b59f006436f38becde37a979a86c62c09cbf2347ce7e19a06c4c",
+          "mediaType": "image/webp",
+          "objectKey": "objects/08640b0460f6b59f006436f38becde37a979a86c62c09cbf2347ce7e19a06c4c"
+        },
+        {
+          "path": "references/storyboard-rubric.md",
+          "bytes": 992,
+          "sha256": "c6de49d77570ace669a9092811b1e7b5ca1052bc092857590846c0a2dd1420ba",
+          "mediaType": "text/markdown; charset=utf-8",
+          "objectKey": "objects/c6de49d77570ace669a9092811b1e7b5ca1052bc092857590846c0a2dd1420ba"
+        }
+      ],
+      "coverImage": "assets/cover.webp"
+    },
+    {
+      "id": "character-casting-turnaround",
+      "resourceSlug": "character-casting-turnaround",
+      "slashCommand": "/casting",
+      "version": "1.0.0",
+      "category": "film-directing",
+      "mediaType": "image",
+      "executionBoundary": "canvas-confirm",
+      "triggersGenerationCost": true,
+      "estimatedCostHint": "~$0.017–$0.05 / 角色三视图",
+      "titleZh": "角色选角与三视图一致性定妆",
+      "titleEn": "Character Casting & Turnaround Sheets",
+      "summaryZh": "从剧本提取角色实体，锁定外观特征与配音音色，搭建三视图定妆节点与画布一致性锁。",
+      "summaryEn": "Extract cast entities, assign distinct TTS voices, wire Nano Banana 3 turnaround sheet nodes, and enable consistencyLock.",
+      "applicableScenariosZh": [
+        "多镜头短剧或漫剧开拍前统一主角/配角长相、服装与配音音色",
+        "基于已有参考照片导入项目并延展为标准三视图定妆参考"
+      ],
+      "applicableScenariosEn": [
+        "Lock character faces, outfits, and TTS voices before generating multi-shot scenes",
+        "Import an existing portrait photo and wire it into a multi-view turnaround sheet"
+      ],
+      "requiredInputsZh": [
+        "角色人设描述、剧本段落，或本地参考人物图片路径"
+      ],
+      "requiredInputsEn": [
+        "Character descriptions, script excerpt, or local reference portrait paths"
+      ],
+      "expectedDeliverablesZh": [
+        "持久化 StoryEntity 角色卡 + 音色分配方案 + 画布三视图节点（确认前不生图）",
+        "确认后生成角色三视图并绑定至 consistencyLock"
+      ],
+      "expectedDeliverablesEn": [
+        "Saved StoryEntity cast roster, voice map, and idle turnaround sheet nodes",
+        "Approved turnaround images wired into canvas consistencyLock"
+      ],
+      "starterPromptZh": "请帮我从下面角色设定中提取实体、分配独立配音音色，并搭建角色三视图定妆节点（先建节点，确认后再生图）：",
+      "starterPromptEn": "Extract characters, assign unique TTS voices, and wire Character Turnaround Sheet nodes (pause for approval before generating images):",
+      "mcpTools": [
+        "opentv_extract_entities",
+        "opentv_import_asset",
+        "opentv_create_canvas",
+        "opentv_batch_build_workflow",
+        "opentv_run_node"
+      ],
+      "recommendedModels": [
+        "google/nano-banana-3/text-to-image",
+        "google/nano-banana-3/edit",
+        "bytedance/seedream-v5.0-flash/text-to-image",
+        "atlascloud/image-upscaler",
+        "google/gemini-2.5-flash-tts"
+      ],
+      "aspectRatios": [
+        "16:9",
+        "4:3",
+        "9:16"
+      ],
+      "tags": [
+        "选角",
+        "三视图",
+        "角色一致性",
+        "定妆"
+      ],
+      "author": {
+        "name": "OpenTV Official",
+        "official": true
+      },
+      "featured": false,
+      "entryFile": "SKILL.md",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 2696,
+          "sha256": "3a6587e1268dbabaac2a497bcdcc0645efc6afb2d6e54efe35b119fa3e0eb767",
+          "mediaType": "text/markdown; charset=utf-8",
+          "objectKey": "objects/3a6587e1268dbabaac2a497bcdcc0645efc6afb2d6e54efe35b119fa3e0eb767"
+        },
+        {
+          "path": "assets/cover.webp",
+          "bytes": 22662,
+          "sha256": "03e4d742d9ee5ac722ec416488713342f0f1a55b03a2b3c137ca88afb323d4b4",
+          "mediaType": "image/webp",
+          "objectKey": "objects/03e4d742d9ee5ac722ec416488713342f0f1a55b03a2b3c137ca88afb323d4b4"
+        }
+      ],
+      "coverImage": "assets/cover.webp"
+    },
+    {
+      "id": "action-choreography-director",
+      "resourceSlug": "action-choreography-director",
+      "slashCommand": "/action-choreo",
+      "version": "1.0.0",
+      "category": "film-directing",
+      "mediaType": "video",
+      "executionBoundary": "canvas-confirm",
+      "triggersGenerationCost": true,
+      "estimatedCostHint": "~$0.25–$0.55 / 动作段落",
+      "titleZh": "电影级动作调度与首尾帧编排",
+      "titleEn": "Action Choreography & First-Last Frame",
+      "summaryZh": "按 180° 轴线与蓄力-打击-收势三拍法设计打斗与追逐，结合首尾帧生视频与动作音效。",
+      "summaryEn": "Choreograph clear combat and chase beats with paired start/end keyframes, First-Last Frame video, extend, and impact SFX.",
+      "applicableScenariosZh": [
+        "武侠过招、赛博近战、街头追逐等对空间逻辑要求高的动作戏",
+        "使用首尾帧插值（HappyWan / FLUX 3）控制起势与落点姿势"
+      ],
+      "applicableScenariosEn": [
+        "Martial arts duels, sci-fi combat, or chase sequences requiring spatial clarity",
+        "Controlling exact start/end poses using first-last-frame video models"
+      ],
+      "requiredInputsZh": [
+        "交战双方/追逐角色设定、环境场地与核心动作高潮",
+        "可选：已有角色定妆图"
+      ],
+      "requiredInputsEn": [
+        "Combatants/runners, arena geography, and key impact beat",
+        "Optional: existing character reference images"
+      ],
+      "expectedDeliverablesZh": [
+        "三拍动作调度方案 + 首尾帧图片节点与动作视频/音效连线 DAG（确认后执行）"
+      ],
+      "expectedDeliverablesEn": [
+        "Three-beat action breakdown + wired start/end keyframe, first-last video, and SFX DAG"
+      ],
+      "starterPromptZh": "请帮我设计这场动作戏的空间调度与首尾帧节点工作流（保持 180° 轴线清晰，先连线与估价，确认后生成）：",
+      "starterPromptEn": "Design spatially clear action choreography and wire paired start/end keyframes into first-last-frame video and SFX nodes (confirm before running):",
+      "mcpTools": [
+        "opentv_get_canvas",
+        "opentv_batch_build_workflow",
+        "opentv_connect_nodes",
+        "opentv_run_workflow",
+        "opentv_inspect_media"
+      ],
+      "recommendedModels": [
+        "google/nano-banana-3/edit",
+        "alibaba/happywan/image-to-video",
+        "black-forest-labs/flux-3/first-last-frame-to-video",
+        "alibaba/happywan/video-extend",
+        "sand-ai/magi-2/image-to-video",
+        "elevenlabs/sfx-v3/text-to-sound-effects"
+      ],
+      "aspectRatios": [
+        "16:9",
+        "9:16"
+      ],
+      "tags": [
+        "动作戏",
+        "打斗调度",
+        "首尾帧",
+        "音效"
+      ],
+      "author": {
+        "name": "OpenTV Official",
+        "official": true
+      },
+      "featured": false,
+      "entryFile": "SKILL.md",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 2554,
+          "sha256": "6a0792e3b36dc2ea0539e07fc16b013a8c03a275a79b4466d37f6506486a75a9",
+          "mediaType": "text/markdown; charset=utf-8",
+          "objectKey": "objects/6a0792e3b36dc2ea0539e07fc16b013a8c03a275a79b4466d37f6506486a75a9"
+        },
+        {
+          "path": "assets/cover.webp",
+          "bytes": 86586,
+          "sha256": "4a68db519eb6aa68864feec7a6e6c63776c3074f085a87e5620451d82db70a33",
+          "mediaType": "image/webp",
+          "objectKey": "objects/4a68db519eb6aa68864feec7a6e6c63776c3074f085a87e5620451d82db70a33"
+        }
+      ],
+      "coverImage": "assets/cover.webp"
+    },
+    {
+      "id": "canvas-asset-wiring-auditor",
+      "resourceSlug": "canvas-asset-wiring-auditor",
+      "slashCommand": "/canvas-audit",
+      "version": "1.0.0",
+      "category": "workflow-ops",
+      "mediaType": "workflow",
+      "executionBoundary": "canvas-confirm",
+      "triggersGenerationCost": false,
+      "estimatedCostHint": "$0.00 (纯巡检与连线修复)",
+      "titleZh": "画布资产挂接与发射前巡检",
+      "titleEn": "Canvas Asset & Pre-Flight Auditor",
+      "summaryZh": "运行前自动检查缺失参考图、对口型/首尾帧断线、画幅混用、时长偏差与损坏媒体文件。",
+      "summaryEn": "Audit missing references, broken lipsync/first-last wiring, aspect ratio drift, duration sums, and media health at zero cost.",
+      "applicableScenariosZh": [
+        "批量运行昂贵视频工作流前做一次零消耗「发射前安全检查」",
+        "本地目录导入了多张参考图，需要核对挂接关系并修复未连线节点"
+      ],
+      "applicableScenariosEn": [
+        "Run a zero-cost pre-flight check before launching a batch video workflow",
+        "Verify reference attachments, handle contracts, and FFprobe health across existing nodes"
+      ],
+      "requiredInputsZh": [
+        "当前打开的项目画布（自动通过 MCP 读取，无需手动贴 JSON）"
+      ],
+      "requiredInputsEn": [
+        "Active OpenTV project canvas (read automatically via MCP tools)"
+      ],
+      "expectedDeliverablesZh": [
+        "分级巡检报告（阻断项 / 风险提示 / 节点就绪状态分离表）",
+        "零消耗的连线/参数修复建议（确认后执行修复，绝不私自生图生视频）"
+      ],
+      "expectedDeliverablesEn": [
+        "Severity-grouped pre-flight audit separating missing refs, idle nodes, running jobs, and verified media",
+        "Safe wiring/import repair plan without running any paid generation"
+      ],
+      "starterPromptZh": "请对当前画布执行五项发射前巡检（参考图完整性、模式与连线契约、画幅一致性、时长汇总、媒体健康），列出阻断项与修复建议，不要触发任何生成：",
+      "starterPromptEn": "Run the 5-point pre-flight audit on the active canvas (references, mode wiring, aspect ratios, runtime sum, media health) without triggering any paid generation:",
+      "mcpTools": [
+        "opentv_doctor",
+        "opentv_get_canvas",
+        "opentv_get_node",
+        "opentv_list_assets",
+        "opentv_list_models",
+        "opentv_list_jobs",
+        "opentv_inspect_media",
+        "opentv_import_asset",
+        "opentv_connect_nodes",
+        "opentv_disconnect_nodes",
+        "opentv_update_node"
+      ],
+      "recommendedModels": [],
+      "aspectRatios": [
+        "9:16",
+        "16:9",
+        "1:1",
+        "4:3",
+        "3:4"
+      ],
+      "tags": [
+        "画布巡检",
+        "资产挂接",
+        "防踩坑",
+        "零消耗"
+      ],
+      "author": {
+        "name": "OpenTV Official",
+        "official": true
+      },
+      "featured": true,
+      "entryFile": "SKILL.md",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 2791,
+          "sha256": "c9670a764918d5a253ab3b1030f0d2d6c9bed825176b7899220626df91b3a9b7",
+          "mediaType": "text/markdown; charset=utf-8",
+          "objectKey": "objects/c9670a764918d5a253ab3b1030f0d2d6c9bed825176b7899220626df91b3a9b7"
+        },
+        {
+          "path": "assets/cover.webp",
+          "bytes": 56044,
+          "sha256": "a63e84114ad9eac87b590bc70e111f03ef94d90f42fea9f2be30cada453cc51c",
+          "mediaType": "image/webp",
+          "objectKey": "objects/a63e84114ad9eac87b590bc70e111f03ef94d90f42fea9f2be30cada453cc51c"
+        },
+        {
+          "path": "references/canvas-audit-checklist.md",
+          "bytes": 1961,
+          "sha256": "6a30fc08801eedadf05e42ce48c25b5ad6e693d4de8501286de00b80d9ddb419",
+          "mediaType": "text/markdown; charset=utf-8",
+          "objectKey": "objects/6a30fc08801eedadf05e42ce48c25b5ad6e693d4de8501286de00b80d9ddb419"
+        }
+      ],
+      "coverImage": "assets/cover.webp"
+    },
+    {
+      "id": "prompt-diagnose-aspect-reframe",
+      "resourceSlug": "prompt-diagnose-aspect-reframe",
+      "slashCommand": "/reframe-prompt",
+      "version": "1.0.0",
+      "category": "workflow-ops",
+      "mediaType": "text",
+      "executionBoundary": "canvas-confirm",
+      "triggersGenerationCost": false,
+      "estimatedCostHint": "$0.00 (纯提示词诊断与画幅改写)",
+      "titleZh": "提示词诊断与横竖屏画幅重构",
+      "titleEn": "Prompt Doctor & Aspect-Ratio Reframer",
+      "summaryZh": "定位导致画面崩坏、运镜打架的提示词病灶，并把构图无损改写适配 9:16、16:9 或 1:1。",
+      "summaryEn": "Diagnose muddy or conflicting prompts and adapt framing cleanly across 9:16, 16:9, and 1:1 without spending credits.",
+      "applicableScenariosZh": [
+        "某个节点生成结果不理想，需要针对性诊断并提升一次出片率",
+        "把 16:9 横屏项目改制为 9:16 竖屏抖音/短剧版（或反之）"
+      ],
+      "applicableScenariosEn": [
+        "Debug underperforming image/video node prompts for higher first-try accuracy",
+        "Repurpose a 16:9 widescreen project into 9:16 vertical short-form framing (or vice versa)"
+      ],
+      "requiredInputsZh": [
+        "选中画布节点（@节点）或直接粘贴需要诊断的提示词",
+        "目标画幅比例与需要保留的原台词/要素"
+      ],
+      "requiredInputsEn": [
+        "Selected canvas node(s) or pasted prompt text",
+        "Target aspect ratio and must-keep elements"
+      ],
+      "expectedDeliverablesZh": [
+        "病灶诊断清单 + 前后对比改写稿 + 节点参数更新建议（不自动重跑生成）"
+      ],
+      "expectedDeliverablesEn": [
+        "Root-cause list, before/after prompt diff, and optional node parameter update without re-running generation"
+      ],
+      "starterPromptZh": "请帮我诊断以下节点/提示词的问题并重构为目标画幅构图（仅给修改对比与更新节点，不自动触发生成）：",
+      "starterPromptEn": "Diagnose these prompts/nodes and reframe them for the target aspect ratio (provide diff and update nodes only, do not run generation):",
+      "mcpTools": [
+        "opentv_get_canvas",
+        "opentv_get_node",
+        "opentv_update_node"
+      ],
+      "recommendedModels": [],
+      "aspectRatios": [
+        "9:16",
+        "16:9",
+        "1:1",
+        "4:3",
+        "3:4"
+      ],
+      "tags": [
+        "提示词诊断",
+        "横竖屏转换",
+        "构图优化",
+        "零消耗"
+      ],
+      "author": {
+        "name": "OpenTV Official",
+        "official": true
+      },
+      "featured": false,
+      "entryFile": "SKILL.md",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 2294,
+          "sha256": "64716467b287d4e1813c0a8cd720fe3a16d90a048169a240cfa28d3030d9c3ef",
+          "mediaType": "text/markdown; charset=utf-8",
+          "objectKey": "objects/64716467b287d4e1813c0a8cd720fe3a16d90a048169a240cfa28d3030d9c3ef"
+        },
+        {
+          "path": "assets/cover.webp",
+          "bytes": 23782,
+          "sha256": "3bd5f3b4d0937d40656e5c2594ad0b33a2c2ec1ec6dbf405ca3c84d81527ae29",
+          "mediaType": "image/webp",
+          "objectKey": "objects/3bd5f3b4d0937d40656e5c2594ad0b33a2c2ec1ec6dbf405ca3c84d81527ae29"
+        }
+      ],
+      "coverImage": "assets/cover.webp"
+    },
+    {
+      "id": "short-drama-hook-rewriter",
+      "resourceSlug": "short-drama-hook-rewriter",
+      "slashCommand": "/drama-hook",
+      "version": "1.0.0",
+      "category": "short-drama",
+      "mediaType": "text",
+      "executionBoundary": "plan-only",
+      "triggersGenerationCost": false,
+      "estimatedCostHint": "$0.00 (纯剧本钩子优化)",
+      "titleZh": "短剧前 3 秒钩子与反转医生",
+      "titleEn": "Short Drama 3s Hook & Twist Doctor",
+      "summaryZh": "砍掉冗长铺垫，生成 3 版高完播前 3 秒视觉/台词钩子与卡点反转结尾，直接衔接短剧开拍。",
+      "summaryEn": "Replace slow openings with 3 high-retention 3-second visual/dialogue hooks and cliffhanger beats at zero generation cost.",
+      "applicableScenariosZh": [
+        "短剧/信息流剧情片开场太平淡、前 3 秒留存率低",
+        "开拍前快速迭代 3 种不同情绪切入点并挑选最强版本进入分镜"
+      ],
+      "applicableScenariosEn": [
+        "Fix slow-burn vertical drama openings before spending image/video credits",
+        "Compare 3 distinct cold-open angles and lock a cliffhanger exit beat"
+      ],
+      "requiredInputsZh": [
+        "原始短剧梗概、第一集草稿或角色冲突设定"
+      ],
+      "requiredInputsEn": [
+        "Draft short-drama premise, Episode 1 script, or core conflict"
+      ],
+      "expectedDeliverablesZh": [
+        "开场流失诊断 + 3 套不同风格前 3 秒钩子方案 + 4–6 镜精修节奏表"
+      ],
+      "expectedDeliverablesEn": [
+        "Opening retention critique, 3 cold-open hook variants, and a 4–6 shot beat sheet"
+      ],
+      "starterPromptZh": "请用短剧前 3 秒钩子医生帮我重塑下面这段剧情的开场冲突与结尾悬念（纯文本交付，不触发生成）：",
+      "starterPromptEn": "Rewrite this short-drama draft with 3 high-retention 3-second hook variants and a tight cliffhanger beat sheet (text only):",
+      "mcpTools": [
+        "opentv_get_canvas",
+        "opentv_get_node"
+      ],
+      "recommendedModels": [
+        "deepseek-ai/deepseek-v4.1-flash",
+        "xiaomi/mimo-v2.6-pro"
+      ],
+      "aspectRatios": [
+        "9:16"
+      ],
+      "tags": [
+        "黄金3秒",
+        "短剧编剧",
+        "反转",
+        "完播率"
+      ],
+      "author": {
+        "name": "OpenTV Official",
+        "official": true
+      },
+      "featured": false,
+      "entryFile": "SKILL.md",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 1969,
+          "sha256": "71068df57eac6e6a0b2bb20d427a90eb574ec3f8905b8652b0a36350a054bc32",
+          "mediaType": "text/markdown; charset=utf-8",
+          "objectKey": "objects/71068df57eac6e6a0b2bb20d427a90eb574ec3f8905b8652b0a36350a054bc32"
+        },
+        {
+          "path": "assets/cover.webp",
+          "bytes": 53474,
+          "sha256": "cb07ef61e8d2c45855fdde16d21ea7c05c64692dbc5721d913738cfe124e3921",
+          "mediaType": "image/webp",
+          "objectKey": "objects/cb07ef61e8d2c45855fdde16d21ea7c05c64692dbc5721d913738cfe124e3921"
+        }
+      ],
+      "coverImage": "assets/cover.webp"
+    },
+    {
+      "id": "anime-keyframe-motion-director",
+      "resourceSlug": "anime-keyframe-motion-director",
+      "slashCommand": "/anime-motion",
+      "version": "1.0.0",
+      "category": "comic-anime",
+      "mediaType": "video",
+      "executionBoundary": "canvas-confirm",
+      "triggersGenerationCost": true,
+      "estimatedCostHint": "~$0.15–$0.30 / 3镜动态漫",
+      "titleZh": "二次元 / 国风动态漫镜头导演",
+      "titleEn": "Anime & Guofeng 2.5D Motion Director",
+      "summaryZh": "防写实化漂移：低价草图定构图 -> Nano Banana 3 成稿 -> 超分锐化线稿 -> 2.5D 动态漫视频。",
+      "summaryEn": "Preserve crisp 2D cel-shaded linework from cheap panel drafts to Nano Banana 3 finals, upscale, and layered 2.5D motion.",
+      "applicableScenariosZh": [
+        "已有条漫/插画或二次元人设，需要转为高质量动态漫镜头且不崩线稿",
+        "通过 A/B 双分支视频对比不同动效模型的二次元还原度"
+      ],
+      "applicableScenariosEn": [
+        "Animate comic panels or anime art into 2.5D motion without photorealistic morphing",
+        "Compare motion models side-by-side on hero anime keyframes"
+      ],
+      "requiredInputsZh": [
+        "漫剧场景描述，或本地条漫/插画图片路径",
+        "期望风格（国风赛博 / 精品条漫 / 日系赛璐璐）"
+      ],
+      "requiredInputsEn": [
+        "Scene prompt or local comic panel image paths",
+        "Target 2D art style (Guofeng Cyber, Webtoon, Cel Anime)"
+      ],
+      "expectedDeliverablesZh": [
+        "画风锁定配置 + 分格/超分/2.5D 动效 A/B 节点拓扑与估价（确认后生成）"
+      ],
+      "expectedDeliverablesEn": [
+        "Style-locked panel, image-upscaler, and A/B 2.5D motion video DAG ready for approval"
+      ],
+      "starterPromptZh": "请按二次元/国风动态漫镜头工作流帮我搭建定稿关键帧、超分锐化与防写实漂移的 2.5D 动态视频节点（确认后生成）：",
+      "starterPromptEn": "Wire an anime/guofeng 2.5D motion workflow with linework preservation, image upscaler, and A/B motion branches (confirm before running):",
+      "mcpTools": [
+        "opentv_extract_entities",
+        "opentv_import_asset",
+        "opentv_batch_build_workflow",
+        "opentv_run_workflow",
+        "opentv_inspect_media"
+      ],
+      "recommendedModels": [
+        "openai/gpt-image-2.5-flare/text-to-image",
+        "google/nano-banana-3/text-to-image",
+        "google/nano-banana-3/edit",
+        "atlascloud/image-upscaler",
+        "minimax/h3/image-to-video",
+        "alibaba/happywan/image-to-video"
+      ],
+      "aspectRatios": [
+        "9:16",
+        "16:9"
+      ],
+      "tags": [
+        "动态漫",
+        "二次元",
+        "防漂移",
+        "超分"
+      ],
+      "author": {
+        "name": "OpenTV Official",
+        "official": true
+      },
+      "featured": false,
+      "entryFile": "SKILL.md",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 2303,
+          "sha256": "b90591fd1bc3cd790b407c10e6d954b236f9255a39fd016251dadeb2366c72ad",
+          "mediaType": "text/markdown; charset=utf-8",
+          "objectKey": "objects/b90591fd1bc3cd790b407c10e6d954b236f9255a39fd016251dadeb2366c72ad"
+        },
+        {
+          "path": "assets/cover.webp",
+          "bytes": 59256,
+          "sha256": "c6e178a3614f5a98292d11d3961a28f8ff67ff489e833132ace8bdd724a195bb",
+          "mediaType": "image/webp",
+          "objectKey": "objects/c6e178a3614f5a98292d11d3961a28f8ff67ff489e833132ace8bdd724a195bb"
+        }
+      ],
+      "coverImage": "assets/cover.webp"
+    },
+    {
+      "id": "commerce-ugc-15s-ad",
+      "resourceSlug": "commerce-ugc-15s-ad",
+      "slashCommand": "/commerce-ad",
+      "version": "1.0.0",
+      "category": "commercial",
+      "mediaType": "video",
+      "executionBoundary": "full-pipeline-confirm",
+      "triggersGenerationCost": true,
+      "estimatedCostHint": "~$0.15–$0.30 / 15秒带货片",
+      "titleZh": "15 秒买量带货与口播广告成片",
+      "titleEn": "15s Commerce & UGC Performance Ad",
+      "summaryZh": "痛点钩子(3s) + 产品特写(4s) + VEED 对口型口播(5s) + 转化尾帧(3s)，一键搭建 9:16 买量工作流。",
+      "summaryEn": "4-beat 15s vertical ad DAG combining pain hook, imported product reveal, VEED lip-sync presenter, CTA card, and SRT stitch.",
+      "applicableScenariosZh": [
+        "电商商品、App 或本地生活 15 秒竖屏短视频投流素材快速测款",
+        "结合实拍商品图与口播对口型降低真人出镜拍摄成本"
+      ],
+      "applicableScenariosEn": [
+        "Rapid 15s vertical ad creatives for e-commerce SKUs, apps, or DTC brands",
+        "Pair real product photos with TTS + VEED lip-sync presenters at budget cost"
+      ],
+      "requiredInputsZh": [
+        "商品名称、核心卖点、目标受众与合规口径",
+        "可选：商品白底图/实拍图本地路径"
+      ],
+      "requiredInputsEn": [
+        "Product name, verified key benefits, audience, and CTA copy",
+        "Optional: local product photo paths"
+      ],
+      "expectedDeliverablesZh": [
+        "4 拍 15 秒买量分镜 DAG + 费用清单（绝不虚构未提供的参数/优惠）",
+        "确认后生成视频、口播对口型、配乐与带字幕 9:16 final.mp4"
+      ],
+      "expectedDeliverablesEn": [
+        "4-beat 15s ad DAG + budget breakdown (strictly grounded in provided SKU facts)",
+        "Approved clips, lip-sync presenter, ducked BGM, and 9:16 final.mp4 + .srt"
+      ],
+      "starterPromptZh": "请帮我搭建一套 15 秒 9:16 买量带货广告画布工作流（痛点钩子 -> 产品展示 -> 对口型口播 -> CTA，先连线与估价，确认后生成）：",
+      "starterPromptEn": "Build a 4-beat 15s 9:16 commerce UGC ad DAG with product showcase, VEED lip-sync, BGM, and SRT stitch (wire & estimate first):",
+      "mcpTools": [
+        "opentv_import_asset",
+        "opentv_batch_build_workflow",
+        "opentv_run_workflow",
+        "opentv_inspect_media",
+        "opentv_stitch_video"
+      ],
+      "recommendedModels": [
+        "google/nano-banana-3/edit",
+        "openai/gpt-image-2.6-flare/text-to-image",
+        "minimax/h3-developer/image-to-video",
+        "minimax/h3-fast/reference-to-video",
+        "veed/lipsync",
+        "alibaba/qwen-audio-3.1-tts-flash/text-to-speech",
+        "minimax/music-3.0"
+      ],
+      "aspectRatios": [
+        "9:16",
+        "1:1"
+      ],
+      "tags": [
+        "带货广告",
+        "买量素材",
+        "口播对口型",
+        "15秒"
+      ],
+      "author": {
+        "name": "OpenTV Official",
+        "official": true
+      },
+      "featured": true,
+      "entryFile": "SKILL.md",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 2397,
+          "sha256": "11975eecee6b96c5e2f57f6a7b568e4b716d7554e129fd764cdad1d57f08682e",
+          "mediaType": "text/markdown; charset=utf-8",
+          "objectKey": "objects/11975eecee6b96c5e2f57f6a7b568e4b716d7554e129fd764cdad1d57f08682e"
+        },
+        {
+          "path": "assets/cover.webp",
+          "bytes": 36990,
+          "sha256": "04499789270a63577c83fb311280d99827952b9b83e1dda722d99bb59a498005",
+          "mediaType": "image/webp",
+          "objectKey": "objects/04499789270a63577c83fb311280d99827952b9b83e1dda722d99bb59a498005"
+        }
+      ],
+      "coverImage": "assets/cover.webp"
+    },
+    {
+      "id": "product-hero-commercial",
+      "resourceSlug": "product-hero-commercial",
+      "slashCommand": "/product-hero",
+      "version": "1.0.0",
+      "category": "commercial",
+      "mediaType": "image",
+      "executionBoundary": "canvas-confirm",
+      "triggersGenerationCost": true,
+      "estimatedCostHint": "~$0.08–$0.30 / 套棚拍+转台",
+      "titleZh": "商业产品棚拍大片与多机位展示",
+      "titleEn": "Studio Product Hero & Multi-Angle Kit",
+      "summaryZh": "严格保留商品外观与 Logo 几何，基于实拍图扩展棚拍主图、微距质感、生活场景与转台视频。",
+      "summaryEn": "Keep product geometry and labels intact while building studio hero, macro texture, lifestyle stills, upscale, and orbit clips.",
+      "applicableScenariosZh": [
+        "数码、美妆、饮品、潮玩等新品上市主视觉与详情页动态展示",
+        "只有一张手机实拍产品图，需要低成本产出多机位商业棚拍感素材"
+      ],
+      "applicableScenariosEn": [
+        "Launch key visuals and product-page motion assets for hardware, beauty, or beverage SKUs",
+        "Expand a single real product photo into studio, macro, lifestyle, and turntable views"
+      ],
+      "requiredInputsZh": [
+        "商品实拍图/白底图路径与材质说明",
+        "偏好的棚拍背景材质与光线氛围"
+      ],
+      "requiredInputsEn": [
+        "Real product photo path and material details",
+        "Preferred studio surface, lighting mood, and aspect ratio"
+      ],
+      "expectedDeliverablesZh": [
+        "已挂接原图的 3 机位棚拍 + 超分 + 缓慢环绕视频节点（确认后生成）"
+      ],
+      "expectedDeliverablesEn": [
+        "3-angle studio edit + image upscaler + reference-to-video turntable DAG ready for confirmation"
+      ],
+      "starterPromptZh": "请基于我的产品图搭建棚拍主图、微距质感、生活场景与缓慢环绕展示视频画布（严格保留商品外观，先连线与估价，确认后生成）：",
+      "starterPromptEn": "Wire a 3-angle studio product hero + macro + lifestyle + turntable showcase DAG preserving exact product geometry (confirm before generating):",
+      "mcpTools": [
+        "opentv_import_asset",
+        "opentv_batch_build_workflow",
+        "opentv_run_node",
+        "opentv_run_workflow",
+        "opentv_inspect_media"
+      ],
+      "recommendedModels": [
+        "google/nano-banana-3/edit",
+        "atlascloud/image-upscaler",
+        "minimax/h3-fast/reference-to-video",
+        "kwaivgi/kling-v3.0-pro/image-to-video"
+      ],
+      "aspectRatios": [
+        "1:1",
+        "9:16",
+        "16:9",
+        "3:4"
+      ],
+      "tags": [
+        "产品棚拍",
+        "电商主图",
+        "保真参考",
+        "商业摄影"
+      ],
+      "author": {
+        "name": "OpenTV Official",
+        "official": true
+      },
+      "featured": false,
+      "entryFile": "SKILL.md",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 2052,
+          "sha256": "0c27c4bd7e31fded4915659f747b992fe7e3330c20c28d02d9a1ed759e7a15a2",
+          "mediaType": "text/markdown; charset=utf-8",
+          "objectKey": "objects/0c27c4bd7e31fded4915659f747b992fe7e3330c20c28d02d9a1ed759e7a15a2"
+        },
+        {
+          "path": "assets/cover.webp",
+          "bytes": 25400,
+          "sha256": "c497d88a88d8beca6df1b7125a608be1cc70d37cb89775ddf61ae6fe635235ab",
+          "mediaType": "image/webp",
+          "objectKey": "objects/c497d88a88d8beca6df1b7125a608be1cc70d37cb89775ddf61ae6fe635235ab"
+        }
+      ],
+      "coverImage": "assets/cover.webp"
+    },
+    {
+      "id": "game-pv-trailer-builder",
+      "resourceSlug": "game-pv-trailer-builder",
+      "slashCommand": "/game-pv",
+      "version": "1.0.0",
+      "category": "gaming-pv",
+      "mediaType": "video",
+      "executionBoundary": "full-pipeline-confirm",
+      "triggersGenerationCost": true,
+      "estimatedCostHint": "~$0.35–$0.75 / 30秒 PV (实机段 0 消耗)",
+      "titleZh": "游戏实机联动与概念 PV 预告片",
+      "titleEn": "Game Gameplay & Concept PV Trailer",
+      "summaryZh": "无缝混剪真实游戏录屏与 AI 世界观切镜、角色立绘动效、燃向旁白/音效/史诗配乐。",
+      "summaryEn": "Intercut real imported gameplay footage with AI world cutaways, animated hero splash art, hype VO, SFX, and epic BGM.",
+      "applicableScenariosZh": [
+        "独立游戏、手游新版本或 Steam 页面 30 秒实机联动 PV 制作",
+        "利用已有录屏与角色立绘，仅对过渡与氛围镜头消耗少量 AI 预算"
+      ],
+      "applicableScenariosEn": [
+        "30s Steam, Bilibili, or mobile UA trailers blending real gameplay and concept cutaways",
+        "Spend AI credits only on world hooks and transitions while keeping gameplay authentic"
+      ],
+      "requiredInputsZh": [
+        "游戏世界观/核心卖点，以及本地实机录屏或角色立绘路径",
+        "目标投放画幅（16:9 横屏 PV 或 9:16 竖屏买量）"
+      ],
+      "requiredInputsEn": [
+        "Game world hook, key features, and local gameplay capture or splash art paths",
+        "Target ratio (16:9 trailer or 9:16 mobile UA)"
+      ],
+      "expectedDeliverablesZh": [
+        "实机与 AI 切镜混排的 30 秒 PV 画布 DAG（明确区分 0 消耗实机段与 AI 预算）",
+        "确认后生成过场、旁白/SFX/BGM 并 FFmpeg 合成成品 PV"
+      ],
+      "expectedDeliverablesEn": [
+        "30s hybrid gameplay + AI cutaway DAG separating $0 imported footage from paid cutaways",
+        "Approved transitions, narration/SFX/BGM, and stitched PV final.mp4"
+      ],
+      "starterPromptZh": "请帮我策划并搭建 30 秒游戏实机联动 PV 画布工作流（导入我的实机片段并混排 AI 世界观切镜、旁白与史诗配乐，先建节点与估价，确认后生成）：",
+      "starterPromptEn": "Design and wire a 30s game PV trailer DAG interleaving imported gameplay captures with AI cutaways, narration, SFX, and BGM (confirm before running):",
+      "mcpTools": [
+        "opentv_import_asset",
+        "opentv_inspect_media",
+        "opentv_batch_build_workflow",
+        "opentv_run_workflow",
+        "opentv_stitch_video"
+      ],
+      "recommendedModels": [
+        "openai/gpt-image-2.6-sunburst/text-to-image",
+        "openai/gpt-image-2.6-flare/text-to-image",
+        "google/nano-banana-3/edit",
+        "sand-ai/magi-2/image-to-video",
+        "alibaba/happywan/image-to-video",
+        "minimax/h3-fast/reference-to-video",
+        "google/gemini-3.1-flash-tts",
+        "elevenlabs/sfx-v3/text-to-sound-effects",
+        "minimax/music-3.0"
+      ],
+      "aspectRatios": [
+        "16:9",
+        "9:16"
+      ],
+      "tags": [
+        "游戏PV",
+        "实机混剪",
+        "预告片",
+        "独立游戏"
+      ],
+      "author": {
+        "name": "OpenTV Official",
+        "official": true
+      },
+      "featured": false,
+      "entryFile": "SKILL.md",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 2284,
+          "sha256": "51189eec6bafc35b5049bc81d20c7167776f43d4c3199c4de1e04cc8deeeca34",
+          "mediaType": "text/markdown; charset=utf-8",
+          "objectKey": "objects/51189eec6bafc35b5049bc81d20c7167776f43d4c3199c4de1e04cc8deeeca34"
+        },
+        {
+          "path": "assets/cover.webp",
+          "bytes": 67692,
+          "sha256": "d1f99c72371c17307632249cb4d6e6f4034254855c80fce320c2cc844c3783f1",
+          "mediaType": "image/webp",
+          "objectKey": "objects/d1f99c72371c17307632249cb4d6e6f4034254855c80fce320c2cc844c3783f1"
+        }
+      ],
+      "coverImage": "assets/cover.webp"
+    },
+    {
+      "id": "music-mv-beat-storyboard",
+      "resourceSlug": "music-mv-beat-storyboard",
+      "slashCommand": "/mv-beat",
+      "version": "1.0.0",
+      "category": "music-mv",
+      "mediaType": "video",
+      "executionBoundary": "full-pipeline-confirm",
+      "triggersGenerationCost": true,
+      "estimatedCostHint": "~$0.25–$0.50 / 30秒 MV 副歌段",
+      "titleZh": "音乐 MV 节拍分镜与声画合成",
+      "titleEn": "Music MV Beat Storyboard & Cut",
+      "summaryZh": "围绕 BPM 与主歌/预副歌/副歌 Drop 规划卡点镜头，支持导入原曲或生成配乐、对口型演唱与字幕合成。",
+      "summaryEn": "Align visual shots to BPM and verse/chorus/drop phrasing with imported or generated music, optional vocal lip-sync, and FFmpeg cut.",
+      "applicableScenariosZh": [
+        "原创歌曲、AI 音乐单曲（MiniMax Music / ElevenLabs）的 30 秒视觉 MV",
+        "需要按情绪递进与节拍时长精确卡点切镜并附带歌词字幕"
+      ],
+      "applicableScenariosEn": [
+        "30s visual music videos for original tracks or AI music generations",
+        "Beat-aligned section pacing with optional singing lip-sync and lyric SRT overlay"
+      ],
+      "requiredInputsZh": [
+        "歌曲风格/主题/BPM（或本地音频文件路径）与关键歌词",
+        "画幅比例（16:9 横屏 MV 或 9:16 竖屏音乐短视频）"
+      ],
+      "requiredInputsEn": [
+        "Song mood, BPM, lyrics (or local audio file path)",
+        "Aspect ratio (16:9 widescreen MV or 9:16 vertical clip)"
+      ],
+      "expectedDeliverablesZh": [
+        "乐段节拍表 + 时长对齐的 MV 多镜头工作流 DAG（确认前零消耗）",
+        "确认后生成音画素材、可选演唱对口型并 FFmpeg 合成带歌词字幕成片"
+      ],
+      "expectedDeliverablesEn": [
+        "BPM section beat map + runtime-aligned MV canvas DAG ($0 before confirmation)",
+        "Approved music/visual clips, optional vocal lip-sync, and lyric-subtitled final.mp4"
+      ],
+      "starterPromptZh": "请按音乐 MV 节拍分镜工作流规划主歌到副歌 Drop 的视觉情绪弧线并搭建卡点画布节点（先出节拍表与估价，确认后生成）：",
+      "starterPromptEn": "Plan a verse-to-chorus-drop beat map and wire an aligned Music MV canvas DAG with optional vocal lip-sync (confirm before spending):",
+      "mcpTools": [
+        "opentv_import_asset",
+        "opentv_inspect_media",
+        "opentv_batch_build_workflow",
+        "opentv_run_workflow",
+        "opentv_stitch_video"
+      ],
+      "recommendedModels": [
+        "google/nano-banana-3/text-to-image",
+        "minimax/h3-max-turbo/image-to-video",
+        "alibaba/happywan/image-to-video",
+        "veed/lipsync",
+        "minimax/music-3.0",
+        "elevenlabs/music-v2.5/text-to-music"
+      ],
+      "aspectRatios": [
+        "16:9",
+        "9:16"
+      ],
+      "tags": [
+        "音乐MV",
+        "节拍卡点",
+        "对口型",
+        "歌词字幕"
+      ],
+      "author": {
+        "name": "OpenTV Official",
+        "official": true
+      },
+      "featured": false,
+      "entryFile": "SKILL.md",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "bytes": 2081,
+          "sha256": "c2ae2c917d9bc18fc9580f8a438098e77da139ae2fafc9de6b5fb583b21830a4",
+          "mediaType": "text/markdown; charset=utf-8",
+          "objectKey": "objects/c2ae2c917d9bc18fc9580f8a438098e77da139ae2fafc9de6b5fb583b21830a4"
+        },
+        {
+          "path": "assets/cover.webp",
+          "bytes": 31686,
+          "sha256": "390691a72294edd1f0f0e9f5a3909abd3d142635f3e2108fb10403aaff6ae753",
+          "mediaType": "image/webp",
+          "objectKey": "objects/390691a72294edd1f0f0e9f5a3909abd3d142635f3e2108fb10403aaff6ae753"
+        }
+      ],
+      "coverImage": "assets/cover.webp"
+    }
+  ]
+}
