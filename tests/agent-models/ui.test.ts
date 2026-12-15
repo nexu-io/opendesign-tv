@@ -25,7 +25,7 @@ test('Local Agents previews the selected model, requires confirmation and restor
   const origin = new URL(server.resolvedUrls!.local[0]).origin;
   const browser = await puppeteer.launch({
     executablePath: chrome,
-    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'],
+    args: ['--no-sandbox', '--accept-lang=zh-CN,zh', '--disable-setuid-sandbox', '--disable-gpu'],
   });
   t.after(() => browser.close());
   const page = await browser.newPage();

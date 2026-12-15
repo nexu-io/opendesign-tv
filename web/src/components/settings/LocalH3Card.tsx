@@ -18,6 +18,7 @@ import { Button } from 'open-design-ui/button';
 import type { LocalH3DoctorReport } from '@shared/types';
 import { api } from '../../api/client';
 import { useAppStore } from '../../store/useAppStore';
+import { tx } from '@/i18n/runtime';
 
 interface LocalH3LaunchLogState {
   running: boolean;
@@ -138,14 +139,12 @@ export function LocalH3Card() {
       setReport(res.report);
       await Promise.all([refreshProviders(), refreshModels()]);
       pushToast(
-        isZh
-          ? `已接入本地 MiniMax H3 (${activeEngine ?? 'local'})`
-          : `Connected local MiniMax H3 (${activeEngine ?? 'local'})`,
+        tx('已接入本地 MiniMax H3 ({0})', 'Connected local MiniMax H3 ({0})', [activeEngine ?? 'local']),
         'success',
       );
     } catch (err) {
       pushToast(
-        err instanceof Error ? err.message : isZh ? '接入本地服务失败' : 'Failed to connect local service',
+        err instanceof Error ? err.message : tx('接入本地服务失败', 'Failed to connect local service'),
         'error',
       );
     } finally {
@@ -171,17 +170,13 @@ export function LocalH3Card() {
       await loadLaunchLogs();
       pushToast(
         res.alreadyRunning
-          ? isZh
-            ? '本地 MiniMax H3 正在后台下载/启动中，下方可实时查看进度'
-            : 'Local MiniMax H3 is already installing/starting in background.'
-          : isZh
-            ? '已开始后台安装/启动本地 MiniMax H3，下方将实时刷新进度与日志'
-            : 'Started local MiniMax H3 in background; live progress is shown below.',
+          ? tx('本地 MiniMax H3 正在后台下载/启动中，下方可实时查看进度', 'Local MiniMax H3 is already installing/starting in background.')
+          : tx('已开始后台安装/启动本地 MiniMax H3，下方将实时刷新进度与日志', 'Started local MiniMax H3 in background; live progress is shown below.'),
         'info',
       );
     } catch (err) {
       pushToast(
-        err instanceof Error ? err.message : isZh ? '启动脚本失败' : 'Failed to launch start script',
+        err instanceof Error ? err.message : tx('启动脚本失败', 'Failed to launch start script'),
         'error',
       );
     } finally {
@@ -197,7 +192,7 @@ export function LocalH3Card() {
         setCopiedKey((prev) => (prev === key ? null : prev));
       }, 1600);
     } catch {
-      pushToast(isZh ? '复制失败，请手动选中命令' : 'Copy failed; please copy manually', 'warning');
+      pushToast(tx('复制失败，请手动选中命令', 'Copy failed; please copy manually'), 'warning');
     }
   };
 
@@ -232,7 +227,7 @@ export function LocalH3Card() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--od-space-8)', flexWrap: 'wrap' }}>
             <Cpu size={15} className="otv-accent-text" />
             <strong style={{ fontSize: 'var(--od-text-base)' }}>
-              {isZh ? '本地免费部署 MiniMax H3' : 'Local MiniMax H3 (Free)'}
+              {tx('本地免费部署 MiniMax H3', 'Local MiniMax H3 (Free)')}
             </strong>
             {report && (
               <span
@@ -251,51 +246,33 @@ export function LocalH3Card() {
                 }`}
               >
                 {isLaunching
-                  ? isZh
-                    ? `安装 / 启动中${launchState?.progressPercent !== undefined ? ` · ${launchState.progressPercent}%` : '...'}`
-                    : `Installing / Starting${launchState?.progressPercent !== undefined ? ` · ${launchState.progressPercent}%` : '...'}`
+                  ? tx('安装 / 启动中{0}', 'Installing / Starting{0}', [launchState?.progressPercent !== undefined ? ` · ${launchState.progressPercent}%` : '...'])
                   : isReadyRunning
-                    ? isZh
-                      ? `运行中 · ${activeEngine}`
-                      : `Running · ${activeEngine}`
+                    ? tx('运行中 · {0}', 'Running · {0}', [activeEngine])
                     : launchFailed
-                      ? isZh
-                        ? `启动异常 (code ${launchState?.exitCode})`
-                        : `Launch failed (${launchState?.exitCode})`
+                      ? tx('启动异常 (code {0})', 'Launch failed ({0})', [launchState?.exitCode])
                       : isEngineReadyMissingWeights
                         ? isLowDiskForWeights
-                          ? isZh
-                            ? '引擎已编译 · 磁盘不足（缺 135 GB 权重）'
-                            : 'Engine Ready · Low Disk (135 GB Weights Missing)'
-                          : isZh
-                            ? '引擎已编译 · 缺模型权重'
-                            : 'Engine Ready · Weights Missing'
+                          ? tx('引擎已编译 · 磁盘不足（缺 135 GB 权重）', 'Engine Ready · Low Disk (135 GB Weights Missing)')
+                          : tx('引擎已编译 · 缺模型权重', 'Engine Ready · Weights Missing')
                         : report.canRunLocally
-                          ? isZh
-                            ? '硬件达标 · 未启动'
-                            : 'Ready · Stopped'
-                          : isZh
-                            ? '推荐使用云端'
-                            : 'Cloud Recommended'}
+                          ? tx('硬件达标 · 未启动', 'Ready · Stopped')
+                          : tx('推荐使用云端', 'Cloud Recommended')}
               </span>
             )}
             {localProvider && isReadyRunning && (
               <span className="otv-badge otv-badge-success">
-                {isZh ? '已接入 OpenTV' : 'Connected'}
+                {tx('已接入 OpenTV', 'Connected')}
               </span>
             )}
           </div>
           <div className="otv-muted" style={{ fontSize: 'var(--od-text-sm)', marginTop: 'var(--od-space-3)', overflowWrap: 'anywhere' }}>
             {loading && !report
-              ? isZh
-                ? '正在检测本机显卡、内存与本地推理服务...'
-                : 'Probing local GPU, memory, and inference services...'
+              ? tx('正在检测本机显卡、内存与本地推理服务...', 'Probing local GPU, memory, and inference services...')
               : error
                 ? error
                 : isReadyRunning && localProvider
-                  ? isZh
-                    ? '本地 MiniMax H3 推理引擎与完整权重已就绪并接入 OpenTV，可直接回画布免费生成视频。'
-                    : 'Local MiniMax H3 engine and full weights are ready and connected to OpenTV — generate locally at $0.'
+                  ? tx('本地 MiniMax H3 推理引擎与完整权重已就绪并接入 OpenTV，可直接回画布免费生成视频。', 'Local MiniMax H3 engine and full weights are ready and connected to OpenTV — generate locally at $0.')
                   : report?.summary}
           </div>
         </div>
@@ -314,7 +291,7 @@ export function LocalH3Card() {
             }}
             data-testid="local-h3-rescan-btn"
           >
-            <span>{isZh ? '重新检测' : 'Re-scan'}</span>
+            <span>{tx('重新检测', 'Re-scan')}</span>
           </Button>
 
           {report && isReadyRunning && (
@@ -335,16 +312,10 @@ export function LocalH3Card() {
             >
               <span>
                 {connecting
-                  ? isZh
-                    ? '同步中...'
-                    : 'Syncing...'
+                  ? tx('同步中...', 'Syncing...')
                   : localProvider
-                    ? isZh
-                      ? '已就绪 · 刷新模型'
-                      : 'Ready · Refresh'
-                    : isZh
-                      ? '一键接入本地服务'
-                      : 'Connect Local Service'}
+                    ? tx('已就绪 · 刷新模型', 'Ready · Refresh')
+                    : tx('一键接入本地服务', 'Connect Local Service')}
               </span>
             </Button>
           )}
@@ -367,20 +338,12 @@ export function LocalH3Card() {
             >
               <span>
                 {isLaunching
-                  ? isZh
-                    ? `后台安装 / 启动中${launchState?.progressPercent !== undefined ? ` (${launchState.progressPercent}%)` : '...'}`
-                    : `Starting${launchState?.progressPercent !== undefined ? ` (${launchState.progressPercent}%)` : '...'}`
+                  ? tx('后台安装 / 启动中{0}', 'Starting{0}', [launchState?.progressPercent !== undefined ? ` (${launchState.progressPercent}%)` : '...'])
                   : launchFailed
-                    ? isZh
-                      ? '重试一键启动'
-                      : 'Retry Launch'
+                    ? tx('重试一键启动', 'Retry Launch')
                     : isEngineReadyMissingWeights && !isLowDiskForWeights
-                      ? isZh
-                        ? '下载权重并启用'
-                        : 'Download Weights'
-                      : isZh
-                        ? '一键启动脚本'
-                        : 'Launch Local H3'}
+                      ? tx('下载权重并启用', 'Download Weights')
+                      : tx('一键启动脚本', 'Launch Local H3')}
               </span>
             </Button>
           )}
@@ -397,9 +360,7 @@ export function LocalH3Card() {
           <span className="otv-badge">
             <HardDrive size={11} />
             <span>
-              {isZh
-                ? `可用磁盘 ${report.hardware.freeDiskGb} GB`
-                : `Free SSD ${report.hardware.freeDiskGb} GB`}
+              {tx('可用磁盘 {0} GB', 'Free SSD {0} GB', [report.hardware.freeDiskGb])}
             </span>
           </span>
           {activeEndpoint && (
@@ -520,12 +481,8 @@ export function LocalH3Card() {
               )}
               <span style={{ fontWeight: 600 }}>
                 {launchState.running
-                  ? isZh
-                    ? `后台正在安装 / 启动本地 H3${launchState.progressPercent !== undefined ? `（${launchState.progressPercent}%）` : '…'}`
-                    : `Installing / starting local H3 in background${launchState.progressPercent !== undefined ? ` (${launchState.progressPercent}%)` : '...'}`
-                  : isZh
-                    ? '最近一次后台启动日志'
-                    : 'Latest background launch log'}
+                  ? tx('后台正在安装 / 启动本地 H3{1}', 'Installing / starting local H3 in background{0}', [launchState.progressPercent !== undefined ? ` (${launchState.progressPercent}%)` : '...', launchState.progressPercent !== undefined ? `（${launchState.progressPercent}%）` : '…'])
+                  : tx('最近一次后台启动日志', 'Latest background launch log')}
               </span>
               {launchState.running && launchState.progressDetail && (
                 <span className="otv-subtle" style={{ fontFamily: 'var(--otv-font-mono)', fontSize: 'var(--od-text-xs)' }}>
@@ -539,7 +496,7 @@ export function LocalH3Card() {
               size="sm"
               onClick={() => setShowLogs((v) => !v)}
             >
-              <span>{showLogs ? (isZh ? '收起日志' : 'Hide log') : isZh ? '展开日志' : 'Show log'}</span>
+              <span>{showLogs ? (tx('收起日志', 'Hide log')) : tx('展开日志', 'Show log')}</span>
               {showLogs ? <ChevronUp size={12} aria-hidden="true" /> : <ChevronDown size={12} aria-hidden="true" />}
             </Button>
           </div>
@@ -595,7 +552,7 @@ export function LocalH3Card() {
               data-testid="local-h3-toggle-cmds"
             >
               <span>
-                {isZh ? '安装与启动命令' : 'Setup & Start Commands'}
+                {tx('安装与启动命令', 'Setup & Start Commands')}
               </span>
               {showCommands ? <ChevronUp size={13} aria-hidden="true" /> : <ChevronDown size={13} aria-hidden="true" />}
             </Button>
@@ -616,7 +573,7 @@ export function LocalH3Card() {
                 onChange={(e) => setUseCnMirror(e.target.checked)}
                 data-testid="local-h3-cn-mirror-toggle"
               />
-              <span>{isZh ? '国内镜像 (--mirror cn)' : 'China Mirror (--mirror cn)'}</span>
+              <span>{tx('国内镜像 (--mirror cn)', 'China Mirror (--mirror cn)')}</span>
             </label>
           </div>
 
@@ -625,7 +582,7 @@ export function LocalH3Card() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--od-space-4)' }}>
                 <div className="otv-form-row">
                   <span className="otv-subtle" style={{ fontSize: 'var(--od-text-xs)' }}>
-                    {isZh ? '1. 首次一键安装（自动写入 OpenTV 配置）' : '1. One-time setup (auto-registers in OpenTV)'}
+                    {tx('1. 首次一键安装（自动写入 OpenTV 配置）', '1. One-time setup (auto-registers in OpenTV)')}
                   </span>
                   <Button
                     type="button"
@@ -634,7 +591,7 @@ export function LocalH3Card() {
                     icon={copiedKey === 'setup' ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
                     onClick={() => void handleCopy('setup', setupCmd)}
                   >
-                    <span>{copiedKey === 'setup' ? (isZh ? '已复制' : 'Copied') : isZh ? '复制' : 'Copy'}</span>
+                    <span>{copiedKey === 'setup' ? (tx('已复制', 'Copied')) : tx('复制', 'Copy')}</span>
                   </Button>
                 </div>
                 <pre className="otv-code-block">{setupCmd}</pre>
@@ -643,7 +600,7 @@ export function LocalH3Card() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--od-space-4)' }}>
                 <div className="otv-form-row">
                   <span className="otv-subtle" style={{ fontSize: 'var(--od-text-xs)' }}>
-                    {isZh ? '2. 日常一键启动' : '2. Daily start'}
+                    {tx('2. 日常一键启动', '2. Daily start')}
                   </span>
                   <Button
                     type="button"
@@ -652,7 +609,7 @@ export function LocalH3Card() {
                     icon={copiedKey === 'start' ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
                     onClick={() => void handleCopy('start', report.startCommand)}
                   >
-                    <span>{copiedKey === 'start' ? (isZh ? '已复制' : 'Copied') : isZh ? '复制' : 'Copy'}</span>
+                    <span>{copiedKey === 'start' ? (tx('已复制', 'Copied')) : tx('复制', 'Copy')}</span>
                   </Button>
                 </div>
                 <pre className="otv-code-block">{report.startCommand}</pre>

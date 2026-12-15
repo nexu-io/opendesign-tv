@@ -82,7 +82,7 @@ OpenTV 的默认站点标识为 `spmA=9`，配置见 [`shared/tracking-config.js
 | --- | --- | --- | --- |
 | `product` | `string` | 固定 `'opentv'`（用于数仓与其他 OpenDesign 产品隔离） | `properties.product` / `context.runtime` |
 | `surface` | `string` | `'web' \| 'desktop' \| 'external_mcp' \| 'server'` | `properties.surface` / `context.runtime` |
-| `locale` | `string` | `'zh-CN' \| 'en-US'`（仅浏览器端） | `context.browser.locale` |
+| `locale` | `string` | `'zh-CN' \| 'en-US' \| 'ja-JP' \| 'ko-KR' \| 'de-DE' \| 'fr-FR' \| 'ru-RU' \| 'es-ES' \| 'pt-BR' \| 'it-IT' \| 'tr-TR'`（仅浏览器端） | `context.browser.locale` |
 | `environment` | `string` | `'prod' \| 'test'` | `context.environment` |
 | `app_version` | `string` | 来自 `package.json`（上限 128 字符） | `context.app_version` |
 | `sdk.name` | `string` | `'tracert-browser'` / `'tracert-node'` / `'tracert-mcp-stdio'` | `context.sdk.name` |

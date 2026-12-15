@@ -3,6 +3,7 @@ import { Check, Copy, FileText, Loader2, X } from 'lucide-react';
 import { api } from '@/api/client';
 import { useAppStore } from '@/store/useAppStore';
 import { Button } from 'open-design-ui/button';
+import { tx } from '@/i18n/runtime';
 
 export const FilePreviewModal: React.FC<{ isZh?: boolean }> = ({ isZh = true }) => {
   const filePreview = useAppStore((s) => s.filePreview);
@@ -61,7 +62,7 @@ export const FilePreviewModal: React.FC<{ isZh?: boolean }> = ({ isZh = true }) 
                 }}
               >
                 {copied ? <Check size={12} /> : <Copy size={12} />}
-                <span>{copied ? (isZh ? '已复制' : 'Copied') : isZh ? '复制' : 'Copy'}</span>
+                <span>{copied ? (tx('已复制', 'Copied')) : tx('复制', 'Copy')}</span>
               </Button>
             )}
             <Button variant="plain" type="button" className="otv-icon-action" onClick={closeFilePreview}>
@@ -74,7 +75,7 @@ export const FilePreviewModal: React.FC<{ isZh?: boolean }> = ({ isZh = true }) 
           {loading ? (
             <div className="otv-file-modal-loading">
               <Loader2 size={18} className="otv-spin" />
-              <span>{isZh ? '加载文件内容...' : 'Loading file...'}</span>
+              <span>{tx('加载文件内容...', 'Loading file...')}</span>
             </div>
           ) : error ? (
             <div className="otv-file-modal-error">{error}</div>

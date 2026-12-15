@@ -8,6 +8,7 @@ import { api } from '@/api/client';
 import { useAppStore } from '@/store/useAppStore';
 import { formatShortModelName, getMediaNodeDimensions, openMediaLightbox } from '@/utils/nodeVisuals';
 import { NodeFrame } from './NodeFrame';
+import { tx } from '@/i18n/runtime';
 
 function fmtSec(sec: number): string {
   if (!Number.isFinite(sec) || sec < 0) return '0:00';
@@ -114,7 +115,7 @@ export const VideoNode: React.FC<NodeProps> = ({ id, data, selected }) => {
               variant="plain"
               className="otv-video-hud-btn"
               onClick={togglePlay}
-              aria-label={playing ? (isZh ? '暂停' : 'Pause') : (isZh ? '播放' : 'Play')}
+              aria-label={playing ? (tx('暂停', 'Pause')) : (tx('播放', 'Play'))}
             >
               {playing ? <Pause size={12} aria-hidden="true" /> : <Play size={12} aria-hidden="true" />}
             </Button>
@@ -135,7 +136,7 @@ export const VideoNode: React.FC<NodeProps> = ({ id, data, selected }) => {
               variant="plain"
               className="otv-video-hud-btn"
               onClick={toggleMute}
-              aria-label={muted ? (isZh ? '取消静音' : 'Unmute') : (isZh ? '静音' : 'Mute')}
+              aria-label={muted ? (tx('取消静音', 'Unmute')) : (tx('静音', 'Mute'))}
             >
               {muted ? <VolumeX size={12} aria-hidden="true" /> : <Volume2 size={12} aria-hidden="true" />}
             </Button>
@@ -147,9 +148,7 @@ export const VideoNode: React.FC<NodeProps> = ({ id, data, selected }) => {
           <div className="otv-media-empty-prompt" data-has-prompt={!!nodeData.prompt}>
             {nodeData.prompt
               ? nodeData.prompt
-              : isZh
-                ? '连接首帧画面或描述动态运镜'
-                : 'Connect keyframe or describe camera motion'}
+              : tx('连接首帧画面或描述动态运镜', 'Connect keyframe or describe camera motion')}
           </div>
         </div>
       )}

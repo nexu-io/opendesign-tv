@@ -5,6 +5,7 @@ import { Button } from 'open-design-ui/button';
 import type { CanvasNodeData } from '@shared/types';
 import { useAppStore } from '@/store/useAppStore';
 import { NodeFrame } from './NodeFrame';
+import { tx } from '@/i18n/runtime';
 
 export const DirectorNode: React.FC<NodeProps> = ({ id, data, selected }) => {
   const nodeData = data as CanvasNodeData;
@@ -38,7 +39,7 @@ export const DirectorNode: React.FC<NodeProps> = ({ id, data, selected }) => {
       data={nodeData}
       selected={selected}
       wide
-      eyebrowRight={shotCount > 0 ? (isZh ? `${shotCount} 镜` : `${shotCount} shots`) : undefined}
+      eyebrowRight={shotCount > 0 ? (tx('{0} 镜', '{0} shots', [shotCount])) : undefined}
     >
       <textarea
         className="otv-node-clean-textarea nodrag nowheel"
@@ -46,9 +47,7 @@ export const DirectorNode: React.FC<NodeProps> = ({ id, data, selected }) => {
         value={nodeData.prompt ?? ''}
         onChange={(e) => updateNode(id, { prompt: e.target.value })}
         placeholder={
-          isZh
-            ? '输入故事梗概或导演指令（如：拆解 3 个赛博雨夜分镜并自动生成下游画布）…'
-            : 'Enter director brief to decompose shots and auto-wire workflow…'
+          tx('输入故事梗概或导演指令（如：拆解 3 个赛博雨夜分镜并自动生成下游画布）…', 'Enter director brief to decompose shots and auto-wire workflow…')
         }
       />
 
@@ -58,7 +57,7 @@ export const DirectorNode: React.FC<NodeProps> = ({ id, data, selected }) => {
           checked={nodeData.autoCreateWorkflow !== false}
           onChange={(e) => updateNode(id, { autoCreateWorkflow: e.target.checked })}
         />
-        <span className="otv-muted">{isZh ? '自动生成下游分镜节点流' : 'Auto-create downstream DAG'}</span>
+        <span className="otv-muted">{tx('自动生成下游分镜节点流', 'Auto-create downstream DAG')}</span>
       </label>
 
       {entities.length > 0 && (
@@ -81,7 +80,7 @@ export const DirectorNode: React.FC<NodeProps> = ({ id, data, selected }) => {
           style={{ flex: '1 1 0', height: 30, fontSize: 'var(--od-text-sm)' }}
         >
           {!isRunning && <Sparkles size={13} aria-hidden="true" />}
-          <span>{isZh ? '拆解分镜工作流' : 'Build Workflow'}</span>
+          <span>{tx('拆解分镜工作流', 'Build Workflow')}</span>
         </Button>
 
         <Button
@@ -92,10 +91,10 @@ export const DirectorNode: React.FC<NodeProps> = ({ id, data, selected }) => {
           disabled={!nodeData.prompt?.trim()}
           style={{ flex: '0 0 auto', height: 30, fontSize: 'var(--od-text-xs)' }}
           onClick={() => void handleExtract()}
-          title={isZh ? '提取角色三视图与场景设定' : 'Extract characters & scenes'}
+          title={tx('提取角色三视图与场景设定', 'Extract characters & scenes')}
         >
           {!extracting && <Users size={12} aria-hidden="true" />}
-          <span>{isZh ? '提取角色' : 'Entities'}</span>
+          <span>{tx('提取角色', 'Entities')}</span>
         </Button>
       </div>
     </NodeFrame>

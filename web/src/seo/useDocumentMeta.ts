@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { resolveThemeMode } from 'open-design-ui/dark-mode';
 import { useAppStore } from '../store/useAppStore';
+import { getRuntimeLocale, htmlLang, tx } from '@/i18n/runtime';
 
 function upsertMeta(attrName: 'name' | 'property', key: string, content: string): void {
   if (typeof document === 'undefined') return;
@@ -19,27 +20,12 @@ function upsertMeta(attrName: 'name' | 'property', key: string, content: string)
  */
 export function useDocumentMeta(): void {
   const locale = useAppStore((s) => s.locale);
-  const setLocale = useAppStore((s) => s.setLocale);
   const theme = useAppStore((s) => s.theme);
   const route = useAppStore((s) => s.route);
   const homeTab = useAppStore((s) => s.homeTab);
   const viewMode = useAppStore((s) => s.viewMode);
   const activeProjectId = useAppStore((s) => s.activeProjectId);
   const projects = useAppStore((s) => s.projects);
-
-  // Sync optional `?lang=en|zh` query param once on mount for SEO alternate links.
-  useEffect(() => {
-    try {
-      const langParam = new URLSearchParams(window.location.search).get('lang')?.toLowerCase();
-      if (langParam === 'en' || langParam === 'en-us') {
-        setLocale('en-US');
-      } else if (langParam === 'zh' || langParam === 'zh-cn') {
-        setLocale('zh-CN');
-      }
-    } catch {
-      // Ignore query parsing failures
-    }
-  }, [setLocale]);
 
   useEffect(() => {
     const isZh = locale === 'zh-CN';
@@ -50,25 +36,15 @@ export function useDocumentMeta(): void {
 
     if (route === 'workspace' && activeProject) {
       if (viewMode === 'storyboard') {
-        title = isZh
-          ? `${activeProject.name} · 分镜故事板与多轨成片 — OpenTV`
-          : `${activeProject.name} · Storyboard & Multi-Track Timeline — OpenTV`;
-        description = isZh
-          ? `正在 OpenTV 分镜故事板编辑《${activeProject.name}》：锁定角色画风一致性、调整多轨配音与字幕，一键合成成品 MP4。`
-          : `Editing ${activeProject.name} in OpenTV Storyboard: character consistency lock, multi-track TTS/BGM timeline, and FFmpeg SRT export.`;
+        title = tx('{0} · 分镜故事板与多轨成片 — OpenTV', '{0} · Storyboard & Multi-Track Timeline — OpenTV', [activeProject.name]);
+        description = tx('正在 OpenTV 分镜故事板编辑《{0}》：锁定角色画风一致性、调整多轨配音与字幕，一键合成成品 MP4。', 'Editing {0} in OpenTV Storyboard: character consistency lock, multi-track TTS/BGM timeline, and FFmpeg SRT export.', [activeProject.name]);
       } else {
-        title = isZh
-          ? `${activeProject.name} · 无限画布工作台 — OpenTV`
-          : `${activeProject.name} · Infinite Canvas — OpenTV`;
-        description = isZh
-          ? `正在 OpenTV 无限画布编排《${activeProject.name}》：结合 GPT 6.3 Astra / Codex / Antigravity 与 1/10 成本多模态模型制作短剧与漫剧。`
-          : `Orchestrating ${activeProject.name} on OpenTV Infinite Canvas with reasoning agents and 1/10-cost multimodal video models.`;
+        title = tx('{0} · 无限画布工作台 — OpenTV', '{0} · Infinite Canvas — OpenTV', [activeProject.name]);
+        description = tx('正在 OpenTV 无限画布编排《{0}》：结合 GPT 6.3 Astra / Codex / Antigravity 与 1/10 成本多模态模型制作短剧与漫剧。', 'Orchestrating {0} on OpenTV Infinite Canvas with reasoning agents and 1/10-cost multimodal video models.', [activeProject.name]);
       }
     } else if (route === 'settings') {
-      title = isZh ? '设置中心 · OpenTV 无限画布视频工作站' : 'Settings · OpenTV AI Video Studio';
-      description = isZh
-        ? '在 OpenTV 设置中心配置 OpenDesign 云端账号、AtlasCloud / Fal / WaveSpeed 等多模态供应商、本地 Codex / Antigravity / Claude Code Agent 与 MCP 连接。'
-        : 'Configure OpenDesign Cloud sign-in, BYOK multimodal providers (AtlasCloud, Fal, WaveSpeed), local Agents (Codex, Antigravity, Claude Code), and MCP tools in OpenTV.';
+      title = tx('设置中心 · OpenTV 无限画布视频工作站', 'Settings · OpenTV AI Video Studio');
+      description = tx('在 OpenTV 设置中心配置 OpenDesign 云端账号、AtlasCloud / Fal / WaveSpeed 等多模态供应商、本地 Codex / Antigravity / Claude Code Agent 与 MCP 连接。', 'Configure OpenDesign Cloud sign-in, BYOK multimodal providers (AtlasCloud, Fal, WaveSpeed), local Agents (Codex, Antigravity, Claude Code), and MCP tools in OpenTV.');
     } else {
       const tabTitlesZh: Record<string, string> = {
         home: 'OpenTV — 开源 AI 短剧、漫剧与无限画布视频工作站 | Open-Source Alternative to Higgsfield & LibTV',
@@ -92,24 +68,20 @@ export function useDocumentMeta(): void {
         featured: 'All templates · OpenTV',
         challenge: 'Creator Arena & Challenges · OpenTV',
       };
-      title = isZh ? tabTitlesZh[homeTab] ?? tabTitlesZh.home : tabTitlesEn[homeTab] ?? tabTitlesEn.home;
-      description = isZh
-        ? 'OpenTV（opendesign.tv）是 Higgsfield 与 LibTV 的开源替代方案与无限画布 AI 视频工作站。结合 GPT 6.3 Astra、Codex、Antigravity 与 MiniMax H3、HappyWan、MAGI-2 等 1/10 成本多模态模型，一站式打造 AI 短剧与漫剧。'
-        : 'OpenTV (opendesign.tv) is an open-source alternative to Higgsfield & LibTV — an infinite-canvas AI video studio pairing GPT 6.3 Astra, Codex & Antigravity with 1/10-cost video models (MiniMax H3, HappyWan, MAGI-2) for short dramas & motion comics.';
+      title = tx(tabTitlesZh[homeTab] ?? tabTitlesZh.home, tabTitlesEn[homeTab] ?? tabTitlesEn.home);
+      description = tx('OpenTV（opendesign.tv）是 Higgsfield 与 LibTV 的开源替代方案与无限画布 AI 视频工作站。结合 GPT 6.3 Astra、Codex、Antigravity 与 MiniMax H3、HappyWan、MAGI-2 等 1/10 成本多模态模型，一站式打造 AI 短剧与漫剧。', 'OpenTV (opendesign.tv) is an open-source alternative to Higgsfield & LibTV — an infinite-canvas AI video studio pairing GPT 6.3 Astra, Codex & Antigravity with 1/10-cost video models (MiniMax H3, HappyWan, MAGI-2) for short dramas & motion comics.');
     }
 
-    const keywords = isZh
-      ? 'OpenTV, opendesign.tv, AI视频创作, AI短剧, AI漫剧, 无限画布, Higgsfield替代, LibTV替代, Higgsfield alternative, LibTV alternative, OpenDesign, GPT 6.3 Astra, MiniMax H3, HappyWan, MAGI-2, Nano Banana 3, MCP, Codex, Antigravity, Claude Code'
-      : 'OpenTV, opendesign.tv, AI video studio, AI short drama, motion comic, infinite canvas, open-source Higgsfield alternative, open-source LibTV alternative, OpenDesign, GPT 6.3 Astra, MiniMax H3, HappyWan, MAGI-2, Nano Banana 3, MCP, Codex, Antigravity';
+    const keywords = tx('OpenTV, opendesign.tv, AI视频创作, AI短剧, AI漫剧, 无限画布, Higgsfield替代, LibTV替代, Higgsfield alternative, LibTV alternative, OpenDesign, GPT 6.3 Astra, MiniMax H3, HappyWan, MAGI-2, Nano Banana 3, MCP, Codex, Antigravity, Claude Code', 'OpenTV, opendesign.tv, AI video studio, AI short drama, motion comic, infinite canvas, open-source Higgsfield alternative, open-source LibTV alternative, OpenDesign, GPT 6.3 Astra, MiniMax H3, HappyWan, MAGI-2, Nano Banana 3, MCP, Codex, Antigravity');
 
     const origin =
       typeof window !== 'undefined' && /^https?:\/\//i.test(window.location.origin) && !window.location.hostname.startsWith('127.') && window.location.hostname !== 'localhost'
         ? window.location.origin
         : 'https://opendesign.tv';
-    const ogImageUrl = `${origin}/${isZh ? 'og-image.png' : 'og-image-en.png'}`;
+    const ogImageUrl = `${origin}/${getRuntimeLocale() === 'zh-CN' ? 'og-image.png' : 'og-image-en.png'}`;
 
     document.title = title;
-    document.documentElement.setAttribute('lang', isZh ? 'zh-CN' : 'en');
+    document.documentElement.setAttribute('lang', htmlLang(getRuntimeLocale()));
 
     const syncThemeColor = () => {
       const resolvedTheme = resolveThemeMode(theme);
@@ -135,15 +107,13 @@ export function useDocumentMeta(): void {
     upsertMeta('name', 'keywords', keywords);
     upsertMeta('property', 'og:title', title);
     upsertMeta('property', 'og:description', description);
-    upsertMeta('property', 'og:locale', isZh ? 'zh_CN' : 'en_US');
+    upsertMeta('property', 'og:locale', getRuntimeLocale().replace('-', '_'));
     upsertMeta('property', 'og:image', ogImageUrl);
     upsertMeta('property', 'og:image:secure_url', ogImageUrl);
     upsertMeta(
       'property',
       'og:image:alt',
-      isZh
-        ? 'OpenTV 无限画布 AI 短剧与漫剧工作站：多节点工作流与 1/10 成本模型展示'
-        : 'OpenTV infinite-canvas AI short drama and motion comic production studio',
+      tx('OpenTV 无限画布 AI 短剧与漫剧工作站：多节点工作流与 1/10 成本模型展示', 'OpenTV infinite-canvas AI short drama and motion comic production studio'),
     );
     upsertMeta('name', 'twitter:title', title);
     upsertMeta('name', 'twitter:description', description);
@@ -151,9 +121,7 @@ export function useDocumentMeta(): void {
     upsertMeta(
       'name',
       'twitter:image:alt',
-      isZh
-        ? 'OpenTV 无限画布 AI 短剧与漫剧工作站：多节点工作流与 1/10 成本模型展示'
-        : 'OpenTV infinite-canvas AI short drama and motion comic production studio',
+      tx('OpenTV 无限画布 AI 短剧与漫剧工作站：多节点工作流与 1/10 成本模型展示', 'OpenTV infinite-canvas AI short drama and motion comic production studio'),
     );
 
     return () => {

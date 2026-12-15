@@ -10,6 +10,7 @@ import { useAppStore } from '../store/useAppStore';
 import { isHostChromeMode } from '../utils/hostChrome';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 
+import { tx } from '@/i18n/runtime';
 const AgentPanel = lazyWithRetry(
   () => import('../components/agent/AgentPanel').then((m) => ({ default: m.AgentPanel })),
   { name: 'AgentPanel' },
@@ -128,9 +129,7 @@ export function WorkspaceLayout() {
   const isZh = locale === 'zh-CN';
   const projectError =
     !parsed || !projectId
-      ? isZh
-        ? `无效的项目路由路径「${location.pathname}」。`
-        : `Invalid project route "${location.pathname}".`
+      ? tx('无效的项目路由路径「{0}」。', 'Invalid project route "{0}".', [location.pathname])
       : errorState?.projectId === projectId
         ? errorState.message
         : null;
@@ -142,14 +141,12 @@ export function WorkspaceLayout() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <AlertTriangle size={18} style={{ color: 'var(--otv-warning)', flexShrink: 0 }} />
             <strong style={{ fontSize: 15 }}>
-              {isZh ? '无法打开该项目' : 'Unable to Open Project'}
+              {tx('无法打开该项目', 'Unable to Open Project')}
             </strong>
           </div>
           <p className="otv-muted" style={{ margin: 0, fontSize: 12.5 }}>
             {projectError ||
-              (isZh
-                ? `项目「${projectId ?? ''}」不存在或已被移除。`
-                : `Project "${projectId ?? ''}" does not exist or could not be loaded.`)}
+              (tx('项目「{0}」不存在或已被移除。', 'Project "{0}" does not exist or could not be loaded.', [projectId ?? '']))}
           </p>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <Link
@@ -158,7 +155,7 @@ export function WorkspaceLayout() {
               className={buttonClasses('primary', buttonSizes.lg)}
             >
               <FolderKanban size={13} aria-hidden="true" />
-              <span>{isZh ? '返回全部项目' : 'All Projects'}</span>
+              <span>{tx('返回全部项目', 'All Projects')}</span>
             </Link>
             <Link
               to="/"
@@ -166,7 +163,7 @@ export function WorkspaceLayout() {
               className={buttonClasses('secondary', buttonSizes.lg)}
             >
               <Home size={13} aria-hidden="true" />
-              <span>{isZh ? '返回首页' : 'Back to Home'}</span>
+              <span>{tx('返回首页', 'Back to Home')}</span>
             </Link>
           </div>
         </div>
@@ -180,7 +177,7 @@ export function WorkspaceLayout() {
       <div className="otv-workspace otv-workspace-state" data-testid="workspace-loading">
         <RouteLoadingFallback
           variant="page"
-          label={isZh ? '正在加载项目画布…' : 'Loading project workspace…'}
+          label={tx('正在加载项目画布…', 'Loading project workspace…')}
         />
       </div>
     );
@@ -209,7 +206,7 @@ export function WorkspaceLayout() {
           <LazyBoundary
             variant={agentDock === 'sidebar' ? 'panel' : 'modal'}
             resetKey={`agent:${projectId ?? ''}`}
-            label={isZh ? '正在加载 Agent 面板…' : 'Loading Agent Panel…'}
+            label={tx('正在加载 Agent 面板…', 'Loading Agent Panel…')}
             onGoHome={() => void navigate('/')}
           >
             <AgentPanel />

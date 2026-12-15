@@ -4,6 +4,7 @@ import { Button } from 'open-design-ui/button';
 import { IconButton } from 'open-design-ui/icon-button';
 import type { NodeType } from '@shared/types';
 import { useAppStore } from '@/store/useAppStore';
+import { tx } from '@/i18n/runtime';
 
 interface NodeMenuItem {
   type: NodeType;
@@ -100,14 +101,14 @@ export const AddNodeDrawer: React.FC = () => {
   };
 
   return (
-    <aside className="otv-drawer" aria-label={isZh ? '添加节点' : 'Add Node'}>
+    <aside className="otv-drawer" aria-label={tx('添加节点', 'Add Node')}>
       <div className="otv-drawer-header">
-        <h3 className="otv-drawer-title">{isZh ? '添加节点' : 'Add Node'}</h3>
+        <h3 className="otv-drawer-title">{tx('添加节点', 'Add Node')}</h3>
         <IconButton
           type="button"
           variant="ghost"
           size="xs"
-          aria-label={isZh ? '关闭抽屉' : 'Close drawer'}
+          aria-label={tx('关闭抽屉', 'Close drawer')}
           icon={<X size={15} aria-hidden="true" />}
           onClick={() => setActiveDrawer(null)}
         />
@@ -115,7 +116,7 @@ export const AddNodeDrawer: React.FC = () => {
 
       <div className="otv-drawer-body">
         <div className="otv-subtle" style={{ fontSize: 11.5 }}>
-          {isZh ? '点击任意节点立即添加到画布中心，或双击画布空白处快速创建。' : 'Click to place at canvas center, or double-click canvas.'}
+          {tx('点击任意节点立即添加到画布中心，或双击画布空白处快速创建。', 'Click to place at canvas center, or double-click canvas.')}
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -132,7 +133,7 @@ export const AddNodeDrawer: React.FC = () => {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <span style={{ fontSize: 13, fontWeight: 600 }}>
-                      {isZh ? item.labelZh : item.labelEn}
+                      {tx(item.labelZh, item.labelEn)}
                     </span>
                     {item.isNew && (
                       <span className="otv-badge otv-badge-accent" style={{ height: 18, fontSize: 10, padding: '0 6px' }}>
@@ -141,7 +142,7 @@ export const AddNodeDrawer: React.FC = () => {
                     )}
                   </div>
                   <span className="otv-muted" style={{ fontSize: 11.5 }}>
-                    {isZh ? item.descZh : item.descEn}
+                    {tx(item.descZh, item.descEn)}
                   </span>
                 </div>
               </div>

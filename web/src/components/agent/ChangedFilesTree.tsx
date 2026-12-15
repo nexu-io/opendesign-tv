@@ -3,6 +3,7 @@ import { ChevronDown, ChevronRight, FileCode2, FileMinus2, FilePlus2, FolderOpen
 import type { AgentFileOperation } from '@shared/agent-types';
 import { useAppStore } from '@/store/useAppStore';
 import { Button } from 'open-design-ui/button';
+import { tx } from '@/i18n/runtime';
 
 export interface ChangedFilesTreeProps {
   files: AgentFileOperation[];
@@ -55,7 +56,7 @@ export const ChangedFilesTree: React.FC<ChangedFilesTreeProps> = ({ files, proje
         <span className="otv-files-changed-title">
           {cardExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
           <span>
-            {isZh ? `文件变更 (${files.length})` : `Changed Files (${files.length})`}
+            {tx('文件变更 ({0})', 'Changed Files ({0})', [files.length])}
           </span>
         </span>
         <span className="otv-files-changed-stats">
@@ -102,7 +103,7 @@ export const ChangedFilesTree: React.FC<ChangedFilesTreeProps> = ({ files, proje
                             className="otv-mini-pill-btn"
                             onClick={() => setOpenDiffPath(showingDiff ? null : f.path)}
                           >
-                            {showingDiff ? (isZh ? '收起' : 'Hide') : 'Diff'}
+                            {showingDiff ? (tx('收起', 'Hide')) : 'Diff'}
                           </Button>
                         )}
                       </span>

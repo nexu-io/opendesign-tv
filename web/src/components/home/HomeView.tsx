@@ -20,6 +20,7 @@ import { useProjectActions } from '../chrome/ProjectSwitcher';
 import { SelectDropdown } from '../common/SelectDropdown';
 import { FeaturedTemplateWall } from './FeaturedTemplateWall';
 
+import { tx } from '@/i18n/runtime';
 export function HomeView() {
   const t = useI18n();
   const navigate = useNavigate();
@@ -55,12 +56,12 @@ export function HomeView() {
         shortLabel: m.displayName,
         provider: m.providerId ? providerNames.get(m.providerId) ?? m.providerId : agentName,
         disabled: !available,
-        label: available ? label : `${label}${locale === 'zh-CN' ? ' · 不可用' : ' · Unavailable'}`,
+        label: available ? label : `${label}${tx(' · 不可用', ' · Unavailable')}`,
       };
     });
   }, [textModels, providers, localAgents, selectedAgentId, locale]);
   const accountKey = accountStatus?.signedIn ? accountStatus.userId || 'cloud' : 'local';
-  const noModels = locale === 'zh-CN' ? '暂无可用模型，请在设置中检查模型配置。' : 'No models available. Check model settings.';
+  const noModels = tx('暂无可用模型，请在设置中检查模型配置。', 'No models available. Check model settings.');
   const zipInputRef = useRef<HTMLInputElement | null>(null);
 
   const handleComposerLaunch = async () => {
@@ -85,7 +86,7 @@ export function HomeView() {
     try {
       const shortTitle = finalPrompt.replace(/\s+/g, ' ').slice(0, 18);
       const created = await createProject({
-        name: shortTitle || (locale === 'zh-CN' ? 'AI 创作项目' : 'AI Studio Project'),
+        name: shortTitle || (tx('AI 创作项目', 'AI Studio Project')),
         kind: 'short-drama',
         aspectRatio: '9:16',
         description: finalPrompt,
@@ -109,7 +110,7 @@ export function HomeView() {
     setCreating(true);
     try {
       const imported = await importProjectZip(file);
-      pushToast(locale === 'zh-CN' ? '项目包导入成功' : 'Project imported', 'success');
+      pushToast(tx('项目包导入成功', 'Project imported'), 'success');
       const cid = useAppStore.getState().activeCanvasId ?? imported.activeCanvasId ?? imported.canvases?.[0]?.id;
       void navigate(buildWorkspacePath(imported.id, 'canvas', cid));
     } catch (err) {
@@ -179,7 +180,7 @@ export function HomeView() {
               options={[
                 {
                   value: 'opentv-native',
-                  label: locale === 'zh-CN' ? 'OpenTV 内置创作 Agent' : 'OpenTV Built-in Agent',
+                  label: tx('OpenTV 内置创作 Agent', 'OpenTV Built-in Agent'),
                   shortLabel: 'OpenTV Agent',
                 },
                 ...localAgents.filter(a => a.installed).map(a => ({

@@ -70,6 +70,7 @@ import { ScriptNode } from './nodes/ScriptNode';
 import { Stage3DNode } from './nodes/Stage3DNode';
 import { TextNode } from './nodes/TextNode';
 import { VideoNode } from './nodes/VideoNode';
+import { tx } from '@/i18n/runtime';
 import './workspace-panels.css';
 import './canvas-enhancements.css';
 
@@ -752,7 +753,7 @@ const CanvasInner: React.FC = () => {
             const count = copySelectedNodes();
             if (count > 0) {
               pushToast(
-                isZh ? `已复制 ${count} 个节点` : `Copied ${count} node(s)`,
+                tx('已复制 {0} 个节点', 'Copied {0} node(s)', [count]),
                 'info',
               );
             }
@@ -841,7 +842,7 @@ const CanvasInner: React.FC = () => {
     duplicateSelectedNodes,
     dismissCanvasMenus,
     pushToast,
-    isZh,
+    locale,
   ]);
 
   // Unified non-passive Mac/Windows wheel, trackpad two-finger pan & pinch zoom engine
@@ -1232,7 +1233,7 @@ const CanvasInner: React.FC = () => {
             <div className="otv-empty-canvas-box">
               <div className="otv-empty-hint-pill">
                 <Play size={12} />
-                <span>{isZh ? '双击画布 ▷ 创建节点' : 'Double-click canvas ▷ Create node'}</span>
+                <span>{tx('双击画布 ▷ 创建节点', 'Double-click canvas ▷ Create node')}</span>
               </div>
 
               <div className="otv-empty-cards-4">
@@ -1242,10 +1243,10 @@ const CanvasInner: React.FC = () => {
                   </span>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--od-space-4)' }}>
                     <span style={{ fontSize: 'var(--od-text-md)', fontWeight: 600 }}>
-                      {isZh ? '连接本地文件夹' : 'Link Local Folder'}
+                      {tx('连接本地文件夹', 'Link Local Folder')}
                     </span>
                     <span className="otv-subtle" style={{ fontSize: 'var(--od-text-xs)' }}>
-                      {isZh ? '同步本地素材与脚本' : 'Sync local media & scripts'}
+                      {tx('同步本地素材与脚本', 'Sync local media & scripts')}
                     </span>
                   </div>
                 </Button>
@@ -1260,7 +1261,7 @@ const CanvasInner: React.FC = () => {
                     <ImageIcon size={17} aria-hidden="true" />
                   </span>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--od-space-4)' }}>
-                    <span style={{ fontSize: 'var(--od-text-md)', fontWeight: 600 }}>{isZh ? '生成图片' : 'Generate Image'}</span>
+                    <span style={{ fontSize: 'var(--od-text-md)', fontWeight: 600 }}>{tx('生成图片', 'Generate Image')}</span>
                     <span className="otv-subtle" style={{ fontSize: 'var(--od-text-xs)' }}>
                       Nano Banana 3 · GPT Image
                     </span>
@@ -1277,7 +1278,7 @@ const CanvasInner: React.FC = () => {
                     <Film size={17} aria-hidden="true" />
                   </span>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--od-space-4)' }}>
-                    <span style={{ fontSize: 'var(--od-text-md)', fontWeight: 600 }}>{isZh ? '生成视频' : 'Generate Video'}</span>
+                    <span style={{ fontSize: 'var(--od-text-md)', fontWeight: 600 }}>{tx('生成视频', 'Generate Video')}</span>
                     <span className="otv-subtle" style={{ fontSize: 'var(--od-text-xs)' }}>
                       MiniMax H3 $0.015/s · HappyWan
                     </span>
@@ -1294,7 +1295,7 @@ const CanvasInner: React.FC = () => {
                     <Music size={17} aria-hidden="true" />
                   </span>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--od-space-4)' }}>
-                    <span style={{ fontSize: 'var(--od-text-md)', fontWeight: 600 }}>{isZh ? '生成音频' : 'Generate Audio'}</span>
+                    <span style={{ fontSize: 'var(--od-text-md)', fontWeight: 600 }}>{tx('生成音频', 'Generate Audio')}</span>
                     <span className="otv-subtle" style={{ fontSize: 'var(--od-text-xs)' }}>
                       TTS · SFX · BGM
                     </span>
@@ -1339,7 +1340,7 @@ const CanvasInner: React.FC = () => {
                 padding: 'var(--od-space-4) var(--od-space-6)',
               }}
             >
-              {isZh ? '在此位置创建节点' : 'Add Node Here'}
+              {tx('在此位置创建节点', 'Add Node Here')}
             </div>
             {LIBTV_NODE_MENU.map((item) => (
               <Button
@@ -1354,7 +1355,7 @@ const CanvasInner: React.FC = () => {
               >
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--od-space-6)' }}>
                   {item.icon}
-                  <span>{isZh ? item.labelZh : item.labelEn}</span>
+                  <span>{tx(item.labelZh, item.labelEn)}</span>
                 </span>
                 {item.isNew && (
                   <span className="otv-badge otv-badge-accent" style={{ height: 18, fontSize: 'var(--od-text-xs)' }}>
@@ -1409,7 +1410,7 @@ const CanvasInner: React.FC = () => {
             onCopyNode={(nodeId) => {
               const count = copySelectedNodes([nodeId]);
               if (count > 0) {
-                pushToast(isZh ? '已复制节点' : 'Node copied', 'info');
+                pushToast(tx('已复制节点', 'Node copied'), 'info');
               }
             }}
             onDeleteNode={(nodeId) => deleteNode(nodeId)}
@@ -1420,8 +1421,7 @@ const CanvasInner: React.FC = () => {
 
         {!singleSelectedNode && blockedNodes.length > 0 && (
           <div className="otv-blocked-nodes" data-testid="blocked-nodes">
-            <span>{isZh ? '以下节点缺少可用模型，点击节点选择模型或配置自带 Key' :
-              'No available model for these nodes. Select a node to switch models or configure your own API key.'}</span>
+            <span>{tx('以下节点缺少可用模型，点击节点选择模型或配置自带 Key', 'No available model for these nodes. Select a node to switch models or configure your own API key.')}</span>
             {blockedNodes.map(n => (
               <Button key={n.id} type="button" size="sm" variant="secondary" onClick={() => {
                 selectNode(n.id);

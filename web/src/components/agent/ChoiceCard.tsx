@@ -6,6 +6,7 @@ import {
   summarizeChoiceCardSelections,
 } from '@shared/agent-utils';
 import { Button } from 'open-design-ui/button';
+import { tx } from '@/i18n/runtime';
 
 function formatChoiceSummary(
   items: Array<{ groupId: string; groupLabel: string; optionLabels: string[] }>,
@@ -68,7 +69,7 @@ export const ChoiceCard: React.FC<ChoiceCardProps> = ({
             <Check size={14} />
             <span>{card.title}</span>
           </span>
-          <span className="otv-choice-done-badge">{isZh ? '已选定' : 'Selected'}</span>
+          <span className="otv-choice-done-badge">{tx('已选定', 'Selected')}</span>
         </div>
         {summary && <div className="otv-choice-submitted-summary">{summary}</div>}
       </div>
@@ -103,7 +104,7 @@ export const ChoiceCard: React.FC<ChoiceCardProps> = ({
               <div className="otv-choice-group-label">
                 <span>{group.label}</span>
                 <span className="otv-choice-group-mode">
-                  {group.selectionMode === 'multi' ? (isZh ? '可多选' : 'Multi') : isZh ? '单选' : 'Single'}
+                  {group.selectionMode === 'multi' ? (tx('可多选', 'Multi')) : tx('单选', 'Single')}
                 </span>
               </div>
               <div className="otv-choice-options">
@@ -121,7 +122,7 @@ export const ChoiceCard: React.FC<ChoiceCardProps> = ({
                       <div className="otv-choice-option-top">
                         <span className="otv-choice-option-label">{opt.label}</span>
                         {isDefault && (
-                          <span className="otv-choice-rec-tag">{isZh ? '推荐' : 'Rec'}</span>
+                          <span className="otv-choice-rec-tag">{tx('推荐', 'Rec')}</span>
                         )}
                       </div>
                       {opt.description && (
@@ -144,7 +145,7 @@ export const ChoiceCard: React.FC<ChoiceCardProps> = ({
           disabled={disabled}
           onClick={() => handleConfirm(true)}
         >
-          {card.defaultActionLabel || (isZh ? '按推荐默认开始' : 'Start with defaults')}
+          {card.defaultActionLabel || (tx('按推荐默认开始', 'Start with defaults'))}
         </Button>
         <Button
           variant="primary"
@@ -153,7 +154,7 @@ export const ChoiceCard: React.FC<ChoiceCardProps> = ({
           disabled={disabled}
           onClick={() => handleConfirm(false)}
         >
-          {card.confirmActionLabel || (isZh ? '确认并继续' : 'Confirm')}
+          {card.confirmActionLabel || (tx('确认并继续', 'Confirm'))}
         </Button>
       </div>
     </div>

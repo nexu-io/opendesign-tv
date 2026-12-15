@@ -31,6 +31,7 @@ import {
 } from '@/components/canvas/GlbViewport';
 import { SelectDropdown } from '@/components/common/SelectDropdown';
 import { useAppStore } from '@/store/useAppStore';
+import { tx, txLabel } from '@/i18n/runtime';
 
 export interface ScultaStudioModalProps {
   initialAssetPath?: string;
@@ -180,13 +181,13 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
   const handleBuild = async () => {
     if (!project) {
       pushToast(
-        isZh ? '请先打开一个项目' : 'Open a project first',
+        tx('请先打开一个项目', 'Open a project first'),
         'warning',
       );
       return;
     }
     if (!code.trim()) {
-      setBuildError(isZh ? '请输入 Sculta-Pipe 建模代码' : 'Enter Sculta-Pipe code');
+      setBuildError(tx('请输入 Sculta-Pipe 建模代码', 'Enter Sculta-Pipe code'));
       return;
     }
 
@@ -206,9 +207,7 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
       setActiveGlbPath(result.glbAsset.relativePath);
       await refreshProjectAssets(project.id);
       pushToast(
-        isZh
-          ? `3D 模型已生成（${result.durationMs}ms）`
-          : `3D model built in ${result.durationMs}ms`,
+        tx('3D 模型已生成（{0}ms）', '3D model built in {0}ms', [result.durationMs]),
         'success',
       );
     } catch (err) {
@@ -227,12 +226,12 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
 
   const captureCurrentAngleAsset = async (): Promise<AssetItem | null> => {
     if (!project) {
-      pushToast(isZh ? '请先打开一个项目' : 'Open a project first', 'warning');
+      pushToast(tx('请先打开一个项目', 'Open a project first'), 'warning');
       return null;
     }
     if (!activeGlbUrl || !captureRef.current) {
       pushToast(
-        isZh ? '请先生成或选择一个 3D 模型' : 'Build or select a 3D model first',
+        tx('请先生成或选择一个 3D 模型', 'Build or select a 3D model first'),
         'warning',
       );
       return null;
@@ -241,7 +240,7 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
     const blob = await captureRef.current();
     if (!blob) {
       throw new Error(
-        isZh ? '无法截取 3D 画布，请检查 WebGL 状态' : 'Failed to capture 3D viewport',
+        tx('无法截取 3D 画布，请检查 WebGL 状态', 'Failed to capture 3D viewport'),
       );
     }
 
@@ -265,21 +264,15 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
       const labelBase = modelName.trim() || '3D 机位';
       addNode('image', {
         data: {
-          label: isZh
-            ? `3D 机位 · ${labelBase} (${activeCameraLabel})`
-            : `3D Angle · ${labelBase} (${activeCameraLabel})`,
+          label: tx('3D 机位 · {0} ({1})', '3D Angle · {0} ({1})', [labelBase, activeCameraLabel]),
           status: 'completed',
           mode: 'image-to-image',
           outputAssets: [toAssetRef(asset)],
-          prompt: isZh
-            ? `保持 3D 白模机位与空间透视（${labelBase}, ${activeCameraLabel} 视角），精绘为电影级质感关键帧`
-            : `Keep exact 3D camera perspective (${labelBase}, ${activeCameraLabel} view), render as cinematic stylized keyframe`,
+          prompt: tx('保持 3D 白模机位与空间透视（{0}, {1} 视角），精绘为电影级质感关键帧', 'Keep exact 3D camera perspective ({0}, {1} view), render as cinematic stylized keyframe', [labelBase, activeCameraLabel]),
         },
       });
       pushToast(
-        isZh
-          ? '已截取当前机位并创建图片节点（可继续旋转截取多机位）'
-          : 'Captured camera angle to ImageNode (orbit to capture more angles)',
+        tx('已截取当前机位并创建图片节点（可继续旋转截取多机位）', 'Captured camera angle to ImageNode (orbit to capture more angles)'),
         'success',
       );
     } catch (err) {
@@ -298,15 +291,11 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
       const labelBase = modelName.trim() || '3D 场景';
       const imgNode = addNode('image', {
         data: {
-          label: isZh
-            ? `3D 首帧 · ${labelBase} (${activeCameraLabel})`
-            : `3D Keyframe · ${labelBase} (${activeCameraLabel})`,
+          label: tx('3D 首帧 · {0} ({1})', '3D Keyframe · {0} ({1})', [labelBase, activeCameraLabel]),
           status: 'completed',
           mode: 'image-to-image',
           outputAssets: [toAssetRef(asset)],
-          prompt: isZh
-            ? `基于 3D 白模构图（${labelBase}, ${activeCameraLabel}），保留建筑结构与透视，电影光影渲染`
-            : `Stylize 3D blocking (${labelBase}, ${activeCameraLabel}), preserve exact spatial geometry and lighting`,
+          prompt: tx('基于 3D 白模构图（{0}, {1}），保留建筑结构与透视，电影光影渲染', 'Stylize 3D blocking ({0}, {1}), preserve exact spatial geometry and lighting', [labelBase, activeCameraLabel]),
         },
       });
 
@@ -318,22 +307,16 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
             y: imgNode.position.y,
           },
           data: {
-            label: isZh
-              ? `3D 运镜视频 · ${labelBase}`
-              : `3D Shot Video · ${labelBase}`,
+            label: tx('3D 运镜视频 · {0}', '3D Shot Video · {0}', [labelBase]),
             mode: 'image-to-video',
             durationSec: 5,
-            prompt: isZh
-              ? `从当前 3D 机位缓慢推进镜头，保持空间透视与结构稳定，电影感微动态与光影流动`
-              : `Slow cinematic dolly push-in from this exact 3D framing, locked spatial geometry, atmospheric light`,
+            prompt: tx('从当前 3D 机位缓慢推进镜头，保持空间透视与结构稳定，电影感微动态与光影流动', 'Slow cinematic dolly push-in from this exact 3D framing, locked spatial geometry, atmospheric light'),
           },
         });
       }
 
       pushToast(
-        isZh
-          ? '已创建「3D 机位图片 → 视频节点」连线（可直接运行 HappyWan / Magi2 / H3）'
-          : 'Created wired ImageNode -> VideoNode ready for HappyWan / Magi2 / H3',
+        tx('已创建「3D 机位图片 → 视频节点」连线（可直接运行 HappyWan / Magi2 / H3）', 'Created wired ImageNode -> VideoNode ready for HappyWan / Magi2 / H3'),
         'success',
       );
     } catch (err) {
@@ -345,7 +328,7 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
 
   const handleAddStudioSheet = async () => {
     if (!project) {
-      pushToast(isZh ? '请先打开一个项目' : 'Open a project first', 'warning');
+      pushToast(tx('请先打开一个项目', 'Open a project first'), 'warning');
       return;
     }
 
@@ -366,7 +349,7 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
 
       if (!sheetAsset) {
         pushToast(
-          isZh ? '请先生成 3D 模型后再加入 4 视角图' : 'Build a 3D model first',
+          tx('请先生成 3D 模型后再加入 4 视角图', 'Build a 3D model first'),
           'warning',
         );
         return;
@@ -375,19 +358,15 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
       const labelBase = modelName.trim() || '3D 白模';
       addNode('image', {
         data: {
-          label: isZh
-            ? `3D 多视角参考 · ${labelBase}`
-            : `3D Multi-View Sheet · ${labelBase}`,
+          label: tx('3D 多视角参考 · {0}', '3D Multi-View Sheet · {0}', [labelBase]),
           status: 'completed',
           mode: 'image-to-image',
           outputAssets: [toAssetRef(sheetAsset)],
-          prompt: isZh
-            ? `3D 空间一致性参考图（${labelBase}），可连线到多图生视频 (Ref2VA) 锁定场景结构`
-            : `3D spatial consistency sheet (${labelBase}) for multi-reference Ref2VA video generation`,
+          prompt: tx('3D 空间一致性参考图（{0}），可连线到多图生视频 (Ref2VA) 锁定场景结构', '3D spatial consistency sheet ({0}) for multi-reference Ref2VA video generation', [labelBase]),
         },
       });
       pushToast(
-        isZh ? '4 视角白模图已加入画布' : 'Studio multi-view sheet added to canvas',
+        tx('4 视角白模图已加入画布', 'Studio multi-view sheet added to canvas'),
         'success',
       );
     } catch (err) {
@@ -437,7 +416,7 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
             <div style={{ minWidth: 0 }}>
               <h2 className="otv-modal-title" style={{ display: 'flex', alignItems: 'center', gap: 'var(--od-space-8)' }}>
                 <span>
-                  {isZh ? 'Sculta 3D 场景白模工作室' : 'Sculta 3D Blocking Studio'}
+                  {tx('Sculta 3D 场景白模工作室', 'Sculta 3D Blocking Studio')}
                 </span>
                 {status && (
                   <span
@@ -456,9 +435,7 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
                         ? `Native ${status.version ?? 'sculta'}`
                         : status.mode === 'npx'
                           ? `npx sculta-3d (WASM)`
-                          : isZh
-                            ? '未检测到 Sculta'
-                            : 'Sculta missing'}
+                          : tx('未检测到 Sculta', 'Sculta missing')}
                     </span>
                   </span>
                 )}
@@ -472,7 +449,7 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
                 size="md"
                 style={{ maxWidth: 230 }}
                 value={activeGlbPath ?? ''}
-                ariaLabel={isZh ? '切换项目内已有 3D GLB 模型' : 'Open existing project GLB'}
+                ariaLabel={tx('切换项目内已有 3D GLB 模型', 'Open existing project GLB')}
                 onValueChange={(val) => {
                   const next = val || null;
                   setActiveGlbPath(next);
@@ -486,7 +463,7 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
                 options={[
                   {
                     value: '',
-                    label: isZh ? `已有 GLB 模型 (${glbAssets.length})` : `Project GLBs (${glbAssets.length})`,
+                    label: tx('已有 GLB 模型 ({0})', 'Project GLBs ({0})', [glbAssets.length]),
                   },
                   ...glbAssets.map((asset) => ({ value: asset.relativePath, label: asset.name })),
                 ]}
@@ -497,7 +474,7 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
               variant="ghost"
               size="md"
               onClick={closeModal}
-              aria-label={isZh ? '关闭' : 'Close'}
+              aria-label={tx('关闭', 'Close')}
               icon={<X size={16} aria-hidden="true" />}
             />
           </div>
@@ -537,7 +514,7 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
                   fontWeight: 600,
                 }}
               >
-                <span>{isZh ? '短剧 / 漫剧一键 3D 预设' : '1-Click 3D Scene Presets'}</span>
+                <span>{tx('短剧 / 漫剧一键 3D 预设', '1-Click 3D Scene Presets')}</span>
                 <span className="otv-subtle" style={{ fontWeight: 400 }}>
                   Sculta-Pipe
                 </span>
@@ -556,7 +533,7 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
                       title={preset.description}
                     >
                       <Sparkles size={11} aria-hidden="true" />
-                      <span>{isZh ? preset.name : preset.nameEn}</span>
+                      <span>{txLabel(preset)}</span>
                     </Button>
                   );
                 })}
@@ -576,13 +553,13 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
                 className="otv-input"
                 value={modelName}
                 onChange={(e) => setModelName(e.target.value)}
-                placeholder={isZh ? '模型名称 (如 cyber-street)' : 'Model name'}
+                placeholder={tx('模型名称 (如 cyber-street)', 'Model name')}
               />
               <SelectDropdown
                 size="md"
                 style={{ width: '100%' }}
                 value={unit}
-                ariaLabel={isZh ? '建模单位' : 'Model unit'}
+                ariaLabel={tx('建模单位', 'Model unit')}
                 onValueChange={(val) => setUnit(val as 'm' | 'mm')}
                 options={[
                   { value: 'm', label: 'm' },
@@ -593,16 +570,16 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
                 size="md"
                 style={{ width: '100%' }}
                 value={renderView}
-                ariaLabel={isZh ? '零 GPU 棚拍预览图视角' : 'Studio render view'}
+                ariaLabel={tx('零 GPU 棚拍预览图视角', 'Studio render view')}
                 onValueChange={(val) => setRenderView(val as StudioViewOption)}
                 options={[
-                  { value: 'quad', label: isZh ? '4 视角 Quad' : 'Quad (4-view)' },
-                  { value: 'iso', label: isZh ? '等轴 Iso' : 'Iso' },
-                  { value: 'front', label: isZh ? '正面 Front' : 'Front' },
-                  { value: 'back', label: isZh ? '背面 Back' : 'Back' },
-                  { value: 'left', label: isZh ? '左侧 Left' : 'Left' },
-                  { value: 'right', label: isZh ? '右侧 Right' : 'Right' },
-                  { value: 'top', label: isZh ? '俯视 Top' : 'Top' },
+                  { value: 'quad', label: tx('4 视角 Quad', 'Quad (4-view)') },
+                  { value: 'iso', label: tx('等轴 Iso', 'Iso') },
+                  { value: 'front', label: tx('正面 Front', 'Front') },
+                  { value: 'back', label: tx('背面 Back', 'Back', undefined, 'Back (camera angle)') },
+                  { value: 'left', label: tx('左侧 Left', 'Left') },
+                  { value: 'right', label: tx('右侧 Right', 'Right') },
+                  { value: 'top', label: tx('俯视 Top', 'Top') },
                 ]}
               />
             </div>
@@ -659,7 +636,7 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
                     checked={drawBlueprint}
                     onChange={(e) => setDrawBlueprint(e.target.checked)}
                   />
-                  <span>{isZh ? '同时导出三视图蓝图 SVG' : 'Export 3-view SVG blueprint'}</span>
+                  <span>{tx('同时导出三视图蓝图 SVG', 'Export 3-view SVG blueprint')}</span>
                 </label>
 
                 <Button
@@ -679,12 +656,8 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
                 >
                   <span>
                     {building
-                      ? isZh
-                        ? '正在生成 3D...'
-                        : 'Building 3D...'
-                      : isZh
-                        ? '生成 3D 并预览'
-                        : 'Build 3D'}
+                      ? tx('正在生成 3D...', 'Building 3D...')
+                      : tx('生成 3D 并预览', 'Build 3D')}
                   </span>
                 </Button>
               </div>
@@ -775,9 +748,7 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
                         {lastResult.glbAsset.name}
                       </div>
                       <div className="otv-muted" style={{ fontSize: 'var(--od-text-xs)' }}>
-                        {isZh
-                          ? '已保存到项目 assets/3d/ 并渲染棚拍预览图'
-                          : 'Saved to assets/3d/ with studio preview PNG'}
+                        {tx('已保存到项目 assets/3d/ 并渲染棚拍预览图', 'Saved to assets/3d/ with studio preview PNG')}
                       </div>
                     </div>
                   </div>
@@ -818,7 +789,7 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
                     onClick={() => triggerCameraPreset(cam.id)}
                     disabled={!activeGlbUrl}
                   >
-                    {isZh ? `${cam.zh} ${cam.en}` : cam.en}
+                    {tx(`${cam.zh} ${cam.en}`, cam.en)}
                   </Button>
                 ))}
               </div>
@@ -835,7 +806,7 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
                     onClick={() => setLightingPreset(lt.id)}
                   >
                     <Sun size={11} aria-hidden="true" />
-                    <span>{isZh ? lt.zh : lt.en}</span>
+                    <span>{tx(lt.zh, lt.en)}</span>
                   </Button>
                 ))}
                 <Button
@@ -844,10 +815,10 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
                   className={`otv-pill ${showGrid ? 'active' : ''}`}
                   style={{ height: 26, padding: '0 var(--od-space-8)', fontSize: 'var(--od-text-xs)' }}
                   onClick={() => setShowGrid((v) => !v)}
-                  title={isZh ? '显示/隐藏地面网格' : 'Toggle ground grid'}
+                  title={tx('显示/隐藏地面网格', 'Toggle ground grid')}
                 >
                   <Grid3x3 size={11} aria-hidden="true" />
-                  <span>{isZh ? '网格' : 'Grid'}</span>
+                  <span>{tx('网格', 'Grid')}</span>
                 </Button>
                 {meshStats.triangles > 0 && (
                   <span className="otv-badge otv-badge-accent">
@@ -884,9 +855,7 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
                     pointerEvents: 'none',
                   }}
                 >
-                  {isZh
-                    ? '左键自由旋转机位 · 滚轮推拉景别 · 右键平移构图'
-                    : 'Left-drag orbit · Scroll zoom · Right-drag pan'}
+                  {tx('左键自由旋转机位 · 滚轮推拉景别 · 右键平移构图', 'Left-drag orbit · Scroll zoom · Right-drag pan')}
                 </div>
               )}
             </div>
@@ -919,7 +888,7 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
                   data-testid="sculta-capture-image-btn"
                 >
                   <span>
-                    {isZh ? '截取当前机位 → 图片节点' : 'Capture Angle → Image'}
+                    {tx('截取当前机位 → 图片节点', 'Capture Angle → Image')}
                   </span>
                 </Button>
 
@@ -943,7 +912,7 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
                   data-testid="sculta-capture-video-btn"
                 >
                   <span>
-                    {isZh ? '截机位 + 连线生视频' : 'Capture + Wire Video'}
+                    {tx('截机位 + 连线生视频', 'Capture + Wire Video')}
                   </span>
                 </Button>
 
@@ -963,7 +932,7 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
                   data-testid="sculta-add-sheet-btn"
                 >
                   <span>
-                    {isZh ? '4 视角图加入画布' : 'Add 4-View Sheet'}
+                    {tx('4 视角图加入画布', 'Add 4-View Sheet')}
                   </span>
                 </Button>
               </div>
@@ -974,7 +943,7 @@ export const ScultaStudioModal: React.FC<ScultaStudioModalProps> = ({
                 size="md"
                 onClick={closeModal}
               >
-                {isZh ? '完成返回画布' : 'Done'}
+                {tx('完成返回画布', 'Done')}
               </Button>
             </div>
           </div>

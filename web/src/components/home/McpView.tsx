@@ -28,6 +28,7 @@ import {
   type McpToolCategory,
 } from '../../api/client';
 import { useAppStore, useI18n } from '../../store/useAppStore';
+import { tx } from '@/i18n/runtime';
 import './mcp-hub.css';
 
 type ToolFilterCategory = 'all' | McpToolCategory;
@@ -272,7 +273,7 @@ export function McpView() {
 
   const localizeOutdatedReason = (rawReason: string | undefined): string => {
     if (!rawReason) {
-      return isZh ? '启动器路径或内置 Skills 需要同步更新。' : 'Launcher or bundled skills need sync.';
+      return tx('启动器路径或内置 Skills 需要同步更新。', 'Launcher or bundled skills need sync.');
     }
     if (!isZh) return rawReason;
     const parts: string[] = [];
@@ -333,7 +334,7 @@ export function McpView() {
       window.setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 1800);
     } else {
       pushToast(
-        isZh ? '自动复制失败，请手动选中文本复制' : 'Clipboard unavailable — please select and copy manually',
+        tx('自动复制失败，请手动选中文本复制', 'Clipboard unavailable — please select and copy manually'),
         'error',
       );
     }
@@ -540,13 +541,7 @@ export function McpView() {
         ...prev,
         [statusKey]: {
           ok: res.setup.ok && verified !== false,
-          message: isZh
-            ? isHandoff
-              ? `已准备好启动器，请复制下方配置粘贴到 ${client.name}。`
-              : `已连接到 ${client.name}（写入 ${target}），重启后即可使用。`
-            : isHandoff
-              ? `Launcher ready. Paste the config below into ${client.name}.`
-              : `Connected ${client.name} (${target}). Restart ${client.name} to activate.`,
+          message: (isHandoff ? tx('已准备好启动器，请复制下方配置粘贴到 {0}。', 'Launcher ready. Paste the config below into {0}.', [client.name]) : tx('已连接到 {0}（写入 {1}），重启后即可使用。', 'Connected {0} ({1}). Restart {0} to activate.', [client.name, target, client.name])),
         },
       }));
       await refreshMcpConfig();
@@ -561,9 +556,7 @@ export function McpView() {
           ok: false,
           conflict: isConflict,
           message: isConflict
-            ? isZh
-              ? '检测到已有非 OpenTV 托管的 opentv 配置，已暂停写入以防误覆盖。'
-              : 'An unmanaged "opentv" entry already exists and was left untouched.'
+            ? tx('检测到已有非 OpenTV 托管的 opentv 配置，已暂停写入以防误覆盖。', 'An unmanaged "opentv" entry already exists and was left untouched.')
             : `${client.name}: ${error instanceof Error ? error.message : String(error)}`,
         },
       }));
@@ -583,7 +576,7 @@ export function McpView() {
         ...prev,
         [statusKey]: {
           ok: true,
-          message: isZh ? `已断开 ${client.name}。` : `Disconnected ${client.name}.`,
+          message: tx('已断开 {0}。', 'Disconnected {0}.', [client.name]),
         },
       }));
       await refreshMcpConfig();
@@ -609,21 +602,17 @@ export function McpView() {
       if (s.skippedTranslocated) {
         setSyncNotice({
           ok: false,
-          message: isZh
-            ? '请先将 OpenTV.app 移至「应用程序」后重试同步。'
-            : 'Move OpenTV.app to /Applications and relaunch before syncing.',
+          message: tx('请先将 OpenTV.app 移至「应用程序」后重试同步。', 'Move OpenTV.app to /Applications and relaunch before syncing.'),
         });
       } else if (s.synced) {
         setSyncNotice({
           ok: true,
-          message: isZh
-            ? `已同步 ${s.updatedHosts.length} 个宿主与内置技能。`
-            : `Synced ${s.updatedHosts.length} host(s) and bundled skills.`,
+          message: tx('已同步 {0} 个宿主与内置技能。', 'Synced {0} host(s) and bundled skills.', [s.updatedHosts.length]),
         });
       } else {
         setSyncNotice({
           ok: true,
-          message: isZh ? '所有已连接宿主均为最新。' : 'All connected hosts are up to date.',
+          message: tx('所有已连接宿主均为最新。', 'All connected hosts are up to date.'),
         });
       }
       await refreshMcpConfig();
@@ -663,9 +652,7 @@ export function McpView() {
         [statusKey]: {
           ok: res.ok,
           message: res.ok
-            ? isZh
-              ? `已唤起 ${client.name} 安装确认框。`
-              : `Opened ${client.name} install prompt.`
+            ? tx('已唤起 {0} 安装确认框。', 'Opened {0} install prompt.', [client.name])
             : `${client.name}: ${res.error ?? 'Failed to open deeplink'}`,
         },
       }));
@@ -723,9 +710,7 @@ export function McpView() {
     return searchMatchedTools.filter((tool) => (tool.category ?? 'canvas') === toolCategory);
   }, [searchMatchedTools, toolCategory]);
 
-  const starterPrompt = isZh
-    ? '帮我检查 OpenTV 本地环境，并列出当前项目。'
-    : 'Check my OpenTV local setup and list current projects.';
+  const starterPrompt = tx('帮我检查 OpenTV 本地环境，并列出当前项目。', 'Check my OpenTV local setup and list current projects.');
 
   const isManualOnly =
     Boolean(activeClient) &&
@@ -738,12 +723,10 @@ export function McpView() {
       {/* Minimal Header */}
       <div className="otv-mcp-header">
         <h1 className="otv-page-title">
-          {isZh ? 'MCP · 外部 Agent 接入' : 'MCP · External Agents'}
+          {tx('MCP · 外部 Agent 接入', 'MCP · External Agents')}
         </h1>
         <div className="otv-page-subtitle">
-          {isZh
-            ? '让外部编码 Agent 本地直连操控 OpenTV 画布。'
-            : 'Let external coding Agents control OpenTV locally via MCP.'}
+          {tx('让外部编码 Agent 本地直连操控 OpenTV 画布。', 'Let external coding Agents control OpenTV locally via MCP.')}
         </div>
       </div>
 
@@ -753,14 +736,10 @@ export function McpView() {
           variant="warning"
           className="w-full"
           title={
-            isZh
-              ? '检测到 macOS 临时随机路径运行（App Translocation）'
-              : 'Running from macOS App Translocation'
+            tx('检测到 macOS 临时随机路径运行（App Translocation）', 'Running from macOS App Translocation')
           }
           description={
-            isZh
-              ? '请先将 OpenTV.app 拖入「应用程序 (/Applications)」并重新打开，再连接本地 Agent。'
-              : 'Move OpenTV.app to /Applications and relaunch before connecting local Agents.'
+            tx('请先将 OpenTV.app 拖入「应用程序 (/Applications)」并重新打开，再连接本地 Agent。', 'Move OpenTV.app to /Applications and relaunch before connecting local Agents.')
           }
         />
       )}
@@ -773,7 +752,7 @@ export function McpView() {
             {connectedCount > 0 && (
               <div className="otv-mcp-rail-bar">
                 <span className="otv-badge otv-badge-success">
-                  {isZh ? `${connectedCount} 已连接` : `${connectedCount} Connected`}
+                  {tx('{0} 已连接', '{0} Connected', [connectedCount])}
                 </span>
                 <Button
                   type="button"
@@ -785,7 +764,7 @@ export function McpView() {
                   onClick={() => void syncAllHosts()}
                   data-testid="mcp-sync-all-btn"
                 >
-                  <span>{isZh ? '同步' : 'Sync'}</span>
+                  <span>{tx('同步', 'Sync')}</span>
                 </Button>
               </div>
             )}
@@ -821,27 +800,27 @@ export function McpView() {
                     </span>
                     {st === 'outdated' && (
                       <span className="otv-mcp-host-tag otv-mcp-host-tag--warning">
-                        {isZh ? '需修复' : 'Sync'}
+                        {tx('需修复', 'Sync')}
                       </span>
                     )}
                     {st === 'connected' && (
                       <span className="otv-mcp-host-tag otv-mcp-host-tag--connected">
-                        {isZh ? '已连接' : 'Connected'}
+                        {tx('已连接', 'Connected')}
                       </span>
                     )}
                     {st === 'handoff_ready' && (
                       <span className="otv-mcp-host-tag otv-mcp-host-tag--launcher">
-                        {isZh ? '已就绪' : 'Ready'}
+                        {tx('已就绪', 'Ready')}
                       </span>
                     )}
                     {st === 'external_conflict' && (
                       <span className="otv-mcp-host-tag otv-mcp-host-tag--warning">
-                        {isZh ? '冲突' : 'Conflict'}
+                        {tx('冲突', 'Conflict')}
                       </span>
                     )}
                     {st === 'not_installed' && detected && (
                       <span className="otv-mcp-host-tag otv-mcp-host-tag--installed">
-                        {isZh ? '已装' : 'Detected'}
+                        {tx('已装', 'Detected')}
                       </span>
                     )}
                   </Button>
@@ -866,17 +845,17 @@ export function McpView() {
                   <h2 className="otv-mcp-detail-title">{activeClient.name}</h2>
                   {activeConnStatus === 'connected' && (
                     <span className="otv-badge otv-badge-success">
-                      {isZh ? '已连接' : 'Connected'}
+                      {tx('已连接', 'Connected')}
                     </span>
                   )}
                   {activeConnStatus === 'outdated' && (
                     <span className="otv-badge otv-mcp-badge-warning">
-                      {isZh ? '需修复同步' : 'Needs Sync'}
+                      {tx('需修复同步', 'Needs Sync')}
                     </span>
                   )}
                   {activeConnStatus === 'external_conflict' && (
                     <span className="otv-badge otv-mcp-badge-warning">
-                      {isZh ? '存在外部配置' : 'External Config'}
+                      {tx('存在外部配置', 'External Config')}
                     </span>
                   )}
                   {setupTransport === 'http' && !activeIsNativePlugin && (
@@ -896,10 +875,10 @@ export function McpView() {
                     <TabsList aria-label="DSH Integration Mode">
                       <TabsIndicator />
                       <TabsTrigger value="mcp">
-                        {isZh ? '标准 MCP' : 'Standard MCP'}
+                        {tx('标准 MCP', 'Standard MCP')}
                       </TabsTrigger>
                       <TabsTrigger value="plugin">
-                        {isZh ? 'Cordis 插件' : 'Cordis Plugin'}
+                        {tx('Cordis 插件', 'Cordis Plugin')}
                       </TabsTrigger>
                     </TabsList>
                   </Tabs>
@@ -909,9 +888,7 @@ export function McpView() {
               {activeIsNativePlugin && activeClient.nativePlugin ? (
                 <>
                   <div className="otv-mcp-note">
-                    {isZh
-                      ? '在 DeepSeek Harness 中以原生侧边栏插件运行 OpenTV。'
-                      : 'Run OpenTV as a native sidebar plugin inside DeepSeek Harness.'}
+                    {tx('在 DeepSeek Harness 中以原生侧边栏插件运行 OpenTV。', 'Run OpenTV as a native sidebar plugin inside DeepSeek Harness.')}
                   </div>
                   <div className="otv-kv-copy">
                     <code title={activeClient.nativePlugin.startCommand}>
@@ -924,7 +901,7 @@ export function McpView() {
                       icon={copiedId === 'dsh-plugin-start' ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
                       onClick={() => void copyText('dsh-plugin-start', activeClient.nativePlugin!.startCommand)}
                     >
-                      <span>{copiedId === 'dsh-plugin-start' ? t.app.copied : isZh ? '复制命令' : 'Copy Cmd'}</span>
+                      <span>{copiedId === 'dsh-plugin-start' ? t.app.copied : tx('复制命令', 'Copy Cmd')}</span>
                     </Button>
                   </div>
                   <div className="otv-mcp-plugin-block">
@@ -953,16 +930,12 @@ export function McpView() {
                   )}
                   {activeConnStatus === 'external_conflict' && (
                     <div className="otv-mcp-note">
-                      {isZh
-                        ? '检测到已有非 OpenTV 托管的同名配置，默认保留未改动。'
-                        : 'An unmanaged "opentv" entry exists and was left untouched.'}
+                      {tx('检测到已有非 OpenTV 托管的同名配置，默认保留未改动。', 'An unmanaged "opentv" entry exists and was left untouched.')}
                     </div>
                   )}
                   {isManualOnly && activeConnStatus !== 'external_conflict' && (
                     <div className="otv-mcp-note">
-                      {isZh
-                        ? `复制下方配置粘贴到 ${activeClient.name} 的 MCP 设置即可。`
-                        : `Paste the config below into ${activeClient.name} MCP settings.`}
+                      {tx('复制下方配置粘贴到 {0} 的 MCP 设置即可。', 'Paste the config below into {0} MCP settings.', [activeClient.name])}
                     </div>
                   )}
 
@@ -979,7 +952,7 @@ export function McpView() {
                         onClick={() => void installToHost(activeClient, { force: true })}
                         data-testid="mcp-conflict-overwrite-btn"
                       >
-                        <span>{isZh ? '覆盖已有配置' : 'Overwrite Config'}</span>
+                        <span>{tx('覆盖已有配置', 'Overwrite Config')}</span>
                       </Button>
                     ) : activeClient.supportsOneClickSetup !== false ? (
                       <Button
@@ -994,20 +967,12 @@ export function McpView() {
                       >
                         <span>
                           {installingHostId === activeClient.id
-                            ? isZh
-                              ? '连接中...'
-                              : 'Connecting...'
+                            ? tx('连接中...', 'Connecting...')
                             : activeConnStatus === 'outdated'
-                              ? isZh
-                                ? '一键修复'
-                                : 'Repair'
+                              ? tx('一键修复', 'Repair')
                               : activeConnStatus === 'connected'
-                                ? isZh
-                                  ? '重新同步'
-                                  : 'Resync'
-                                : isZh
-                                  ? `一键连接 ${activeClient.name}`
-                                  : `Connect ${activeClient.name}`}
+                                ? tx('重新同步', 'Resync')
+                                : tx('一键连接 {0}', 'Connect {0}', [activeClient.name])}
                         </span>
                       </Button>
                     ) : activeDeeplinkUrl ? (
@@ -1021,7 +986,7 @@ export function McpView() {
                         onClick={() => void openHostDeeplink(activeClient)}
                         data-testid="mcp-deeplink-btn"
                       >
-                        <span>{isZh ? `唤起 ${activeClient.name}` : `Open ${activeClient.name}`}</span>
+                        <span>{tx('唤起 {0}', 'Open {0}', [activeClient.name])}</span>
                       </Button>
                     ) : (
                       <>
@@ -1044,7 +1009,7 @@ export function McpView() {
                           onClick={() => void installToHost(activeClient)}
                           data-testid="mcp-install-host-btn"
                         >
-                          <span>{isZh ? '准备启动器' : 'Prepare Launcher'}</span>
+                          <span>{tx('准备启动器', 'Prepare Launcher')}</span>
                         </Button>
                       </>
                     )}
@@ -1062,7 +1027,7 @@ export function McpView() {
                           onClick={() => void openHostDeeplink(activeClient)}
                           data-testid="mcp-deeplink-btn"
                         >
-                          <span>{isZh ? `唤起 ${activeClient.name}` : `Open ${activeClient.name}`}</span>
+                          <span>{tx('唤起 {0}', 'Open {0}', [activeClient.name])}</span>
                         </Button>
                       )}
 
@@ -1079,7 +1044,7 @@ export function McpView() {
                         onClick={() => void uninstallFromHost(activeClient)}
                         data-testid="mcp-uninstall-host-btn"
                       >
-                        <span>{isZh ? '断开' : 'Disconnect'}</span>
+                        <span>{tx('断开', 'Disconnect')}</span>
                       </Button>
                     )}
 
@@ -1115,7 +1080,7 @@ export function McpView() {
                                 onClick={() => void installToHost(activeClient, { force: true })}
                                 data-testid="mcp-conflict-overwrite-btn"
                               >
-                                <span>{isZh ? '确认覆盖已有配置' : 'Overwrite Config'}</span>
+                                <span>{tx('确认覆盖已有配置', 'Overwrite Config')}</span>
                               </Button>
                               <Button
                                 type="button"
@@ -1129,7 +1094,7 @@ export function McpView() {
                                   })
                                 }
                               >
-                                <span>{isZh ? '取消' : 'Cancel'}</span>
+                                <span>{tx('取消', 'Cancel')}</span>
                               </Button>
                             </div>
                           )}
@@ -1143,9 +1108,7 @@ export function McpView() {
                   {/* Single Clean 1-Line Verification Prompt */}
                   <div className="otv-mcp-verify-block">
                     <div className="otv-mcp-verify-label">
-                      {isZh
-                        ? `连接后重启 ${activeClient.name}，发送这句验证：`
-                        : `After connecting, restart ${activeClient.name} and try:`}
+                      {tx('连接后重启 {0}，发送这句验证：', 'After connecting, restart {0} and try:', [activeClient.name])}
                     </div>
                     <div className="otv-kv-copy">
                       <code title={starterPrompt}>{starterPrompt}</code>
@@ -1177,7 +1140,7 @@ export function McpView() {
                     onClick={() => setAdvancedOpen((v) => !v)}
                     data-testid="mcp-advanced-toggle"
                   >
-                    <span>{isZh ? '高级与手动配置' : 'Advanced & manual setup'}</span>
+                    <span>{tx('高级与手动配置', 'Advanced & manual setup')}</span>
                     {advancedOpen ? (
                       <ChevronUp size={13} aria-hidden="true" />
                     ) : (
@@ -1190,15 +1153,13 @@ export function McpView() {
                   <div className="otv-mcp-advanced" data-testid="mcp-advanced-panel">
                     {activePathHint && (
                       <div className="otv-mcp-advanced-meta">
-                        <span>{isZh ? '配置文件：' : 'Config:'}</span>
+                        <span>{tx('配置文件：', 'Config:')}</span>
                         <span className="otv-mcp-path-pill" title={activePathHint}>
                           {activePathHint}
                         </span>
                         {activeClient.supportsOneClickSetup !== false && (
                           <span>
-                            {isZh
-                              ? `· 内置技能 ${activeInstalledSkillCount}/${availableSkillCount}`
-                              : `· Skills ${activeInstalledSkillCount}/${availableSkillCount}`}
+                            {tx('· 内置技能 {0}/{1}', '· Skills {0}/{1}', [activeInstalledSkillCount, availableSkillCount])}
                           </span>
                         )}
                       </div>
@@ -1207,16 +1168,12 @@ export function McpView() {
                     <div className="otv-mcp-advanced-row">
                       <div>
                         <div className="otv-mcp-field-label otv-mcp-field-label--tight">
-                          {isZh ? '传输模式' : 'Transport'}
+                          {tx('传输模式', 'Transport')}
                         </div>
                         <div className="otv-subtle otv-mcp-transport-desc">
                           {setupTransport === 'stdio'
-                            ? isZh
-                              ? '受管 Stdio（推荐）：无需常开 OpenTV。'
-                              : 'Managed Stdio (recommended): works even when OpenTV is closed.'
-                            : isZh
-                              ? `HTTP (:${endpointPort})：需保持 OpenTV 运行。`
-                              : `HTTP (:${endpointPort}): requires OpenTV running.`}
+                            ? tx('受管 Stdio（推荐）：无需常开 OpenTV。', 'Managed Stdio (recommended): works even when OpenTV is closed.')
+                            : tx('HTTP (:{0})：需保持 OpenTV 运行。', 'HTTP (:{0}): requires OpenTV running.', [endpointPort])}
                         </div>
                       </div>
                       <Tabs
@@ -1228,7 +1185,7 @@ export function McpView() {
                         <TabsList aria-label="MCP Transport">
                           <TabsIndicator />
                           <TabsTrigger value="stdio">
-                            {isZh ? '受管 Stdio' : 'Managed Stdio'}
+                            {tx('受管 Stdio', 'Managed Stdio')}
                           </TabsTrigger>
                           <TabsTrigger value="http">HTTP (:{endpointPort})</TabsTrigger>
                         </TabsList>
@@ -1238,7 +1195,7 @@ export function McpView() {
                     {activeClient.pluginInstallCommand && (
                       <div>
                         <div className="otv-mcp-field-label">
-                          {isZh ? 'Agent Plugin 市场命令' : 'Plugin Marketplace'}
+                          {tx('Agent Plugin 市场命令', 'Plugin Marketplace')}
                         </div>
                         <div className="otv-kv-copy">
                           <code title={activeClient.pluginInstallCommand}>
@@ -1322,7 +1279,7 @@ export function McpView() {
                     {/* Local MCP Diagnostics tucked inside Advanced */}
                     <div className="otv-mcp-diag-row">
                       <span className="otv-subtle otv-mcp-transport-desc">
-                        {isZh ? '连接异常？排查本机 MCP 服务端与 Stdio 入口' : 'Troubleshooting? Verify local HTTP & Stdio runtime'}
+                        {tx('连接异常？排查本机 MCP 服务端与 Stdio 入口', 'Troubleshooting? Verify local HTTP & Stdio runtime')}
                       </span>
                       <Button
                         type="button"
@@ -1334,13 +1291,7 @@ export function McpView() {
                         data-testid="mcp-self-check-btn"
                       >
                         <span>
-                          {isZh
-                            ? checkingMcp
-                              ? '诊断中...'
-                              : '本地服务诊断'
-                            : checkingMcp
-                              ? 'Checking...'
-                              : 'Run Diagnostics'}
+                          {(checkingMcp ? tx('诊断中...', 'Checking...') : tx('本地服务诊断', 'Run Diagnostics'))}
                         </span>
                       </Button>
                     </div>
@@ -1355,13 +1306,7 @@ export function McpView() {
                               <AlertCircle size={14} className="otv-mcp-icon-danger" />
                             )}
                             <strong className="otv-mcp-check-title">
-                              {isZh
-                                ? mcpCheck?.ok && !mcpCheckError
-                                  ? '本机 MCP 服务正常（HTTP + Stdio）'
-                                  : '本机 MCP 诊断异常'
-                                : mcpCheck?.ok && !mcpCheckError
-                                  ? 'Local MCP Runtime Healthy (HTTP + Stdio)'
-                                  : 'Local MCP Diagnostics Failed'}
+                              {(mcpCheck?.ok && !mcpCheckError ? tx('本机 MCP 服务正常（HTTP + Stdio）', 'Local MCP Runtime Healthy (HTTP + Stdio)') : tx('本机 MCP 诊断异常', 'Local MCP Diagnostics Failed'))}
                             </strong>
                           </div>
                           <div className="otv-mcp-check-meta">
@@ -1375,7 +1320,7 @@ export function McpView() {
                               variant="ghost"
                               size="xs"
                               icon={<X size={12} aria-hidden="true" />}
-                              aria-label={isZh ? '关闭诊断结果' : 'Dismiss diagnostics'}
+                              aria-label={tx('关闭诊断结果', 'Dismiss diagnostics')}
                               onClick={() => {
                                 setMcpCheck(null);
                                 setMcpCheckError(null);
@@ -1429,12 +1374,10 @@ export function McpView() {
         <div className="otv-mcp-catalog-summary">
           <div className="otv-mcp-catalog-summary-left">
             <h2 className="otv-mcp-catalog-title">
-              {isZh ? 'MCP 能力目录' : 'MCP Capabilities'}
+              {tx('MCP 能力目录', 'MCP Capabilities')}
             </h2>
             <span className="otv-mcp-catalog-meta">
-              {isZh
-                ? `${toolTotal == null ? '—' : toolTotal} 个工具 · ${resources.length} 个内置剧本资源（项目 / 画布 / 素材 / 渲染 / 3D / 导出）`
-                : `${toolTotal == null ? '—' : toolTotal} tools · ${resources.length} built-in resources (Projects, Canvas, Assets, Render, 3D, Export)`}
+              {tx('{0} 个工具 · {1} 个内置剧本资源（项目 / 画布 / 素材 / 渲染 / 3D / 导出）', '{0} tools · {1} built-in resources (Projects, Canvas, Assets, Render, 3D, Export)', [toolTotal == null ? '—' : toolTotal, resources.length])}
             </span>
           </div>
           <Button
@@ -1446,12 +1389,8 @@ export function McpView() {
           >
             <span>
               {catalogOpen
-                ? isZh
-                  ? '收起'
-                  : 'Hide'
-                : isZh
-                  ? '展开查看'
-                  : 'Explore'}
+                ? tx('收起', 'Hide')
+                : tx('展开查看', 'Explore')}
             </span>
             {catalogOpen ? (
               <ChevronUp size={13} aria-hidden="true" />
@@ -1474,7 +1413,7 @@ export function McpView() {
                 <TabsList aria-label="MCP Tool Categories">
                   {(Object.keys(CATEGORY_LABELS) as ToolFilterCategory[]).map((cat) => (
                     <TabsTrigger key={cat} value={cat}>
-                      {isZh ? CATEGORY_LABELS[cat].zh : CATEGORY_LABELS[cat].en} ({mcpConfig?.tools ? categoryCounts[cat] : '—'})
+                      {tx(CATEGORY_LABELS[cat].zh, CATEGORY_LABELS[cat].en)} ({mcpConfig?.tools ? categoryCounts[cat] : '—'})
                     </TabsTrigger>
                   ))}
                 </TabsList>
@@ -1488,9 +1427,7 @@ export function McpView() {
                   value={toolSearch}
                   onChange={(e) => setToolSearch(e.target.value)}
                   placeholder={
-                    isZh
-                      ? '搜索工具或中文词（如 导出 / 画布 / 3D）'
-                      : 'Filter tools (doctor, import, stitch, 3d)...'
+                    tx('搜索工具或中文词（如 导出 / 画布 / 3D）', 'Filter tools (doctor, import, stitch, 3d)...')
                   }
                   data-testid="mcp-tool-search"
                 />
@@ -1500,9 +1437,7 @@ export function McpView() {
             {filteredTools.length === 0 ? (
               <div className="otv-mcp-empty" data-testid="mcp-tools-empty">
                 <div>
-                  {isZh
-                    ? `未找到匹配「${toolSearch.trim()}」的工具。`
-                    : `No tools matched "${toolSearch.trim()}".`}
+                  {tx('未找到匹配「{0}」的工具。', 'No tools matched "{0}".', [toolSearch.trim()])}
                 </div>
                 <Button
                   type="button"
@@ -1513,14 +1448,14 @@ export function McpView() {
                     setToolCategory('all');
                   }}
                 >
-                  <span>{isZh ? '清空筛选' : 'Reset filters'}</span>
+                  <span>{tx('清空筛选', 'Reset filters')}</span>
                 </Button>
               </div>
             ) : (
               <div className="otv-grid-2">
                 {filteredTools.map((tool) => {
                   const zhMeta = TOOL_ZH_SUMMARY[tool.name];
-                  const displayDesc = isZh ? zhMeta?.summary ?? tool.description : tool.description;
+                  const displayDesc = tx(zhMeta?.summary ?? tool.description ?? '', tool.description ?? '');
                   const params = tool.params ?? [];
                   const showAllParams = Boolean(expandedParamTools[tool.name]);
                   const displayedParams = showAllParams ? params : params.slice(0, 6);
@@ -1539,16 +1474,10 @@ export function McpView() {
                           }`}
                         >
                           {tool.destructive
-                            ? isZh
-                              ? '删除'
-                              : 'Destructive'
+                            ? tx('删除', 'Destructive')
                             : tool.readOnly
-                              ? isZh
-                                ? '只读'
-                                : 'Read'
-                              : isZh
-                                ? '读写'
-                                : 'Write'}
+                              ? tx('只读', 'Read')
+                              : tx('读写', 'Write')}
                         </span>
                       </div>
                       {displayDesc && (
@@ -1583,14 +1512,12 @@ export function McpView() {
 
             <div className="otv-mcp-resources-wrap">
               <div className="otv-mcp-resources-title">
-                {isZh ? `内置资源（${resources.length}）` : `Built-In Resources (${resources.length})`}
+                {tx('内置资源（{0}）', 'Built-In Resources ({0})', [resources.length])}
               </div>
               <div className="otv-grid-2">
                 {resources.map((res) => {
-                  const desc = isZh ? RESOURCE_ZH_DESC[res.uri] ?? res.description : res.description;
-                  const promptText = isZh
-                    ? `请先读取 OpenTV MCP 资源 ${res.uri}，然后按其中的规范协助我完成当前创作任务。`
-                    : `Read the OpenTV MCP resource ${res.uri} first, then follow it to assist with my workflow.`;
+                  const desc = tx(RESOURCE_ZH_DESC[res.uri] ?? res.description ?? '', res.description ?? '');
+                  const promptText = tx('请先读取 OpenTV MCP 资源 {0}，然后按其中的规范协助我完成当前创作任务。', 'Read the OpenTV MCP resource {0} first, then follow it to assist with my workflow.', [res.uri]);
                   return (
                     <div key={res.uri} className="otv-mcp-resource-card">
                       <div className="otv-form-row otv-mcp-resource-row">
@@ -1606,9 +1533,7 @@ export function McpView() {
                             <span>
                               {copiedId === `prompt-${res.uri}`
                                 ? t.app.copied
-                                : isZh
-                                  ? '复制引用'
-                                  : 'Copy Prompt'}
+                                : tx('复制引用', 'Copy Prompt')}
                             </span>
                           </Button>
                           <Button

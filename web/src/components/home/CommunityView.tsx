@@ -7,6 +7,7 @@ import type { AspectRatio, CanvasEdge, CanvasNode, WorkflowTemplate } from '@sha
 import { buildWorkspacePath } from '../../router/paths';
 import { useAppStore, useI18n } from '../../store/useAppStore';
 import { FeaturedTemplateWall } from './FeaturedTemplateWall';
+import { tx } from '@/i18n/runtime';
 
 interface ShowcaseTemplate {
   id: string;
@@ -221,10 +222,10 @@ export function CommunityView({ mode }: { mode: 'academy' | 'featured' | 'challe
     setOpeningId(tpl.id);
     try {
       const created = await createProject({
-        name: locale === 'zh-CN' ? tpl.titleZh : tpl.titleEn,
+        name: tx(tpl.titleZh, tpl.titleEn),
         kind: tpl.kind,
         aspectRatio: tpl.aspectRatio,
-        description: locale === 'zh-CN' ? tpl.subtitleZh : tpl.subtitleEn,
+        description: tx(tpl.subtitleZh, tpl.subtitleEn),
       });
       const graph = tpl.buildGraph(tpl.aspectRatio);
       setNodes(graph.nodes, false);
@@ -233,7 +234,7 @@ export function CommunityView({ mode }: { mode: 'academy' | 'featured' | 'challe
         useAppStore.getState().activeCanvasId ?? created.activeCanvasId ?? created.canvases?.[0]?.id;
       void navigate(buildWorkspacePath(created.id, 'canvas', cid));
       pushToast(
-        locale === 'zh-CN' ? '模板工作流已在画布中创建，可直接运行生成' : 'Template workflow ready in canvas',
+        tx('模板工作流已在画布中创建，可直接运行生成', 'Template workflow ready in canvas'),
         'success',
       );
     } finally {
@@ -250,7 +251,7 @@ export function CommunityView({ mode }: { mode: 'academy' | 'featured' | 'challe
         useAppStore.getState().activeCanvasId ?? created.activeCanvasId ?? created.canvases?.[0]?.id;
       void navigate(buildWorkspacePath(created.id, 'canvas', cid));
       pushToast(
-        locale === 'zh-CN' ? `已复用模板「${tpl.name}」并创建本地项目` : `Created project from template "${tpl.name}"`,
+        tx('已复用模板「{0}」并创建本地项目', 'Created project from template "{0}"', [tpl.name]),
         'success',
       );
     } catch (err) {
@@ -269,9 +270,7 @@ export function CommunityView({ mode }: { mode: 'academy' | 'featured' | 'challe
           style={{ background: 'var(--otv-grad-promo)', padding: 'var(--od-space-24)' }}
         >
           <p className="otv-muted" style={{ margin: 0, maxWidth: 680 }}>
-            {locale === 'zh-CN'
-              ? '使用 OpenTV + MiniMax H3 ($0.015/s) / HappyWan ($0.045/s) 制作 30 秒以上完整短剧或漫剧，单集成本控制在 $0.5 以内即可参赛。'
-              : 'Produce a 30s+ short drama or motion comic under $0.50 per episode using OpenTV and 1/10-cost video models.'}
+            {tx('使用 OpenTV + MiniMax H3 ($0.015/s) / HappyWan ($0.045/s) 制作 30 秒以上完整短剧或漫剧，单集成本控制在 $0.5 以内即可参赛。', 'Produce a 30s+ short drama or motion comic under $0.50 per episode using OpenTV and 1/10-cost video models.')}
           </p>
         </div>
 
@@ -279,11 +278,11 @@ export function CommunityView({ mode }: { mode: 'academy' | 'featured' | 'challe
           {TEMPLATES.map((tpl) => (
             <div key={tpl.id} className="otv-card otv-card-pad" style={{ gap: 12 }}>
               <div className="otv-form-row">
-                <strong>{locale === 'zh-CN' ? tpl.titleZh : tpl.titleEn}</strong>
+                <strong>{tx(tpl.titleZh, tpl.titleEn)}</strong>
                 <span className="otv-badge otv-badge-gold">{tpl.estCost}</span>
               </div>
               <div className="otv-muted" style={{ fontSize: 12 }}>
-                {locale === 'zh-CN' ? tpl.subtitleZh : tpl.subtitleEn}
+                {tx(tpl.subtitleZh, tpl.subtitleEn)}
               </div>
               <Button
                 type="button"
@@ -306,22 +305,16 @@ export function CommunityView({ mode }: { mode: 'academy' | 'featured' | 'challe
   if (mode === 'academy') {
     const lessons = [
       {
-        title: locale === 'zh-CN' ? '01 · 5 分钟搭建 9:16 短剧 DAG 工作流' : '01 · Build a 9:16 Short Drama DAG in 5 Minutes',
-        body: locale === 'zh-CN'
-          ? '从文本节点输入剧本 -> AI 导演台自动拆解分镜 -> 首帧生图 -> H3 生视频 -> FFmpeg 一键拼接导出。'
-          : 'Text prompt -> AI Director shotlist -> Keyframe image -> H3 clip -> FFmpeg final stitch.',
+        title: tx('01 · 5 分钟搭建 9:16 短剧 DAG 工作流', '01 · Build a 9:16 Short Drama DAG in 5 Minutes'),
+        body: tx('从文本节点输入剧本 -> AI 导演台自动拆解分镜 -> 首帧生图 -> H3 生视频 -> FFmpeg 一键拼接导出。', 'Text prompt -> AI Director shotlist -> Keyframe image -> H3 clip -> FFmpeg final stitch.'),
       },
       {
-        title: locale === 'zh-CN' ? '02 · 如何用 @model / @node / @asset 让 Agent 精准编排' : '02 · Precision Orchestration with @ Mentions',
-        body: locale === 'zh-CN'
-          ? '在右侧 Agent 对话框输入 @ 可自动补全低成本模型、画布节点和本地资产，直接修改并运行画布。'
-          : 'Use @ in the Agent composer to attach models, nodes, and local assets directly into execution.',
+        title: tx('02 · 如何用 @model / @node / @asset 让 Agent 精准编排', '02 · Precision Orchestration with @ Mentions'),
+        body: tx('在右侧 Agent 对话框输入 @ 可自动补全低成本模型、画布节点和本地资产，直接修改并运行画布。', 'Use @ in the Agent composer to attach models, nodes, and local assets directly into execution.'),
       },
       {
-        title: locale === 'zh-CN' ? '03 · 接入 Codex / Antigravity / Claude Code MCP' : '03 · Connect Codex / Antigravity / Claude Code via MCP',
-        body: locale === 'zh-CN'
-          ? '在「插件扩展」复制配置，外部 Coding Agent 即可通过内置 MCP 工具直接操控项目目录与画布。'
-          : 'Copy the MCP config in Plugins & MCP so external coding agents control your local canvas directly.',
+        title: tx('03 · 接入 Codex / Antigravity / Claude Code MCP', '03 · Connect Codex / Antigravity / Claude Code via MCP'),
+        body: tx('在「插件扩展」复制配置，外部 Coding Agent 即可通过内置 MCP 工具直接操控项目目录与画布。', 'Copy the MCP config in Plugins & MCP so external coding agents control your local canvas directly.'),
       },
     ];
 
@@ -366,7 +359,7 @@ export function CommunityView({ mode }: { mode: 'academy' | 'featured' | 'challe
         <section className="otv-featured-section">
           <div className="otv-form-row" style={{ flexWrap: 'wrap' }}>
             <h2 className="otv-featured-home-heading">
-              {locale === 'zh-CN' ? '我的自定义模板' : 'My Custom Templates'}
+              {tx('我的自定义模板', 'My Custom Templates')}
             </h2>
           </div>
 
@@ -388,7 +381,7 @@ export function CommunityView({ mode }: { mode: 'academy' | 'featured' | 'challe
                     </strong>
                   </div>
                   <span className="otv-badge otv-badge-cyan">
-                    {tpl.nodeCount ?? tpl.nodes.length} {locale === 'zh-CN' ? '节点' : 'nodes'}
+                    {tpl.nodeCount ?? tpl.nodes.length} {tx('节点', 'nodes')}
                   </span>
                 </div>
 
@@ -404,7 +397,7 @@ export function CommunityView({ mode }: { mode: 'academy' | 'featured' | 'challe
                       <span key={tag} className="otv-badge">{tag}</span>
                     ))}
                   <span className="otv-badge otv-badge-accent">
-                    {locale === 'zh-CN' ? '我的模板' : 'Custom'}
+                    {tx('我的模板', 'Custom')}
                   </span>
                 </div>
 
@@ -419,7 +412,7 @@ export function CommunityView({ mode }: { mode: 'academy' | 'featured' | 'challe
                     onClick={() => void handleRemixServerTemplate(tpl)}
                     data-testid={`remix-template-${tpl.id}`}
                   >
-                    <span>{locale === 'zh-CN' ? '一键复用 / Remix' : 'Remix in Canvas'}</span>
+                    <span>{tx('一键复用 / Remix', 'Remix in Canvas')}</span>
                   </Button>
                   <IconButton
                     type="button"

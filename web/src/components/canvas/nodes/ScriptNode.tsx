@@ -5,6 +5,7 @@ import { Button } from 'open-design-ui/button';
 import type { CanvasNodeData, ScriptShot } from '@shared/types';
 import { useAppStore } from '@/store/useAppStore';
 import { NodeFrame } from './NodeFrame';
+import { tx } from '@/i18n/runtime';
 
 export const ScriptNode: React.FC<NodeProps> = ({ id, data, selected }) => {
   const nodeData = data as CanvasNodeData;
@@ -37,8 +38,8 @@ export const ScriptNode: React.FC<NodeProps> = ({ id, data, selected }) => {
     const newShot: ScriptShot = {
       id: `shot-${Date.now().toString(36)}`,
       index: nextIndex,
-      title: isZh ? `镜头 ${nextIndex}` : `Shot ${nextIndex}`,
-      scene: isZh ? '霓虹雨夜街头' : 'Neon street at night',
+      title: tx('镜头 {0}', 'Shot {0}', [nextIndex]),
+      scene: tx('霓虹雨夜街头', 'Neon street at night'),
       camera: 'Medium Close-Up',
       visualPrompt: '',
       dialogue: '',
@@ -54,7 +55,7 @@ export const ScriptNode: React.FC<NodeProps> = ({ id, data, selected }) => {
       data={nodeData}
       selected={selected}
       wide
-      eyebrowRight={shots.length > 0 ? (isZh ? `${shots.length} 镜` : `${shots.length} shots`) : undefined}
+      eyebrowRight={shots.length > 0 ? (tx('{0} 镜', '{0} shots', [shots.length])) : undefined}
     >
       {shots.length > 0 ? (
         <div className="nodrag nowheel" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--od-space-6)', maxHeight: 224, overflowY: 'auto' }}>
@@ -94,7 +95,7 @@ export const ScriptNode: React.FC<NodeProps> = ({ id, data, selected }) => {
           rows={4}
           value={nodeData.prompt ?? ''}
           onChange={(e) => updateNode(id, { prompt: e.target.value })}
-          placeholder={isZh ? '输入剧本台词或分镜描述…' : 'Enter script or shotlist description…'}
+          placeholder={tx('输入剧本台词或分镜描述…', 'Enter script or shotlist description…')}
         />
       )}
 
@@ -115,7 +116,7 @@ export const ScriptNode: React.FC<NodeProps> = ({ id, data, selected }) => {
       <div className="otv-node-footer-actions nodrag">
         <Button type="button" variant="secondary" size="sm" onClick={addShot} style={{ flex: '1 1 0', height: 28 }}>
           <Plus size={12} aria-hidden="true" />
-          <span>{isZh ? `添加分镜 (${shots.length})` : `Add Shot (${shots.length})`}</span>
+          <span>{tx('添加分镜 ({0})', 'Add Shot ({0})', [shots.length])}</span>
         </Button>
         <Button
           type="button"
@@ -126,7 +127,7 @@ export const ScriptNode: React.FC<NodeProps> = ({ id, data, selected }) => {
           onClick={() => void handleExtract()}
         >
           {!extracting && <Users size={12} aria-hidden="true" />}
-          <span>{isZh ? '提取角色' : 'Entities'}</span>
+          <span>{tx('提取角色', 'Entities')}</span>
         </Button>
       </div>
     </NodeFrame>

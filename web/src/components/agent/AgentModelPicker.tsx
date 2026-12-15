@@ -22,6 +22,7 @@ import type { AgentModelOption, LocalAgentInfo } from '@shared/types';
 import { isModelAvailable } from '@shared/model-capabilities';
 import { useAgentTextModels, useAppStore } from '@/store/useAppStore';
 import { Button } from 'open-design-ui/button';
+import { tx } from '@/i18n/runtime';
 
 const FAVORITES_KEY = 'opentv.agent.favorites.v1';
 const MEMORY_KEY = 'opentv.agent.memory.v1';
@@ -81,6 +82,7 @@ export const AgentModelPicker: React.FC<AgentModelPickerProps> = ({
   isZh = true,
 }) => {
   const localAgents = useAppStore((s) => s.localAgents);
+  const locale = useAppStore((s) => s.locale);
   const { textModels } = useAgentTextModels('opentv-native');
   const unavailable = useMemo(() => new Set(textModels.filter(m => !isModelAvailable(m)).map(m => m.id)), [textModels]);
   const refreshAgents = useAppStore((s) => s.refreshAgents);
@@ -174,7 +176,7 @@ export const AgentModelPicker: React.FC<AgentModelPickerProps> = ({
     }));
     return {
       id: 'opentv-native',
-      label: isZh ? 'OpenTV 智能导演' : 'OpenTV Native',
+      label: tx('OpenTV 智能导演', 'OpenTV Native'),
       bin: 'builtin',
       installed: true,
       builtin: true,
@@ -182,11 +184,9 @@ export const AgentModelPicker: React.FC<AgentModelPickerProps> = ({
       auth: 'ready',
       models: items.map((i) => i.id),
       modelItems: items,
-      description: isZh
-        ? '内置原生视频导演引擎，直接操控画布节点、故事资产库与 FFmpeg 剪辑'
-        : 'Built-in director engine with native canvas, story bible, and FFmpeg tools',
+      description: tx('内置原生视频导演引擎，直接操控画布节点、故事资产库与 FFmpeg 剪辑', 'Built-in director engine with native canvas, story bible, and FFmpeg tools'),
     };
-  }, [textModels, isZh]);
+  }, [textModels, isZh, locale]);
 
   const allAgents = useMemo(() => {
     const list = [nativeEntry, ...localAgents.filter((a) => a.id !== 'opentv-native')];
@@ -225,9 +225,9 @@ export const AgentModelPicker: React.FC<AgentModelPickerProps> = ({
     const allItems = getAgentModelItems(browsingAgent);
     return (
       allItems.find((i) => i.id === remembered) ??
-      allItems[0] ?? { id: 'default', label: isZh ? '默认模型' : 'Default', source: 'alias' as const }
+      allItems[0] ?? { id: 'default', label: tx('默认模型', 'Default'), source: 'alias' as const }
     );
-  }, [browsingAgent, agentId, modelId, modelItems, memory, isZh]);
+  }, [browsingAgent, agentId, modelId, modelItems, memory, isZh, locale]);
 
   const reasoningChoices: string[] = useMemo(() => {
     const item = getAgentModelItems(browsingAgent).find((i) => i.id === currentModelForBrowse.id);
@@ -290,7 +290,7 @@ export const AgentModelPicker: React.FC<AgentModelPickerProps> = ({
   };
 
   const activeModelObj = getAgentModelItems(activeAgent).find((m) => m.id === modelId);
-  const triggerModelLabel = activeModelObj?.label || modelId || (isZh ? '暂无可用模型' : 'No models available');
+  const triggerModelLabel = activeModelObj?.label || modelId || (tx('暂无可用模型', 'No models available'));
   const visibleFavorites = favorites.flatMap(fav => {
     const ag = allAgents.find(a => a.id === fav.agentId);
     if (!ag?.installed || (ag.id === 'opentv-native' && unavailable.has(fav.modelId))) return [];
@@ -332,7 +332,7 @@ export const AgentModelPicker: React.FC<AgentModelPickerProps> = ({
               <div className="otv-picker-section">
                 <div className="otv-picker-section-label">
                   <Star size={11} />
-                  <span>{isZh ? '收藏常用' : 'Favorites'}</span>
+                  <span>{tx('收藏常用', 'Favorites')}</span>
                 </div>
                 {visibleFavorites.map(({ fav, ag, item }) => {
                   const isActive = agentId === fav.agentId && modelId === fav.modelId;
@@ -359,7 +359,7 @@ export const AgentModelPicker: React.FC<AgentModelPickerProps> = ({
             <div className="otv-picker-section">
               <div className="otv-picker-section-label">
                 <Cpu size={11} />
-                <span>{isZh ? '选择引擎' : 'Engines'}</span>
+                <span>{tx('选择引擎', 'Engines')}</span>
               </div>
               <div className="otv-picker-scroll">
                 {visibleAgents.map((ag) => {
@@ -392,8 +392,8 @@ export const AgentModelPicker: React.FC<AgentModelPickerProps> = ({
                 <ChevronRight size={12} style={{ transform: showAllAgents ? 'rotate(90deg)' : undefined }} />
                 <span>
                   {showAllAgents
-                    ? isZh ? '仅显示已安装' : 'Installed only'
-                    : isZh ? `显示全部 (${allAgents.length})` : `Show all (${allAgents.length})`}
+                    ? tx('仅显示已安装', 'Installed only')
+                    : tx('显示全部 ({0})', 'Show all ({0})', [allAgents.length])}
                 </span>
               </Button>
             </div>
@@ -409,13 +409,13 @@ export const AgentModelPicker: React.FC<AgentModelPickerProps> = ({
                 data-panel-search-input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder={isZh ? '搜索模型...' : 'Search models...'}
+                placeholder={tx('搜索模型...', 'Search models...')}
               />
               <Button variant="plain"
                 type="button"
                 className="otv-picker-refresh-btn"
                 onClick={handleRefresh}
-                title={isZh ? '探测最新模型与登录状态' : 'Inspect models & auth'}
+                title={tx('探测最新模型与登录状态', 'Inspect models & auth')}
               >
                 <RefreshCw size={12} className={refreshing ? 'otv-spin' : ''} />
               </Button>
@@ -426,17 +426,17 @@ export const AgentModelPicker: React.FC<AgentModelPickerProps> = ({
                 <Wrench size={11} />
                 <span>
                   {agentSupportsOpenTvTools(browsingAgent)
-                    ? isZh ? '支持 OpenTV 画布工具' : 'OpenTV tools'
-                    : isZh ? '纯对话 CLI' : 'Chat CLI'}
+                    ? tx('支持 OpenTV 画布工具', 'OpenTV tools')
+                    : tx('纯对话 CLI', 'Chat CLI')}
                 </span>
               </span>
               {!browsingAgent.installed ? (
                 <span className="otv-picker-cap-note is-warn">
-                  {isZh ? '未安装 · 请先安装 CLI' : 'Not installed'}
+                  {tx('未安装 · 请先安装 CLI', 'Not installed')}
                 </span>
               ) : browsingAgent.auth === 'missing' ? (
                 <span className="otv-picker-cap-note is-warn">
-                  {browsingAgent.loginHint || (isZh ? '需要登录授权' : 'Sign-in required')}
+                  {browsingAgent.loginHint || (tx('需要登录授权', 'Sign-in required'))}
                 </span>
               ) : browsingAgent.version ? (
                 <span className="otv-picker-cap-note">{browsingAgent.version}</span>
@@ -447,8 +447,8 @@ export const AgentModelPicker: React.FC<AgentModelPickerProps> = ({
               {modelItems.length === 0 ? (
                 <div className="otv-picker-empty">
                   {search
-                    ? (isZh ? '没有匹配的模型' : 'No matching models')
-                    : (isZh ? '暂无可用模型' : 'No models available')}
+                    ? (tx('没有匹配的模型', 'No matching models'))
+                    : (tx('暂无可用模型', 'No models available'))}
                 </div>
               ) : (
                 modelItems.map((item) => {
@@ -474,7 +474,7 @@ export const AgentModelPicker: React.FC<AgentModelPickerProps> = ({
                           }
                         }}
                       >
-                        <span className="otv-picker-model-label otv-truncate">{item.label}{restricted && (isZh ? ' · 不可用' : ' · Unavailable')}</span>
+                        <span className="otv-picker-model-label otv-truncate">{item.label}{restricted && (tx(' · 不可用', ' · Unavailable'))}</span>
                         {item.id !== item.label && (
                           <span className="otv-picker-model-id otv-truncate">{item.id}</span>
                         )}
@@ -484,7 +484,7 @@ export const AgentModelPicker: React.FC<AgentModelPickerProps> = ({
                         disabled={!browsingAgent.installed || restricted}
                         className={`otv-picker-star-btn ${isFav ? 'is-fav' : ''}`}
                         onClick={(e) => toggleFavorite(e, browsingAgent.id, item.id)}
-                        title={isZh ? '收藏' : 'Favorite'}
+                        title={tx('收藏', 'Favorite')}
                       >
                         <Star size={12} />
                       </Button>
@@ -500,7 +500,7 @@ export const AgentModelPicker: React.FC<AgentModelPickerProps> = ({
             <div className="otv-picker-col otv-picker-col-effort">
               <div className="otv-picker-section-label">
                 <Sparkles size={11} />
-                <span>{isZh ? '思考深度' : 'Thinking'}</span>
+                <span>{tx('思考深度', 'Thinking')}</span>
               </div>
               <div className="otv-picker-scroll">
                 {reasoningChoices.map((level: string) => {

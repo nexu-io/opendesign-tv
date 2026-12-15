@@ -1015,7 +1015,7 @@ test('headless browser verifies Account workspace switch, Usage cloud balance se
 
   const browser = await puppeteer.launch({
     executablePath,
-    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'],
+    args: ['--no-sandbox', '--accept-lang=zh-CN,zh', '--disable-setuid-sandbox', '--disable-gpu'],
   });
   t.after(async () => {
     await browser.close();

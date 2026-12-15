@@ -19,6 +19,7 @@ import { buildWorkspacePath } from '../../router/paths';
 import { useAppStore, useI18n } from '../../store/useAppStore';
 import { ProjectCover, useProjectCovers } from './CardCover';
 
+import { tx } from '@/i18n/runtime';
 export function ProjectsView() {
   const t = useI18n();
   const navigate = useNavigate();
@@ -186,10 +187,10 @@ export function ProjectsView() {
                     </div>
                     <div className="otv-project-meta">
                       <time dateTime={p.updatedAt} title={p.rootDir}>
-                        {locale === 'zh-CN' ? '更新于' : 'Updated'} {timestamp}
+                        {tx('更新于', 'Updated')} {timestamp}
                       </time>
                       {p.canvases?.length > 1 && (
-                        <span><Layers size={12} aria-hidden="true" /> {p.canvases.length} {locale === 'zh-CN' ? '个画布' : 'canvases'}</span>
+                        <span><Layers size={12} aria-hidden="true" /> {p.canvases.length} {tx('个画布', 'canvases')}</span>
                       )}
                     </div>
                   </div>

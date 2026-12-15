@@ -1,5 +1,6 @@
 import type { AccountStatus, OpenDesignWorkspaceSummary } from '@shared/types';
 
+import { tx } from '@/i18n/runtime';
 export function formatUsd(value: number | undefined | null, decimals = 4): string {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
   return `$${value.toFixed(decimals)}`;
@@ -21,11 +22,11 @@ export function formatPlanTierLabel(plan: string | undefined, isZh: boolean): st
     case 'go':
       return 'Go';
     case 'team':
-      return isZh ? 'Team 团队版' : 'Team';
+      return tx('Team 团队版', 'Team');
     case 'enterprise':
-      return isZh ? 'Enterprise 企业版' : 'Enterprise';
+      return tx('Enterprise 企业版', 'Enterprise');
     case 'free':
-      return isZh ? 'Free 免费版' : 'Free';
+      return tx('Free 免费版', 'Free');
     default:
       return plan!.trim().toUpperCase();
   }
@@ -43,20 +44,20 @@ export function formatWorkspaceScope(
   const isTeam = account?.workspaceType === 'team';
   const rawName = account?.workspaceName?.trim() || account?.activeWorkspace?.workspaceName?.trim();
   if (isTeam) {
-    const displayName = rawName || account?.workspaceId || (isZh ? '团队工作区' : 'Team workspace');
+    const displayName = rawName || account?.workspaceId || (tx('团队工作区', 'Team workspace'));
     return {
       isTeam: true,
-      kindLabel: isZh ? '团队工作区' : 'Team workspace',
+      kindLabel: tx('团队工作区', 'Team workspace'),
       displayName,
       shortBadge: displayName,
     };
   }
-  const displayName = rawName || (isZh ? '个人空间' : 'Personal space');
+  const displayName = rawName || (tx('个人空间', 'Personal space'));
   return {
     isTeam: false,
-    kindLabel: isZh ? '个人空间' : 'Personal space',
+    kindLabel: tx('个人空间', 'Personal space'),
     displayName,
-    shortBadge: isZh ? '个人' : 'Personal',
+    shortBadge: tx('个人', 'Personal'),
   };
 }
 
@@ -66,12 +67,8 @@ export function formatWorkspaceOptionLabel(
 ): string {
   const prefix =
     workspace.workspaceType === 'team'
-      ? isZh
-        ? '团队'
-        : 'Team'
-      : isZh
-        ? '个人'
-        : 'Personal';
+      ? tx('团队', 'Team')
+      : tx('个人', 'Personal');
   const roleSuffix =
     workspace.workspaceType === 'team' && workspace.role ? ` (${workspace.role})` : '';
   return `${prefix} · ${workspace.workspaceName}${roleSuffix}`;

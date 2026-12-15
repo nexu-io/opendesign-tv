@@ -7,6 +7,7 @@ import { Tabs, TabsIndicator, TabsList, TabsTrigger } from 'open-design-ui/tabs'
 import { MATERIAL_CATEGORY_TABS, OFFICIAL_MATERIAL_PRESETS } from '@shared/material-presets';
 import type { MaterialCategory, MaterialPreset, NodeStylePresets } from '@shared/types';
 import { useAppStore } from '@/store/useAppStore';
+import { tx, txLabel } from '@/i18n/runtime';
 
 export const MaterialSquareDrawer: React.FC = () => {
   const locale = useAppStore((s) => s.locale);
@@ -64,9 +65,7 @@ export const MaterialSquareDrawer: React.FC = () => {
         ...(preset.aspectHint ? { aspectRatio: preset.aspectHint } : {}),
       });
       pushToast(
-        isZh
-          ? `已将「${preset.name}」应用到 ${selectedNode.data.label}`
-          : `Applied "${preset.nameEn}" to ${selectedNode.data.label}`,
+        tx('已将「{2}」应用到 {1}', 'Applied "{0}" to {1}', [txLabel(preset), selectedNode.data.label, preset.name]),
         'success',
       );
       return;
@@ -75,7 +74,7 @@ export const MaterialSquareDrawer: React.FC = () => {
     const targetType = preset.category === 'character' ? 'image' : 'text';
     addNode(targetType, {
       data: {
-        label: preset.category === 'character' ? `${isZh ? '角色' : 'Character'}: ${preset.name}` : preset.name,
+        label: preset.category === 'character' ? `${tx('角色', 'Character')}: ${preset.name}` : preset.name,
         prompt: preset.promptSnippet,
         aspectRatio: preset.aspectHint ?? '9:16',
         presets: {
@@ -89,7 +88,7 @@ export const MaterialSquareDrawer: React.FC = () => {
       },
     });
     pushToast(
-      isZh ? `已在画布创建「${preset.name}」参考节点` : `Created reference node for "${preset.nameEn}"`,
+      tx('已在画布创建「{1}」参考节点', 'Created reference node for "{0}"', [txLabel(preset), preset.name]),
       'success',
     );
   };
@@ -102,9 +101,9 @@ export const MaterialSquareDrawer: React.FC = () => {
       category,
       name: newName.trim(),
       nameEn: newName.trim(),
-      description: newDesc.trim() || (isZh ? '自定义创作预设' : 'Custom creative preset'),
+      description: newDesc.trim() || (tx('自定义创作预设', 'Custom creative preset')),
       promptSnippet: promptSnippet || newName.trim(),
-      tags: [isZh ? '我的预设' : 'Custom'],
+      tags: [tx('我的预设', 'Custom')],
       aspectHint: '9:16',
       ...(category === 'character'
         ? {
@@ -123,18 +122,18 @@ export const MaterialSquareDrawer: React.FC = () => {
     setNewVoice('');
     setCreatingChar(false);
     setSourceFilter('user');
-    pushToast(isZh ? '已保存到我的预设' : 'Saved to My Presets', 'success');
+    pushToast(tx('已保存到我的预设', 'Saved to My Presets'), 'success');
   };
 
   return (
-    <aside className="otv-drawer" aria-label={isZh ? '素材广场' : 'Material Square'}>
+    <aside className="otv-drawer" aria-label={tx('素材广场', 'Material Square')}>
       <div className="otv-drawer-header">
-        <h3 className="otv-drawer-title">{isZh ? '素材广场' : 'Material Square'}</h3>
+        <h3 className="otv-drawer-title">{tx('素材广场', 'Material Square')}</h3>
         <IconButton
           type="button"
           variant="ghost"
           size="xs"
-          aria-label={isZh ? '关闭抽屉' : 'Close drawer'}
+          aria-label={tx('关闭抽屉', 'Close drawer')}
           icon={<X size={15} aria-hidden="true" />}
           onClick={() => setActiveDrawer(null)}
         />
@@ -150,7 +149,7 @@ export const MaterialSquareDrawer: React.FC = () => {
               className={cn('otv-chip', category === tab.id && 'active')}
               onClick={() => setCategory(tab.id)}
             >
-              {isZh ? tab.label : tab.labelEn}
+              {tx(tab.label, tab.labelEn)}
             </Button>
           ))}
         </div>
@@ -163,13 +162,13 @@ export const MaterialSquareDrawer: React.FC = () => {
             onValueChange={(value) => setSourceFilter(value as 'user' | 'official')}
             style={{ flex: '1 1 auto' }}
           >
-            <TabsList className="w-full" aria-label={isZh ? '预设来源' : 'Preset source'}>
+            <TabsList className="w-full" aria-label={tx('预设来源', 'Preset source')}>
               <TabsIndicator />
               <TabsTrigger value="user" className="flex-1">
-                {isZh ? '我的' : 'Mine'} ({userPresets.filter((p) => p.category === category).length})
+                {tx('我的', 'Mine')} ({userPresets.filter((p) => p.category === category).length})
               </TabsTrigger>
               <TabsTrigger value="official" className="flex-1">
-                {isZh ? '官方预设' : 'Official'}
+                {tx('官方预设', 'Official')}
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -181,7 +180,7 @@ export const MaterialSquareDrawer: React.FC = () => {
             icon={category === 'character' ? <UserPlus size={13} aria-hidden="true" /> : <Plus size={13} aria-hidden="true" />}
             onClick={() => setCreatingChar((v) => !v)}
           >
-            <span>{category === 'character' ? (isZh ? '创建角色' : 'New Role') : isZh ? '新建' : 'New'}</span>
+            <span>{category === 'character' ? (tx('创建角色', 'New Role')) : tx('新建', 'New')}</span>
           </Button>
         </div>
 
@@ -193,16 +192,12 @@ export const MaterialSquareDrawer: React.FC = () => {
           >
             <div style={{ fontSize: 12, fontWeight: 600 }}>
               {category === 'character'
-                ? isZh
-                  ? '新建角色设定卡'
-                  : 'Create Character Sheet'
-                : isZh
-                  ? '新建自定义预设'
-                  : 'Create Custom Preset'}
+                ? tx('新建角色设定卡', 'Create Character Sheet')
+                : tx('新建自定义预设', 'Create Custom Preset')}
             </div>
             <input
               className="otv-input"
-              placeholder={isZh ? '名称（如：沈清 · 赛博剑客）' : 'Preset name'}
+              placeholder={tx('名称（如：沈清 · 赛博剑客）', 'Preset name')}
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               required
@@ -211,19 +206,19 @@ export const MaterialSquareDrawer: React.FC = () => {
               <>
                 <input
                   className="otv-input"
-                  placeholder={isZh ? '外貌特征（英文/中文提示词）' : 'Appearance prompt'}
+                  placeholder={tx('外貌特征（英文/中文提示词）', 'Appearance prompt')}
                   value={newAppearance}
                   onChange={(e) => setNewAppearance(e.target.value)}
                 />
                 <input
                   className="otv-input"
-                  placeholder={isZh ? '服装道具（如：玄黑金纹风衣）' : 'Wardrobe details'}
+                  placeholder={tx('服装道具（如：玄黑金纹风衣）', 'Wardrobe details')}
                   value={newWardrobe}
                   onChange={(e) => setNewWardrobe(e.target.value)}
                 />
                 <input
                   className="otv-input"
-                  placeholder={isZh ? '音色风格（可选）' : 'Voice style (optional)'}
+                  placeholder={tx('音色风格（可选）', 'Voice style (optional)')}
                   value={newVoice}
                   onChange={(e) => setNewVoice(e.target.value)}
                 />
@@ -232,16 +227,16 @@ export const MaterialSquareDrawer: React.FC = () => {
             <textarea
               className="otv-textarea"
               rows={2}
-              placeholder={isZh ? '描述与补充提示词...' : 'Description & prompt snippet...'}
+              placeholder={tx('描述与补充提示词...', 'Description & prompt snippet...')}
               value={newDesc}
               onChange={(e) => setNewDesc(e.target.value)}
             />
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
               <Button type="button" variant="ghost" size="xs" onClick={() => setCreatingChar(false)}>
-                {isZh ? '取消' : 'Cancel'}
+                {tx('取消', 'Cancel')}
               </Button>
               <Button type="submit" variant="primary" size="xs">
-                {isZh ? '保存' : 'Save'}
+                {tx('保存', 'Save')}
               </Button>
             </div>
           </form>
@@ -249,17 +244,13 @@ export const MaterialSquareDrawer: React.FC = () => {
 
         <div className="otv-subtle" style={{ fontSize: 11 }}>
           {selectedNode
-            ? isZh
-              ? `点击卡片将直接应用到当前选中节点：${selectedNode.data.label}`
-              : `Click any card to apply to selected node: ${selectedNode.data.label}`
-            : isZh
-              ? '未选中节点时，点击卡片将在画布新建参考节点'
-              : 'No node selected: clicking a card creates a new reference node'}
+            ? tx('点击卡片将直接应用到当前选中节点：{0}', 'Click any card to apply to selected node: {0}', [selectedNode.data.label])
+            : tx('未选中节点时，点击卡片将在画布新建参考节点', 'No node selected: clicking a card creates a new reference node')}
         </div>
 
         {presets.length === 0 ? (
           <div className="otv-muted" style={{ fontSize: 12, padding: '18px 8px', textAlign: 'center' }}>
-            {isZh ? '该分类暂无自定义预设，点击上方按钮创建一个。' : 'No custom presets here yet.'}
+            {tx('该分类暂无自定义预设，点击上方按钮创建一个。', 'No custom presets here yet.')}
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -267,14 +258,14 @@ export const MaterialSquareDrawer: React.FC = () => {
               <div key={preset.id} className="otv-preset-card" onClick={() => applyPreset(preset)}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                   <span style={{ fontSize: 12.5, fontWeight: 600 }}>
-                    {isZh ? preset.name : preset.nameEn}
+                    {txLabel(preset)}
                   </span>
                   {preset.source === 'user' && (
                     <IconButton
                       type="button"
                       variant="ghost"
                       size="xs"
-                      aria-label={isZh ? '删除预设' : 'Delete preset'}
+                      aria-label={tx('删除预设', 'Delete preset')}
                       icon={<Trash2 size={12} aria-hidden="true" />}
                       onClick={(e) => {
                         e.stopPropagation();

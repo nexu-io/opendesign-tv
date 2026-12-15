@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Check, ChevronDown, ChevronRight, Copy, ExternalLink, FileText } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { Button } from 'open-design-ui/button';
+import { tx } from '@/i18n/runtime';
 
 export interface SimpleMarkdownProps {
   text: string;
@@ -43,17 +44,17 @@ const CodeBlock: React.FC<{ lang: string; code: string; isZh: boolean }> = ({ la
           {collapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
           <span>{lang || 'text'}</span>
           <span className="otv-md-codeblock-lines">
-            {lineCount} {isZh ? '行' : 'lines'}
+            {lineCount} {tx('行', 'lines')}
           </span>
         </span>
         <Button variant="plain"
           type="button"
           className="otv-md-copy-btn"
           onClick={handleCopy}
-          title={isZh ? '复制代码' : 'Copy code'}
+          title={tx('复制代码', 'Copy code')}
         >
           {copied ? <Check size={12} /> : <Copy size={12} />}
-          <span>{copied ? (isZh ? '已复制' : 'Copied') : isZh ? '复制' : 'Copy'}</span>
+          <span>{copied ? (tx('已复制', 'Copied')) : tx('复制', 'Copy')}</span>
         </Button>
       </div>
       {!collapsed && (

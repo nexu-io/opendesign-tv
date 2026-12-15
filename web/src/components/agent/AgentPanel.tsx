@@ -38,6 +38,7 @@ import { SessionDrawer } from './SessionDrawer';
 import { useReadTaskResults } from './useReadTaskResults';
 import './agent-panel.css';
 import { Button } from 'open-design-ui/button';
+import { tx } from '@/i18n/runtime';
 
 type MentionTab = 'node' | 'entity' | 'model' | 'file';
 
@@ -204,7 +205,7 @@ export const AgentPanel: React.FC = () => {
         kind: 'file',
         id: 'project.json',
         label: 'project.json',
-        sublabel: isZh ? '项目配置与设定集' : 'Project metadata',
+        sublabel: tx('项目配置与设定集', 'Project metadata'),
         value: 'project.json',
         relativePath: 'project.json',
       },
@@ -221,41 +222,37 @@ export const AgentPanel: React.FC = () => {
     }
 
     return { node: nodes, entity: entities, model: topModels, file: fileList };
-  }, [canvas?.nodes, activeProject, models, isZh]);
+  }, [canvas?.nodes, activeProject, models, locale]);
 
   const slashCommands = useMemo(
     () => [
       {
         cmd: '/plan',
-        label: isZh ? '/plan 切换方案规划模式' : '/plan Switch to Plan mode',
+        label: tx('/plan 切换方案规划模式', '/plan Switch to Plan mode'),
         action: 'mode:plan',
       },
       {
         cmd: '/compact',
-        label: isZh ? '/compact 压缩当前会话上下文' : '/compact Summarize & compact context',
+        label: tx('/compact 压缩当前会话上下文', '/compact Summarize & compact context'),
         action: 'compact',
       },
       {
         cmd: '/export',
-        label: isZh ? '/export 导出 Markdown 剧本与记录' : '/export Download Markdown transcript',
+        label: tx('/export 导出 Markdown 剧本与记录', '/export Download Markdown transcript'),
         action: 'export',
       },
       {
         cmd: '/story',
-        label: isZh ? '/story 创建古风短剧分镜工作流' : '/story Create short-drama workflow',
-        text: isZh
-          ? '为我策划一部 4 个镜头的古风短剧分镜，抽取主角与场景设定并搭建完整画布。'
-          : 'Plan a 4-shot drama storyboard, extract character/scene entities, and build the canvas workflow.',
+        label: tx('/story 创建古风短剧分镜工作流', '/story Create short-drama workflow'),
+        text: tx('为我策划一部 4 个镜头的古风短剧分镜，抽取主角与场景设定并搭建完整画布。', 'Plan a 4-shot drama storyboard, extract character/scene entities, and build the canvas workflow.'),
       },
       {
         cmd: '/storyboard',
-        label: isZh ? '/storyboard 根据画布节点生成动态分镜' : '/storyboard Build visual storyboard from nodes',
-        text: isZh
-          ? '检查当前画布节点与人物设定，补全缺失分镜生图、生视频和配音剪辑链路。'
-          : 'Inspect existing canvas nodes and characters, then wire missing image, video, audio, and editor nodes.',
+        label: tx('/storyboard 根据画布节点生成动态分镜', '/storyboard Build visual storyboard from nodes'),
+        text: tx('检查当前画布节点与人物设定，补全缺失分镜生图、生视频和配音剪辑链路。', 'Inspect existing canvas nodes and characters, then wire missing image, video, audio, and editor nodes.'),
       },
     ],
-    [isZh],
+    [locale],
   );
 
   const ensureSession = async () => {
@@ -301,7 +298,7 @@ export const AgentPanel: React.FC = () => {
     const trimmed = textToSend.trim();
     if (!trimmed || !activeProjectId) return;
     if (!currentModelId) {
-      pushToast(isZh ? '暂无可用模型，请在设置中检查模型配置。' : 'No models available. Check model settings.', 'warning');
+      pushToast(tx('暂无可用模型，请在设置中检查模型配置。', 'No models available. Check model settings.'), 'warning');
       return;
     }
     const sess = await ensureSession();
@@ -370,7 +367,7 @@ export const AgentPanel: React.FC = () => {
         type="button"
         className="otv-agent-reopen-pill"
         onClick={() => setAgentDock('sidebar')}
-        title={isZh ? '打开 Agent 导演助手' : 'Open Super Agent'}
+        title={tx('打开 Agent 导演助手', 'Open Super Agent')}
       >
         <Sparkles size={15} />
         <span>Agent</span>
@@ -383,41 +380,32 @@ export const AgentPanel: React.FC = () => {
   const queuedMessages = activeSession?.queuedMessages ?? [];
   const panelClass = agentDock === 'floating' ? 'otv-agent-floating' : 'otv-agent-sidebar';
 
-  const starterPrompts = isZh
-    ? [
-        {
-          icon: <Film size={14} />,
-          title: '古风奇幻短片工作流',
-          prompt: '策划一个 16:9 赛博古风短片《赛博长安》，生成剧本、人物设定、分镜首帧图、5秒视频及配音剪辑节点。',
-        },
-        {
-          icon: <User size={14} />,
-          title: '抽离并锁定角色资产',
-          prompt: '分析当前项目中的人物与场景，提取核心视觉描述为角色与场景设定卡，确保多镜头一致。',
-        },
-        {
-          icon: <Wand2 size={14} />,
-          title: '智能补全并运行画布',
-          prompt: '检查当前画布缺失的下游节点与提示词，补全连线并在确认方案后启动工作流。',
-        },
-      ]
-    : [
-        {
-          icon: <Film size={14} />,
-          title: 'Short Drama Workflow',
-          prompt: 'Plan a 16:9 cyberpunk ancient drama workflow with script, character bible, storyboard keyframes, video clips, and voiceover.',
-        },
-        {
-          icon: <User size={14} />,
-          title: 'Save Character & Scene Sheets',
-          prompt: 'Review the project and create reusable character and scene cards for consistent shot generation.',
-        },
-        {
-          icon: <Wand2 size={14} />,
-          title: 'Complete & Run Workflow',
-          prompt: 'Inspect current nodes, connect missing media pipelines, and propose next steps.',
-        },
-      ];
+  const starterPrompts = [
+    {
+      icon: <Film size={14} />,
+      title: tx('古风奇幻短片工作流', 'Short Drama Workflow'),
+      prompt: tx(
+        '策划一个 16:9 赛博古风短片《赛博长安》，生成剧本、人物设定、分镜首帧图、5秒视频及配音剪辑节点。',
+        'Plan a 16:9 cyberpunk ancient drama workflow with script, character bible, storyboard keyframes, video clips, and voiceover.',
+      ),
+    },
+    {
+      icon: <User size={14} />,
+      title: tx('抽离并锁定角色资产', 'Save Character & Scene Sheets'),
+      prompt: tx(
+        '分析当前项目中的人物与场景，提取核心视觉描述为角色与场景设定卡，确保多镜头一致。',
+        'Review the project and create reusable character and scene cards for consistent shot generation.',
+      ),
+    },
+    {
+      icon: <Wand2 size={14} />,
+      title: tx('智能补全并运行画布', 'Complete & Run Workflow'),
+      prompt: tx(
+        '检查当前画布缺失的下游节点与提示词，补全连线并在确认方案后启动工作流。',
+        'Inspect current nodes, connect missing media pipelines, and propose next steps.',
+      ),
+    },
+  ];
 
   return (
     <aside className={panelClass} aria-label="OpenTV Agent">
@@ -428,7 +416,7 @@ export const AgentPanel: React.FC = () => {
             type="button"
             className="otv-session-trigger-btn"
             onClick={() => setDrawerOpen((v) => !v)}
-            title={isZh ? '切换会话 / 查看全部任务' : 'Switch session / All tasks'}
+            title={tx('切换会话 / 查看全部任务', 'Switch session / All tasks')}
           >
             {isRunning ? (
               <span className="otv-state-dot is-running" />
@@ -438,7 +426,7 @@ export const AgentPanel: React.FC = () => {
               <Bot size={13} className="otv-picker-icon" />
             )}
             <span className="otv-truncate">
-              {activeSession?.title || (isZh ? '新导演对话' : 'New Session')}
+              {activeSession?.title || (tx('新导演对话', 'New Session'))}
             </span>
             <ChevronDown size={12} />
           </Button>
@@ -455,7 +443,7 @@ export const AgentPanel: React.FC = () => {
                   mode: currentMode,
                 })
               }
-              title={isZh ? '新建会话' : 'New session'}
+              title={tx('新建会话', 'New session')}
             >
               <Plus size={14} />
             </Button>
@@ -465,7 +453,7 @@ export const AgentPanel: React.FC = () => {
                   type="button"
                   className="otv-icon-action"
                   onClick={() => void compactAgentSession(activeProjectId, activeSession.id)}
-                  title={isZh ? '压缩上下文' : 'Compact context'}
+                  title={tx('压缩上下文', 'Compact context')}
                 >
                   <Minimize2 size={13} />
                 </Button>
@@ -473,7 +461,7 @@ export const AgentPanel: React.FC = () => {
                   className="otv-icon-action"
                   href={api.getAgentSessionExportUrl(activeProjectId, activeSession.id)}
                   download={`session-${activeSession.id}.md`}
-                  title={isZh ? '导出 Markdown' : 'Export Markdown'}
+                  title={tx('导出 Markdown', 'Export Markdown')}
                 >
                   <Download size={13} />
                 </a>
@@ -483,7 +471,7 @@ export const AgentPanel: React.FC = () => {
               type="button"
               className="otv-icon-action"
               onClick={() => setAgentDock(agentDock === 'floating' ? 'sidebar' : 'floating')}
-              title={agentDock === 'floating' ? (isZh ? '停靠右侧栏' : 'Dock Sidebar') : isZh ? '浮动窗口' : 'Float Window'}
+              title={agentDock === 'floating' ? (tx('停靠右侧栏', 'Dock Sidebar')) : tx('浮动窗口', 'Float Window')}
             >
               <ExternalLink size={13} />
             </Button>
@@ -491,7 +479,7 @@ export const AgentPanel: React.FC = () => {
               type="button"
               className="otv-icon-action"
               onClick={() => setAgentDock('closed')}
-              title={isZh ? '收起面板' : 'Collapse'}
+              title={tx('收起面板', 'Collapse')}
             >
               <PanelRightClose size={14} />
             </Button>
@@ -516,12 +504,10 @@ export const AgentPanel: React.FC = () => {
               <Sparkles size={20} />
             </div>
             <div style={{ fontSize: 'var(--od-text-md)', fontWeight: 600, color: 'var(--otv-text-1)' }}>
-              {isZh ? 'OpenTV Super Agent 导演台' : 'OpenTV Super Agent'}
+              {tx('OpenTV Super Agent 导演台', 'OpenTV Super Agent')}
             </div>
             <div style={{ fontSize: 'var(--od-text-sm)', color: 'var(--otv-text-2)', lineHeight: 1.5 }}>
-              {isZh
-                ? '可调用本地 CLI 与原生工作流工具：剧本策划、@人物资产锁定、节点搭建与成片合成。'
-                : 'Orchestrates canvas DAGs, @character bible entities, and local CLIs.'}
+              {tx('可调用本地 CLI 与原生工作流工具：剧本策划、@人物资产锁定、节点搭建与成片合成。', 'Orchestrates canvas DAGs, @character bible entities, and local CLIs.')}
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--od-space-6)', width: '100%', marginTop: 'var(--od-space-6)' }}>
               {starterPrompts.map((p, idx) => (
@@ -567,8 +553,8 @@ export const AgentPanel: React.FC = () => {
             <div className="otv-queue-header">
               <span>
                 {queuedMessages.length > 0
-                  ? isZh ? `排队跟进消息 (${queuedMessages.length})` : `Queued (${queuedMessages.length})`
-                  : isZh ? '运行中追加消息策略' : 'Follow-up while running'}
+                  ? tx('排队跟进消息 ({0})', 'Queued ({0})', [queuedMessages.length])
+                  : tx('运行中追加消息策略', 'Follow-up while running')}
               </span>
               <div className="otv-queue-mode-toggle">
                 <Button variant="plain"
@@ -576,14 +562,14 @@ export const AgentPanel: React.FC = () => {
                   className={`otv-scope-tab ${followUpMode === 'steer' ? 'is-active' : ''}`}
                   onClick={() => setFollowUpMode('steer')}
                 >
-                  {isZh ? '即时插话' : 'Steer'}
+                  {tx('即时插话', 'Steer')}
                 </Button>
                 <Button variant="plain"
                   type="button"
                   className={`otv-scope-tab ${followUpMode === 'queue' ? 'is-active' : ''}`}
                   onClick={() => setFollowUpMode('queue')}
                 >
-                  {isZh ? '排队等待' : 'Queue'}
+                  {tx('排队等待', 'Queue')}
                 </Button>
               </div>
             </div>
@@ -626,7 +612,7 @@ export const AgentPanel: React.FC = () => {
                     type="button"
                     className="otv-icon-action"
                     onClick={() => void sendQueuedAgentMessageNow(activeProjectId, activeSession.id, q.id)}
-                    title={isZh ? '立即发送（打断当前步骤）' : 'Send now'}
+                    title={tx('立即发送（打断当前步骤）', 'Send now')}
                   >
                     <Play size={11} />
                   </Button>
@@ -634,7 +620,7 @@ export const AgentPanel: React.FC = () => {
                     type="button"
                     className="otv-icon-action is-danger"
                     onClick={() => void deleteQueuedAgentMessage(activeProjectId, activeSession.id, q.id)}
-                    title={isZh ? '删除' : 'Remove'}
+                    title={tx('删除', 'Remove')}
                   >
                     <Trash2 size={11} />
                   </Button>
@@ -650,10 +636,10 @@ export const AgentPanel: React.FC = () => {
             <div className="otv-mention-tabs">
               {(
                 [
-                  { id: 'node', label: isZh ? '节点' : 'Nodes' },
-                  { id: 'entity', label: isZh ? '人物/场景' : 'Characters' },
-                  { id: 'model', label: isZh ? '模型' : 'Models' },
-                  { id: 'file', label: isZh ? '文件' : 'Files' },
+                  { id: 'node', label: tx('节点', 'Nodes') },
+                  { id: 'entity', label: tx('人物/场景', 'Characters') },
+                  { id: 'model', label: tx('模型', 'Models') },
+                  { id: 'file', label: tx('文件', 'Files') },
                 ] as const
               ).map((tab) => (
                 <Button variant="plain"
@@ -669,7 +655,7 @@ export const AgentPanel: React.FC = () => {
             <div style={{ maxHeight: 200, overflowY: 'auto', padding: 'var(--od-space-4)' }}>
               {mentionCandidates[mentionTab].length === 0 ? (
                 <div style={{ padding: 'var(--od-space-12)', fontSize: 'var(--od-text-xs)', color: 'var(--otv-text-3)', textAlign: 'center' }}>
-                  {isZh ? '暂无可引用项' : 'No items'}
+                  {tx('暂无可引用项', 'No items')}
                 </div>
               ) : (
                 mentionCandidates[mentionTab].map((item) => (
@@ -716,7 +702,7 @@ export const AgentPanel: React.FC = () => {
             {selectedNodeIds.length > 0 && (
               <span className="otv-user-mention-tag">
                 <Layers size={10} style={{ marginRight: 'var(--od-space-2)', verticalAlign: 'middle' }} />
-                {isZh ? `已选中 ${selectedNodeIds.length} 个画布节点` : `${selectedNodeIds.length} nodes selected`}
+                {tx('已选中 {0} 个画布节点', '{0} nodes selected', [selectedNodeIds.length])}
               </span>
             )}
             {mentions.map((m) => (
@@ -763,9 +749,7 @@ export const AgentPanel: React.FC = () => {
               }
             }}
             placeholder={
-              isZh
-                ? '输入 @ 引用节点/人物/模型，/ 快捷指令，发送给导演 Agent...'
-                : 'Type @ for nodes/characters/models, / for commands...'
+              tx('输入 @ 引用节点/人物/模型，/ 快捷指令，发送给导演 Agent...', 'Type @ for nodes/characters/models, / for commands...')
             }
           />
 
@@ -778,7 +762,7 @@ export const AgentPanel: React.FC = () => {
                   setMentionOpen((v) => !v);
                   setSlashOpen(false);
                 }}
-                title={isZh ? '引用 @节点 / @人物 / @模型' : 'Mention @'}
+                title={tx('引用 @节点 / @人物 / @模型', 'Mention @')}
               >
                 <AtSign size={13} />
               </Button>
@@ -789,7 +773,7 @@ export const AgentPanel: React.FC = () => {
                   setSlashOpen((v) => !v);
                   setMentionOpen(false);
                 }}
-                title={isZh ? '快捷指令 /' : 'Slash commands'}
+                title={tx('快捷指令 /', 'Slash commands')}
               >
                 <Slash size={13} />
               </Button>
@@ -814,11 +798,11 @@ export const AgentPanel: React.FC = () => {
                     void updateAgentSession(activeProjectId, activeSession.id, { mode: nextMode });
                   }
                 }}
-                title={isZh ? '执行策略' : 'Execution Mode'}
+                title={tx('执行策略', 'Execution Mode')}
               >
-                <option value="auto">{isZh ? '自动' : 'Auto'}</option>
-                <option value="plan">{isZh ? '规划' : 'Plan'}</option>
-                <option value="canvas-only">{isZh ? '画布' : 'Canvas'}</option>
+                <option value="auto">{tx('自动', 'Auto')}</option>
+                <option value="plan">{tx('规划', 'Plan')}</option>
+                <option value="canvas-only">{tx('画布', 'Canvas')}</option>
               </select>
 
               <Button variant="plain"
@@ -835,15 +819,15 @@ export const AgentPanel: React.FC = () => {
                 }}
                 title={
                   currentPermissionMode === 'on-request'
-                    ? isZh ? '关键写入前弹出确认' : 'Ask before edits'
-                    : isZh ? '自动授权工具执行' : 'Auto-approve tools'
+                    ? tx('关键写入前弹出确认', 'Ask before edits')
+                    : tx('自动授权工具执行', 'Auto-approve tools')
                 }
               >
                 <ShieldCheck size={11} />
                 <span>
                   {currentPermissionMode === 'on-request'
-                    ? isZh ? '确认' : 'Ask'
-                    : isZh ? '直行' : 'Auto'}
+                    ? tx('确认', 'Ask')
+                    : tx('直行', 'Auto')}
                 </span>
               </Button>
 
@@ -854,10 +838,10 @@ export const AgentPanel: React.FC = () => {
                   type="button"
                   className="otv-turn-action"
                   onClick={() => activeSession && void stopAgentSession(activeProjectId, activeSession.id)}
-                  title={isZh ? '停止当前执行' : 'Stop'}
+                  title={tx('停止当前执行', 'Stop')}
                 >
                   <Square size={12} />
-                  <span>{isZh ? '停止' : 'Stop'}</span>
+                  <span>{tx('停止', 'Stop')}</span>
                 </Button>
               ) : (
                 <Button
@@ -869,7 +853,7 @@ export const AgentPanel: React.FC = () => {
                   onClick={() => void handleSendText(input)}
                 >
                   <Send size={12} />
-                  <span>{isZh ? '发送' : 'Send'}</span>
+                  <span>{tx('发送', 'Send')}</span>
                 </Button>
               )}
             </div>

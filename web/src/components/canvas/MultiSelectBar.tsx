@@ -13,6 +13,7 @@ import { Button } from 'open-design-ui/button';
 import { Divider } from 'open-design-ui/divider';
 import { IconButton } from 'open-design-ui/icon-button';
 import type { AlignMode } from '@shared/canvas-graph';
+import { tx } from '@/i18n/runtime';
 
 export interface MultiSelectBarProps {
   selectedCount: number;
@@ -39,10 +40,10 @@ export const MultiSelectBar: React.FC<MultiSelectBarProps> = ({
     <div
       className="otv-multiselect-bar nowheel"
       role="toolbar"
-      aria-label={isZh ? '多选节点操作栏' : 'Multi-select node actions'}
+      aria-label={tx('多选节点操作栏', 'Multi-select node actions')}
     >
       <span className="otv-multiselect-badge">
-        {isZh ? `已选 ${selectedCount} 个节点` : `${selectedCount} selected`}
+        {tx('已选 {0} 个节点', '{0} selected', [selectedCount])}
       </span>
 
       <Divider
@@ -56,8 +57,8 @@ export const MultiSelectBar: React.FC<MultiSelectBarProps> = ({
         type="button"
         variant="ghost"
         size="xs"
-        title={isZh ? '左对齐' : 'Align Left'}
-        aria-label={isZh ? '左对齐' : 'Align Left'}
+        title={tx('左对齐', 'Align Left')}
+        aria-label={tx('左对齐', 'Align Left')}
         icon={<AlignStartVertical size={14} aria-hidden="true" />}
         onClick={() => onAlign('left')}
       />
@@ -65,8 +66,8 @@ export const MultiSelectBar: React.FC<MultiSelectBarProps> = ({
         type="button"
         variant="ghost"
         size="xs"
-        title={isZh ? '顶对齐' : 'Align Top'}
-        aria-label={isZh ? '顶对齐' : 'Align Top'}
+        title={tx('顶对齐', 'Align Top')}
+        aria-label={tx('顶对齐', 'Align Top')}
         icon={<AlignStartHorizontal size={14} aria-hidden="true" />}
         onClick={() => onAlign('top')}
       />
@@ -74,8 +75,8 @@ export const MultiSelectBar: React.FC<MultiSelectBarProps> = ({
         type="button"
         variant="ghost"
         size="xs"
-        title={isZh ? '垂直居中对齐' : 'Center Vertically'}
-        aria-label={isZh ? '垂直居中对齐' : 'Center Vertically'}
+        title={tx('垂直居中对齐', 'Center Vertically')}
+        aria-label={tx('垂直居中对齐', 'Center Vertically')}
         icon={<AlignCenterHorizontal size={14} aria-hidden="true" />}
         onClick={() => onAlign('center-y')}
       />
@@ -83,8 +84,8 @@ export const MultiSelectBar: React.FC<MultiSelectBarProps> = ({
         type="button"
         variant="ghost"
         size="xs"
-        title={isZh ? '水平等距分布' : 'Distribute Horizontally'}
-        aria-label={isZh ? '水平等距分布' : 'Distribute Horizontally'}
+        title={tx('水平等距分布', 'Distribute Horizontally')}
+        aria-label={tx('水平等距分布', 'Distribute Horizontally')}
         icon={<AlignHorizontalSpaceAround size={14} aria-hidden="true" />}
         onClick={() => onAlign('distribute-x')}
       />
@@ -102,17 +103,17 @@ export const MultiSelectBar: React.FC<MultiSelectBarProps> = ({
         size="xs"
         icon={<Play size={12} aria-hidden="true" />}
         onClick={onRunSelected}
-        title={isZh ? '按依赖顺序批量运行已选节点' : 'Run selected nodes in DAG order'}
+        title={tx('按依赖顺序批量运行已选节点', 'Run selected nodes in DAG order')}
       >
-        <span>{isZh ? '批量运行' : 'Run Selected'}</span>
+        <span>{tx('批量运行', 'Run Selected')}</span>
       </Button>
 
       <IconButton
         type="button"
         variant="ghost"
         size="xs"
-        title={isZh ? '复制所选节点 (⌘D)' : 'Duplicate Selected (⌘D)'}
-        aria-label={isZh ? '复制所选节点' : 'Duplicate Selected'}
+        title={tx('复制所选节点 (⌘D)', 'Duplicate Selected (⌘D)')}
+        aria-label={tx('复制所选节点', 'Duplicate Selected')}
         icon={<Copy size={14} aria-hidden="true" />}
         onClick={onDuplicateSelected}
       />
@@ -122,8 +123,8 @@ export const MultiSelectBar: React.FC<MultiSelectBarProps> = ({
         variant="ghost"
         size="xs"
         className="otv-multiselect-danger"
-        title={isZh ? '删除所选节点 (Del)' : 'Delete Selected (Del)'}
-        aria-label={isZh ? '删除所选节点' : 'Delete Selected'}
+        title={tx('删除所选节点 (Del)', 'Delete Selected (Del)')}
+        aria-label={tx('删除所选节点', 'Delete Selected')}
         icon={<Trash2 size={14} aria-hidden="true" />}
         onClick={onDeleteSelected}
       />
@@ -139,8 +140,8 @@ export const MultiSelectBar: React.FC<MultiSelectBarProps> = ({
         type="button"
         variant="ghost"
         size="xs"
-        title={isZh ? '取消多选' : 'Clear Selection'}
-        aria-label={isZh ? '取消多选' : 'Clear Selection'}
+        title={tx('取消多选', 'Clear Selection')}
+        aria-label={tx('取消多选', 'Clear Selection')}
         icon={<X size={14} aria-hidden="true" />}
         onClick={onClearSelection}
       />

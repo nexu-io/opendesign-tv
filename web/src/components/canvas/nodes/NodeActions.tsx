@@ -2,6 +2,7 @@ import { NodeToolbar, useStore } from '@xyflow/react';
 import { Copy, GitBranch, Maximize2, Play, Trash2 } from 'lucide-react';
 import { IconButton } from 'open-design-ui/icon-button';
 import { useAppStore } from '@/store/useAppStore';
+import { tx } from '@/i18n/runtime';
 
 interface NodeActionsProps {
   id: string;
@@ -11,7 +12,8 @@ interface NodeActionsProps {
 }
 
 export function NodeActions({ id, busy, hovered, onPreview }: NodeActionsProps) {
-  const zh = useAppStore(s => s.locale === 'zh-CN');
+  const locale = useAppStore((s) => s.locale);
+  const zh = locale === 'zh-CN';
   const run = useAppStore(s => s.runNode);
   const branch = useAppStore(s => s.branchNode);
   const duplicate = useAppStore(s => s.duplicateNode);
@@ -49,11 +51,11 @@ export function NodeActions({ id, busy, hovered, onPreview }: NodeActionsProps) 
   if (offset === null || shift === null) return null;
 
   const actions = [
-    ...(onPreview ? [{ label: zh ? '放大预览' : 'Expand preview', icon: Maximize2, click: onPreview }] : []),
-    { label: zh ? '运行此节点' : 'Run node', icon: Play, click: () => run(id), disabled: busy },
-    { label: zh ? 'A/B 分支对比' : 'Branch A/B Compare', icon: GitBranch, click: () => branch(id) },
-    { label: zh ? '复制节点' : 'Duplicate', icon: Copy, click: () => duplicate(id) },
-    { label: zh ? '删除节点' : 'Delete', icon: Trash2, click: () => remove(id) },
+    ...(onPreview ? [{ label: tx('放大预览', 'Expand preview'), icon: Maximize2, click: onPreview }] : []),
+    { label: tx('运行此节点', 'Run node'), icon: Play, click: () => run(id), disabled: busy },
+    { label: tx('A/B 分支对比', 'Branch A/B Compare'), icon: GitBranch, click: () => branch(id) },
+    { label: tx('复制节点', 'Duplicate'), icon: Copy, click: () => duplicate(id) },
+    { label: tx('删除节点', 'Delete'), icon: Trash2, click: () => remove(id) },
   ];
 
   return (
@@ -64,7 +66,7 @@ export function NodeActions({ id, busy, hovered, onPreview }: NodeActionsProps) 
       data-hovered={hovered}
       className="otv-node-actions nodrag nopan"
       role="group"
-      aria-label={zh ? '节点操作' : 'Node actions'}
+      aria-label={tx('节点操作', 'Node actions')}
       onClick={e => e.stopPropagation()}
       onDoubleClick={e => e.stopPropagation()}
     >

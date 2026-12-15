@@ -8,6 +8,7 @@ import { isExternalAssetUrl } from '@shared/asset-urls';
 import type { AssetItem } from '@shared/types';
 import { api } from '@/api/client';
 import { useAppStore } from '@/store/useAppStore';
+import { tx } from '@/i18n/runtime';
 
 type AssetDrawerTab = 'local' | 'history' | 'team' | 'upload';
 
@@ -68,7 +69,7 @@ export const AssetLibraryDrawer: React.FC = () => {
       for (const file of Array.from(files)) {
         await uploadAsset(activeProjectId, file);
       }
-      pushToast(isZh ? `已上传 ${files.length} 个本地素材` : `Uploaded ${files.length} asset(s)`, 'success');
+      pushToast(tx('已上传 {0} 个本地素材', 'Uploaded {0} asset(s)', [files.length]), 'success');
     } catch (err) {
       pushToast(err instanceof Error ? err.message : 'Upload failed', 'error');
     } finally {
@@ -106,18 +107,18 @@ export const AssetLibraryDrawer: React.FC = () => {
         model: asset.model,
       },
     });
-    pushToast(isZh ? `已将「${asset.name}」添加到画布` : `Added "${asset.name}" to canvas`, 'success');
+    pushToast(tx('已将「{0}」添加到画布', 'Added "{0}" to canvas', [asset.name]), 'success');
   };
 
   return (
-    <aside className="otv-drawer" aria-label={isZh ? '资产库' : 'Asset Library'}>
+    <aside className="otv-drawer" aria-label={tx('资产库', 'Asset Library')}>
       <div className="otv-drawer-header">
-        <h3 className="otv-drawer-title">{isZh ? '资产库' : 'Asset Library'}</h3>
+        <h3 className="otv-drawer-title">{tx('资产库', 'Asset Library')}</h3>
         <IconButton
           type="button"
           variant="ghost"
           size="xs"
-          aria-label={isZh ? '关闭抽屉' : 'Close drawer'}
+          aria-label={tx('关闭抽屉', 'Close drawer')}
           icon={<X size={15} aria-hidden="true" />}
           onClick={() => setActiveDrawer(null)}
         />
@@ -127,10 +128,10 @@ export const AssetLibraryDrawer: React.FC = () => {
         <div className="otv-chip-rail">
           {(
             [
-              { id: 'local', label: isZh ? '本地资产' : 'Local' },
-              { id: 'history', label: isZh ? '生成历史' : 'Generated' },
-              { id: 'team', label: isZh ? '团队保存' : 'Saved' },
-              { id: 'upload', label: isZh ? '上传素材' : 'Uploads' },
+              { id: 'local', label: tx('本地资产', 'Local') },
+              { id: 'history', label: tx('生成历史', 'Generated') },
+              { id: 'team', label: tx('团队保存', 'Saved') },
+              { id: 'upload', label: tx('上传素材', 'Uploads') },
             ] as const
           ).map((item) => (
             <Button
@@ -153,13 +154,13 @@ export const AssetLibraryDrawer: React.FC = () => {
             onValueChange={(value) => setScope(value as 'project' | 'all')}
             style={{ flex: '1 1 auto' }}
           >
-            <TabsList className="w-full" aria-label={isZh ? '素材范围' : 'Asset scope'}>
+            <TabsList className="w-full" aria-label={tx('素材范围', 'Asset scope')}>
               <TabsIndicator />
               <TabsTrigger value="project" className="flex-1">
-                {isZh ? '本项目' : 'Project'}
+                {tx('本项目', 'Project')}
               </TabsTrigger>
               <TabsTrigger value="all" className="flex-1">
-                {isZh ? '全部项目' : 'All Projects'}
+                {tx('全部项目', 'All Projects')}
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -179,7 +180,7 @@ export const AssetLibraryDrawer: React.FC = () => {
             disabled={!activeProjectId}
             icon={<Box size={13} aria-hidden="true" />}
             onClick={() => openModal('sculta-3d')}
-            title={isZh ? '用纯 Rust 引擎 Sculta 生成 3D 场景/道具并截机位图' : 'Open Sculta 3D Studio'}
+            title={tx('用纯 Rust 引擎 Sculta 生成 3D 场景/道具并截机位图', 'Open Sculta 3D Studio')}
           >
             <span>3D</span>
           </Button>
@@ -192,7 +193,7 @@ export const AssetLibraryDrawer: React.FC = () => {
             icon={<Upload size={13} aria-hidden="true" />}
             onClick={() => fileInputRef.current?.click()}
           >
-            <span>{uploading ? (isZh ? '上传中' : 'Uploading') : isZh ? '上传' : 'Upload'}</span>
+            <span>{uploading ? (tx('上传中', 'Uploading')) : tx('上传', 'Upload')}</span>
           </Button>
         </div>
 
@@ -202,18 +203,18 @@ export const AssetLibraryDrawer: React.FC = () => {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={isZh ? '搜索本地图片、视频或音频...' : 'Filter local assets...'}
+            placeholder={tx('搜索本地图片、视频或音频...', 'Filter local assets...')}
           />
         </div>
 
         <div className="otv-chip-rail">
           {(
             [
-              { id: 'all', label: isZh ? '全部' : 'All' },
-              { id: 'image', label: isZh ? '图片' : 'Images' },
-              { id: 'video', label: isZh ? '视频' : 'Videos' },
-              { id: 'audio', label: isZh ? '音频' : 'Audio' },
-              { id: 'model3d', label: isZh ? '3D 模型' : '3D' },
+              { id: 'all', label: tx('全部', 'All') },
+              { id: 'image', label: tx('图片', 'Images') },
+              { id: 'video', label: tx('视频', 'Videos') },
+              { id: 'audio', label: tx('音频', 'Audio') },
+              { id: 'model3d', label: tx('3D 模型', '3D') },
             ] as const
           ).map((k) => (
             <Button
@@ -230,9 +231,7 @@ export const AssetLibraryDrawer: React.FC = () => {
 
         {filtered.length === 0 ? (
           <div className="otv-muted" style={{ fontSize: 12, padding: '20px 6px', textAlign: 'center' }}>
-            {isZh
-              ? '暂无匹配素材。可点击上方“上传”导入本地文件，或在画布运行节点生成。'
-              : 'No matching assets yet. Upload local media or run canvas nodes.'}
+            {tx('暂无匹配素材。可点击上方“上传”导入本地文件，或在画布运行节点生成。', 'No matching assets yet. Upload local media or run canvas nodes.')}
           </div>
         ) : (
           <div className="otv-asset-grid-2">
@@ -243,7 +242,7 @@ export const AssetLibraryDrawer: React.FC = () => {
                   key={`${asset.projectId}:${asset.relativePath}`}
                   className="otv-asset-tile"
                   onClick={() => void spawnAssetNode(asset)}
-                  title={isZh ? '点击添加到画布' : 'Click to add onto canvas'}
+                  title={tx('点击添加到画布', 'Click to add onto canvas')}
                 >
                   <div className="otv-asset-thumb">
                     {asset.kind === 'image' && <img src={src} alt={asset.name} loading="lazy" />}

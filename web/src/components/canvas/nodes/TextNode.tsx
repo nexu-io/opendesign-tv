@@ -3,6 +3,7 @@ import type { NodeProps } from '@xyflow/react';
 import type { CanvasNodeData } from '@shared/types';
 import { useAppStore } from '@/store/useAppStore';
 import { NodeFrame } from './NodeFrame';
+import { tx } from '@/i18n/runtime';
 
 export const TextNode: React.FC<NodeProps> = ({ id, data, selected }) => {
   const nodeData = data as CanvasNodeData;
@@ -21,7 +22,7 @@ export const TextNode: React.FC<NodeProps> = ({ id, data, selected }) => {
         rows={5}
         value={nodeData.prompt ?? ''}
         onChange={(e) => updateNode(id, { prompt: e.target.value })}
-        placeholder={isZh ? '输入故事梗概、角色设定或画面提示词…' : 'Enter story premise, character bio, or prompt…'}
+        placeholder={tx('输入故事梗概、角色设定或画面提示词…', 'Enter story premise, character bio, or prompt…')}
       />
       {showOutput && (
         <div className="otv-node-output-note nodrag nowheel">

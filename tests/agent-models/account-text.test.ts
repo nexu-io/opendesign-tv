@@ -479,7 +479,7 @@ test('browser login selects Link for the agent and canvas and both billing error
   if (!executablePath || !existsSync(executablePath) || !existsSync('web/dist/index.html')) {
     return t.skip('Requires npm run build and CHROME_PATH');
   }
-  const browser = await puppeteer.launch({ executablePath, args: ['--no-sandbox', '--disable-gpu'] });
+  const browser = await puppeteer.launch({ executablePath, args: ['--no-sandbox', '--accept-lang=zh-CN,zh', '--disable-gpu'] });
   const { home, providers, store, signIn, state } = await fixture(t);
   state.models.reverse(); // Exercise the shared Home, agent and canvas picker with the default listed second.
   const releaseChat = Promise.withResolvers<void>();
@@ -674,7 +674,7 @@ test('keyless signed-out pickers retain native text models and recover from a st
   if (!executablePath || !existsSync(executablePath) || !existsSync('web/dist/index.html')) {
     return t.skip('Requires npm run build and CHROME_PATH');
   }
-  const browser = await puppeteer.launch({ executablePath, args: ['--no-sandbox', '--disable-gpu'] });
+  const browser = await puppeteer.launch({ executablePath, args: ['--no-sandbox', '--accept-lang=zh-CN,zh', '--disable-gpu'] });
   const { home, providers, store } = await fixture(t);
   const studio = await createStudio({
     projectsDir: store.projectsRoot, configPath: providers.configPath,
@@ -779,7 +779,7 @@ test('model picker keeps search visible and restores the selected model in a lon
   if (!executablePath || !existsSync(executablePath) || !existsSync('web/dist/index.html')) {
     return t.skip('Requires npm run build and CHROME_PATH');
   }
-  const browser = await puppeteer.launch({ executablePath, args: ['--no-sandbox', '--disable-gpu'] });
+  const browser = await puppeteer.launch({ executablePath, args: ['--no-sandbox', '--accept-lang=zh-CN,zh', '--disable-gpu'] });
   const { home, providers, store, signIn, state } = await fixture(t);
   state.models.unshift(...Array.from({ length: 59 }, (_, i) => ({ id: 'before-' + i })));
   state.models.push({ ...firstModel, id: 'restricted', name: 'Restricted', default: false, enabled: false });
@@ -1210,7 +1210,7 @@ test('browser: account recovery on H3 vs HappyWan, disabled Atlas text nodes and
   if (!executablePath || !existsSync(executablePath) || !existsSync('web/dist/index.html')) {
     return t.skip('Requires npm run build and CHROME_PATH');
   }
-  const browser = await puppeteer.launch({ executablePath, args: ['--no-sandbox', '--disable-gpu'] });
+  const browser = await puppeteer.launch({ executablePath, args: ['--no-sandbox', '--accept-lang=zh-CN,zh', '--disable-gpu'] });
   t.after(async () => { await browser.close(); });
   const { state, home, signIn, providers, store, project, canvas } = await fixture(t);
   state.models = Array.from({ length: 16 }, (_, i) => i ? { id: 'other-' + i } : firstModel);

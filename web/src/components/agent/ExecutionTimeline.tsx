@@ -40,6 +40,7 @@ import { ChangedFilesTree } from './ChangedFilesTree';
 import { ChoiceCard } from './ChoiceCard';
 import { SimpleMarkdown } from './SimpleMarkdown';
 import { Button } from 'open-design-ui/button';
+import { tx } from '@/i18n/runtime';
 
 export interface ExecutionTimelineProps {
   session: AgentSession;
@@ -125,7 +126,7 @@ const LivePlanCard: React.FC<{ plan: AgentPlanEntry[]; isZh: boolean }> = ({ pla
       <div className="otv-plan-header">
         <span className="otv-plan-title">
           <ListChecks size={13} />
-          <span>{isZh ? '执行计划' : 'Execution Plan'}</span>
+          <span>{tx('执行计划', 'Execution Plan')}</span>
         </span>
         <span className="otv-plan-count">
           {doneCount}/{plan.length}
@@ -166,8 +167,8 @@ const ReasoningStepRow: React.FC<{ msg: AgentMessage; isZh: boolean }> = ({ msg,
           <Brain size={13} className={msg.streaming ? 'otv-pulse' : ''} />
           <span className="otv-step-label">
             {msg.streaming
-              ? isZh ? '正在思考推理...' : 'Thinking...'
-              : isZh ? '思考过程' : 'Thought'}
+              ? tx('正在思考推理...', 'Thinking...')
+              : tx('思考过程', 'Thought')}
           </span>
         </span>
         {msg.durationMs ? <span className="otv-step-meta">{dur}</span> : null}
@@ -220,7 +221,7 @@ const ToolStepRow: React.FC<{
           <span className="otv-step-right">
             {healedAttempts > 0 && (
               <span className="otv-healed-badge">
-                {isZh ? `重试后成功 (+${healedAttempts})` : `Self-healed (+${healedAttempts})`}
+                {tx('重试后成功 (+{0})', 'Self-healed (+{0})', [healedAttempts])}
               </span>
             )}
             {ev.durationMs !== undefined && ev.status !== 'running' && (
@@ -234,10 +235,10 @@ const ToolStepRow: React.FC<{
             type="button"
             className="otv-locate-node-btn"
             onClick={() => requestFocusNode(ev.nodeId!)}
-            title={isZh ? '定位到画布节点' : 'Locate on Canvas'}
+            title={tx('定位到画布节点', 'Locate on Canvas')}
           >
             <Crosshair size={12} />
-            <span>{isZh ? '定位' : 'Locate'}</span>
+            <span>{tx('定位', 'Locate')}</span>
           </Button>
         )}
       </div>
@@ -246,13 +247,13 @@ const ToolStepRow: React.FC<{
         <div className="otv-step-detail">
           {ev.command && (
             <div className="otv-step-detail-block">
-              <div className="otv-step-detail-title">{isZh ? '命令' : 'Command'}</div>
+              <div className="otv-step-detail-title">{tx('命令', 'Command')}</div>
               <pre className="otv-step-detail-pre">{ev.command}</pre>
             </div>
           )}
           {ev.files?.length ? (
             <div className="otv-step-detail-block">
-              <div className="otv-step-detail-title">{isZh ? '相关文件' : 'Files'}</div>
+              <div className="otv-step-detail-title">{tx('相关文件', 'Files')}</div>
               <div className="otv-step-files-inline">
                 {ev.files.map((f) => (
                   <Button variant="plain"
@@ -270,13 +271,13 @@ const ToolStepRow: React.FC<{
           ) : null}
           {ev.inputPreview && (
             <div className="otv-step-detail-block">
-              <div className="otv-step-detail-title">{isZh ? '输入参数' : 'Arguments'}</div>
+              <div className="otv-step-detail-title">{tx('输入参数', 'Arguments')}</div>
               <pre className="otv-step-detail-pre">{ev.inputPreview}</pre>
             </div>
           )}
           {ev.outputPreview && (
             <div className="otv-step-detail-block">
-              <div className="otv-step-detail-title">{isZh ? '执行结果' : 'Output'}</div>
+              <div className="otv-step-detail-title">{tx('执行结果', 'Output')}</div>
               <pre className="otv-step-detail-pre">{ev.outputPreview}</pre>
             </div>
           )}
@@ -303,9 +304,7 @@ const PrepStepsGroupRow: React.FC<{
           {expanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
           <FolderSearch size={13} className="otv-tool-icon-read" />
           <span className="otv-step-label">
-            {isZh
-              ? `已检查 ${messages.length} 项上下文信息`
-              : `Inspected ${messages.length} context steps`}
+            {tx('已检查 {0} 项上下文信息', 'Inspected {0} context steps', [messages.length])}
           </span>
         </span>
       </Button>
@@ -390,15 +389,13 @@ const WorkLogSection: React.FC<{
   const phaseText = isActiveTurn
     ? activity?.label ||
       (activity?.phase === 'tool'
-        ? isZh ? '正在执行工具...' : 'Running tool...'
+        ? tx('正在执行工具...', 'Running tool...')
         : activity?.phase === 'streaming'
-          ? isZh ? '正在生成回复...' : 'Responding...'
+          ? tx('正在生成回复...', 'Responding...')
           : activity?.phase === 'waiting_approval'
-            ? isZh ? '等待确认授权...' : 'Waiting for approval...'
-            : isZh ? '正在思考规划...' : 'Thinking...')
-    : isZh
-      ? `执行过程 (${toolCount} 步工具调用)`
-      : `Work log (${toolCount} steps)`;
+            ? tx('等待确认授权...', 'Waiting for approval...')
+            : tx('正在思考规划...', 'Thinking...'))
+    : tx('执行过程 ({0} 步工具调用)', 'Work log ({0} steps)', [toolCount]);
 
   return (
     <div className={`otv-worklog ${isActiveTurn ? 'is-active' : ''}`}>
@@ -495,7 +492,7 @@ const ApprovalCard: React.FC<{
           disabled={busy}
           onClick={() => act('deny')}
         >
-          {isZh ? '拒绝' : 'Deny'}
+          {tx('拒绝', 'Deny')}
         </Button>
         <Button
           variant="primary"
@@ -504,7 +501,7 @@ const ApprovalCard: React.FC<{
           disabled={busy}
           onClick={() => act('approve')}
         >
-          {isZh ? '允许执行' : 'Approve'}
+          {tx('允许执行', 'Approve')}
         </Button>
       </div>
     </div>
@@ -528,9 +525,7 @@ const TurnFooter: React.FC<{
     window.setTimeout(() => setCopied(false), 1400);
   };
 
-  const quickTags = isZh
-    ? ['结果准确', '节点搭建好', '偏离要求', '耗时较长']
-    : ['Accurate', 'Good workflow', 'Off-target', 'Too slow'];
+  const quickTags = [tx('结果准确', 'Accurate'), tx('节点搭建好', 'Good workflow'), tx('偏离要求', 'Off-target'), tx('耗时较长', 'Too slow')];
 
   const tokenTotal = isLastTurn ? session.lastTurnUsage?.totalTokens : undefined;
   const durMs = isLastTurn ? session.lastTurnDurationMs : undefined;
@@ -546,7 +541,7 @@ const TurnFooter: React.FC<{
           type="button"
           className="otv-icon-action"
           onClick={handleCopy}
-          title={isZh ? '复制回答' : 'Copy'}
+          title={tx('复制回答', 'Copy')}
         >
           {copied ? <Check size={12} /> : <Copy size={12} />}
         </Button>
@@ -556,7 +551,7 @@ const TurnFooter: React.FC<{
           onClick={() =>
             void rateAgentTurn(session.projectId, session.id, message.id, { rating: 'positive' })
           }
-          title={isZh ? '满意' : 'Good'}
+          title={tx('满意', 'Good')}
         >
           <ThumbsUp size={12} />
         </Button>
@@ -567,7 +562,7 @@ const TurnFooter: React.FC<{
             void rateAgentTurn(session.projectId, session.id, message.id, { rating: 'negative' });
             setFeedbackOpen((v) => !v);
           }}
-          title={isZh ? '需改进' : 'Needs improvement'}
+          title={tx('需改进', 'Needs improvement')}
         >
           <ThumbsDown size={12} />
         </Button>
@@ -745,12 +740,12 @@ export const ExecutionTimeline: React.FC<ExecutionTimelineProps> = ({
             <AlertTriangle size={14} />
             <span>
               {session.errorCode === 'AUTH_ERROR'
-                ? isZh ? 'Agent 认证已失效或未登录' : 'Authentication Required'
+                ? tx('Agent 认证已失效或未登录', 'Authentication Required')
                 : session.errorCode === 'TIMEOUT'
-                  ? isZh ? '请求超时，可继续执行' : 'Request Timed Out'
+                  ? tx('请求超时，可继续执行', 'Request Timed Out')
                   : session.state === 'cancelled'
-                    ? isZh ? '已停止执行' : 'Stopped'
-                    : isZh ? '执行遇到错误' : 'Turn Failed'}
+                    ? tx('已停止执行', 'Stopped')
+                    : tx('执行遇到错误', 'Turn Failed')}
             </span>
           </div>
           <div className="otv-recovery-msg">
@@ -763,17 +758,17 @@ export const ExecutionTimeline: React.FC<ExecutionTimelineProps> = ({
               variant="secondary"
               size="sm"
               type="button"
-              onClick={() => onContinueTurn(isZh ? '继续完成刚才的任务' : 'Continue from where you stopped')}
+              onClick={() => onContinueTurn(tx('继续完成刚才的任务', 'Continue from where you stopped'))}
             >
               {session.errorCode === 'AUTH_ERROR' ? (
                 <>
                   <RefreshCw size={12} />
-                  <span>{isZh ? '重新尝试' : 'Retry'}</span>
+                  <span>{tx('重新尝试', 'Retry')}</span>
                 </>
               ) : (
                 <>
                   <Play size={12} />
-                  <span>{isZh ? '继续执行' : 'Continue'}</span>
+                  <span>{tx('继续执行', 'Continue')}</span>
                 </>
               )}
             </Button>

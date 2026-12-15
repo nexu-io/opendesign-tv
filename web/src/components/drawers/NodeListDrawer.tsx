@@ -19,6 +19,7 @@ import { cn } from 'open-design-ui/cn';
 import { IconButton } from 'open-design-ui/icon-button';
 import type { CanvasNode, NodeType } from '@shared/types';
 import { useAppStore } from '@/store/useAppStore';
+import { tx } from '@/i18n/runtime';
 
 const NODE_TYPE_LABELS_ZH: Record<NodeType, string> = {
   text: '文本',
@@ -81,7 +82,9 @@ export const NodeListDrawer: React.FC = () => {
   const [typeFilter, setTypeFilter] = useState<'all' | NodeType>('all');
 
   const isZh = locale === 'zh-CN';
-  const typeLabels = isZh ? NODE_TYPE_LABELS_ZH : NODE_TYPE_LABELS_EN;
+  const typeLabels = Object.fromEntries(
+    (Object.keys(NODE_TYPE_LABELS_EN) as NodeType[]).map((k) => [k, tx(NODE_TYPE_LABELS_ZH[k], NODE_TYPE_LABELS_EN[k])]),
+  ) as Record<NodeType, string>;
   const nodes: CanvasNode[] = canvas?.nodes ?? [];
 
   const filtered = useMemo(() => {
@@ -99,25 +102,25 @@ export const NodeListDrawer: React.FC = () => {
   }, [nodes, query, typeFilter]);
 
   const statusBadge = (status: CanvasNode['data']['status']) => {
-    if (status === 'completed') return <span className="otv-badge otv-badge-success">{isZh ? '完成' : 'Done'}</span>;
+    if (status === 'completed') return <span className="otv-badge otv-badge-success">{tx('完成', 'Done')}</span>;
     if (status === 'running' || status === 'queued') {
-      return <span className="otv-badge otv-badge-cyan">{isZh ? '运行中' : 'Running'}</span>;
+      return <span className="otv-badge otv-badge-cyan">{tx('运行中', 'Running')}</span>;
     }
-    if (status === 'error') return <span className="otv-badge otv-badge-danger">{isZh ? '失败' : 'Error'}</span>;
+    if (status === 'error') return <span className="otv-badge otv-badge-danger">{tx('失败', 'Error')}</span>;
     return null;
   };
 
   return (
-    <aside className="otv-drawer" aria-label={isZh ? '节点列表' : 'Node List'}>
+    <aside className="otv-drawer" aria-label={tx('节点列表', 'Node List')}>
       <div className="otv-drawer-header">
         <h3 className="otv-drawer-title">
-          {isZh ? '节点列表' : 'Node List'} ({nodes.length})
+          {tx('节点列表', 'Node List')} ({nodes.length})
         </h3>
         <IconButton
           type="button"
           variant="ghost"
           size="xs"
-          aria-label={isZh ? '关闭抽屉' : 'Close drawer'}
+          aria-label={tx('关闭抽屉', 'Close drawer')}
           icon={<X size={15} aria-hidden="true" />}
           onClick={() => setActiveDrawer(null)}
         />
@@ -130,7 +133,7 @@ export const NodeListDrawer: React.FC = () => {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={isZh ? '搜索节点名称、提示词或模型...' : 'Search nodes, prompts, models...'}
+            placeholder={tx('搜索节点名称、提示词或模型...', 'Search nodes, prompts, models...')}
           />
         </div>
 
@@ -141,7 +144,7 @@ export const NodeListDrawer: React.FC = () => {
             className={cn('otv-chip', typeFilter === 'all' && 'active')}
             onClick={() => setTypeFilter('all')}
           >
-            {isZh ? '全部' : 'All'}
+            {tx('全部', 'All')}
           </Button>
           {(Object.keys(typeLabels) as NodeType[]).map((t) => (
             <Button
@@ -159,12 +162,8 @@ export const NodeListDrawer: React.FC = () => {
         {filtered.length === 0 ? (
           <div className="otv-muted" style={{ fontSize: 12, padding: '16px 4px', textAlign: 'center' }}>
             {nodes.length === 0
-              ? isZh
-                ? '当前画布暂无节点，点击左侧“添加节点”或双击画布创建。'
-                : 'No nodes on canvas yet. Double-click the canvas to create one.'
-              : isZh
-                ? '没有匹配的节点。'
-                : 'No matching nodes.'}
+              ? tx('当前画布暂无节点，点击左侧“添加节点”或双击画布创建。', 'No nodes on canvas yet. Double-click the canvas to create one.')
+              : tx('没有匹配的节点。', 'No matching nodes.')}
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -216,8 +215,8 @@ export const NodeListDrawer: React.FC = () => {
                       type="button"
                       variant="ghost"
                       size="xs"
-                      aria-label={isZh ? '运行节点' : 'Run node'}
-                      title={isZh ? '运行节点' : 'Run node'}
+                      aria-label={tx('运行节点', 'Run node')}
+                      title={tx('运行节点', 'Run node')}
                       icon={<Play size={12} aria-hidden="true" />}
                       onClick={() => void runNode(node.id)}
                     />
@@ -225,8 +224,8 @@ export const NodeListDrawer: React.FC = () => {
                       type="button"
                       variant="ghost"
                       size="xs"
-                      aria-label={isZh ? '复制节点' : 'Duplicate node'}
-                      title={isZh ? '复制节点' : 'Duplicate node'}
+                      aria-label={tx('复制节点', 'Duplicate node')}
+                      title={tx('复制节点', 'Duplicate node')}
                       icon={<Copy size={12} aria-hidden="true" />}
                       onClick={() => duplicateNode(node.id)}
                     />
@@ -234,8 +233,8 @@ export const NodeListDrawer: React.FC = () => {
                       type="button"
                       variant="ghost"
                       size="xs"
-                      aria-label={isZh ? '删除节点' : 'Delete node'}
-                      title={isZh ? '删除节点' : 'Delete node'}
+                      aria-label={tx('删除节点', 'Delete node')}
+                      title={tx('删除节点', 'Delete node')}
                       icon={<Trash2 size={12} aria-hidden="true" />}
                       onClick={() => deleteNode(node.id)}
                     />

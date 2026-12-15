@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import {
   Award,
   BookOpen,
@@ -34,6 +34,24 @@ import { useAppStore, useI18n, type HomeTab } from '../../store/useAppStore';
 import { isHostChromeMode } from '../../utils/hostChrome';
 import { formatWorkspaceScope } from '../../utils/accountBilling';
 import { LazyBoundary } from '../common/RouteBoundary';
+import { isLocale, SUPPORTED_LOCALES, tx } from '@/i18n/runtime';
+
+// The dropdown pulls in the shared menu stack (~44 kB); load it only when the
+// account menu opens so the eager entry chunk stays within its size budget.
+const SelectDropdown = lazy(() =>
+  import('../common/SelectDropdown').then((m) => ({ default: m.SelectDropdown })),
+);
+
+/** Keeps the account menu usable if the dropdown chunk fails to load (offline, stale deploy). */
+class LocalePickerBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
 
 function SidebarUsage({
   signedIn,
@@ -97,6 +115,8 @@ export function HomeShell({ hostChrome: hostChromeProp }: { hostChrome?: boolean
   const hostChrome = hostChromeProp ?? isHostChromeMode();
   const t = useI18n();
   const locale = useAppStore((s) => s.locale);
+  const pendingLocale = useAppStore((s) => s.pendingLocale);
+  const localeFallback = <span>{SUPPORTED_LOCALES.find((l) => l.value === (pendingLocale ?? locale))?.label}</span>;
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -161,7 +181,7 @@ export function HomeShell({ hostChrome: hostChromeProp }: { hostChrome?: boolean
                 onFocus={() => void preloadHomeTab(item.id)}
               >
                 <Icon size={15} strokeWidth={1.7} />
-                <span>{item.label}</span>
+                <span title={item.label}>{item.label}</span>
               </NavLink>
             );
           })}
@@ -179,7 +199,7 @@ export function HomeShell({ hostChrome: hostChromeProp }: { hostChrome?: boolean
                 onFocus={() => void preloadHomeTab(item.id)}
               >
                 <Icon size={15} strokeWidth={1.7} />
-                <span>{item.label}</span>
+                <span title={item.label}>{item.label}</span>
               </NavLink>
             );
           })}
@@ -270,7 +290,7 @@ export function HomeShell({ hostChrome: hostChromeProp }: { hostChrome?: boolean
                     <span className="otv-user-pref-title">
                       <Cloud size={14} aria-hidden="true" />
                       {scope.isTeam
-                        ? `${isZh ? '团队' : 'Team'} · ${scope.displayName}`
+                        ? `${tx('团队', 'Team')} · ${scope.displayName}`
                         : 'OpenDesign Cloud'}
                     </span>
                   </div>
@@ -280,17 +300,15 @@ export function HomeShell({ hostChrome: hostChromeProp }: { hostChrome?: boolean
               <div className="otv-user-pref-row">
                 <span className="otv-user-pref-title">
                   <Palette size={14} aria-hidden="true" />
-                  <span>{isZh ? '外观' : 'Theme'}</span>
+                  <span>{tx('外观', 'Theme')}</span>
                 </span>
                 <DarkMode
                   size="sm"
                   value={theme}
                   onValueChange={(mode) => setTheme(mode)}
-                  aria-label={isZh ? '切换主题模式' : 'Switch theme mode'}
+                  aria-label={tx('切换主题模式', 'Switch theme mode')}
                   labels={
-                    isZh
-                      ? { system: '跟随系统', light: '浅色', dark: '深色' }
-                      : { system: 'System', light: 'Light', dark: 'Dark' }
+                    { system: tx('跟随系统', 'System'), light: tx('浅色', 'Light'), dark: tx('深色', 'Dark') }
                   }
                 />
               </div>
@@ -300,26 +318,22 @@ export function HomeShell({ hostChrome: hostChromeProp }: { hostChrome?: boolean
                   <Languages size={14} aria-hidden="true" />
                   <span>{t.app.language}</span>
                 </span>
-                <div className="otv-locale-segment" role="group" aria-label={t.app.language}>
-                  <Button
-                    type="button"
-                    variant="plain"
-                    className={`otv-locale-segment-btn ${locale === 'zh-CN' ? 'active' : ''}`}
-                    onClick={() => setLocale('zh-CN')}
-                    data-testid="locale-zh-btn"
-                  >
-                    中文
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="plain"
-                    className={`otv-locale-segment-btn ${locale === 'en-US' ? 'active' : ''}`}
-                    onClick={() => setLocale('en-US')}
-                    data-testid="locale-en-btn"
-                  >
-                    EN
-                  </Button>
-                </div>
+                <LocalePickerBoundary fallback={localeFallback}>
+                  <Suspense fallback={localeFallback}>
+                    <SelectDropdown
+                      size="sm"
+                      placement="bottom-end"
+                      style={{ minWidth: 132 }}
+                      value={pendingLocale ?? locale}
+                      ariaLabel={t.app.language}
+                      testId="locale-select"
+                      onValueChange={(val) => {
+                        if (isLocale(val)) setLocale(val);
+                      }}
+                      options={SUPPORTED_LOCALES.map(({ value, label }) => ({ value, label }))}
+                    />
+                  </Suspense>
+                </LocalePickerBoundary>
               </div>
 
               <Divider hairline="subtle" />
@@ -430,7 +444,7 @@ export function HomeShell({ hostChrome: hostChromeProp }: { hostChrome?: boolean
                     onClick={() => void navigate(homeTabToPath(item.id))}
                   >
                     <Icon size={13} aria-hidden="true" />
-                    <span>{item.label}</span>
+                    <span title={item.label}>{item.label}</span>
                   </Button>
                 );
               })}

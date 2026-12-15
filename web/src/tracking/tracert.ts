@@ -510,7 +510,9 @@ async function ensureLensInitialized(): Promise<WebLensClient | null> {
                       },
                     }
                   : {}),
-                properties: cleaned,
+                // The SDK can build the first events before the locale context is
+                // applied; always report the language the UI is showing now.
+                properties: { ...cleaned, locale: currentLocale },
               };
             },
           },

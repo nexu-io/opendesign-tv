@@ -13,6 +13,7 @@ import {
   formatWorkspaceScope,
 } from '../../utils/accountBilling';
 
+import { tx } from '@/i18n/runtime';
 const MODALITY_VIZ_COLORS = [
   'var(--otv-viz-1)',
   'var(--otv-viz-2)',
@@ -23,13 +24,13 @@ const MODALITY_VIZ_COLORS = [
 function formatModalityLabel(mod: string, isZh: boolean): string {
   switch (mod.toLowerCase()) {
     case 'video':
-      return isZh ? '视频生成' : 'Video';
+      return tx('视频生成', 'Video');
     case 'image':
-      return isZh ? '图片生成' : 'Image';
+      return tx('图片生成', 'Image');
     case 'audio':
-      return isZh ? '音频与配音' : 'Audio';
+      return tx('音频与配音', 'Audio');
     case 'text':
-      return isZh ? '剧本与对话' : 'Text';
+      return tx('剧本与对话', 'Text');
     default:
       return mod;
   }
@@ -48,12 +49,12 @@ function formatFriendlyModelName(modelId: string, lookup: Map<string, string>): 
 
 function formatModelCategoryHint(modelId: string, isZh: boolean): string {
   const lower = modelId.toLowerCase();
-  if (lower.includes('image-to-video')) return isZh ? '图生视频' : 'Image to Video';
-  if (lower.includes('text-to-video')) return isZh ? '文生视频' : 'Text to Video';
-  if (lower.includes('text-to-image')) return isZh ? '文生图' : 'Text to Image';
-  if (lower.includes('tts') || lower.includes('speech')) return isZh ? '语音配音' : 'Voice';
-  if (lower.includes('edit')) return isZh ? '图像编辑' : 'Image Edit';
-  return isZh ? '文本与编排' : 'Text & Script';
+  if (lower.includes('image-to-video')) return tx('图生视频', 'Image to Video');
+  if (lower.includes('text-to-video')) return tx('文生视频', 'Text to Video');
+  if (lower.includes('text-to-image')) return tx('文生图', 'Text to Image');
+  if (lower.includes('tts') || lower.includes('speech')) return tx('语音配音', 'Voice');
+  if (lower.includes('edit')) return tx('图像编辑', 'Image Edit');
+  return tx('文本与编排', 'Text & Script');
 }
 
 export function UsageView({ embedded = false }: { embedded?: boolean }) {
@@ -126,9 +127,7 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
 
   const tierLabel = accountStatus?.signedIn
     ? `${planLabel ? `OpenDesign ${planLabel}` : 'OpenDesign Cloud'} · ${scope.shortBadge}`
-    : isZh
-      ? '开源本地版'
-      : 'Local Studio';
+    : tx('开源本地版', 'Local Studio');
 
   const handleRefreshAll = async () => {
     setCloudBusy(true);
@@ -179,7 +178,7 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--od-space-8)', flexWrap: 'wrap' }}>
               <h2 className="otv-section-title" style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--od-space-6)' }}>
                 <Wallet size={14} aria-hidden="true" />
-                <span>{isZh ? 'OpenDesign 云端工作区与余额' : 'OpenDesign Cloud Workspace & Balance'}</span>
+                <span>{tx('OpenDesign 云端工作区与余额', 'OpenDesign Cloud Workspace & Balance')}</span>
               </h2>
               <span
                 className={scope.isTeam ? 'otv-badge otv-badge-accent' : 'otv-badge'}
@@ -188,9 +187,7 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
                 <Building2 size={11} aria-hidden="true" />
                 <span>
                   {scope.isTeam
-                    ? isZh
-                      ? `团队 · ${scope.displayName}`
-                      : `Team · ${scope.displayName}`
+                    ? tx('团队 · {0}', 'Team · {0}', [scope.displayName])
                     : scope.kindLabel}
                 </span>
               </span>
@@ -206,7 +203,7 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
                   style={{ minWidth: 190, maxWidth: 260 }}
                   value={activeWorkspaceId}
                   testId="usage-workspace-select"
-                  ariaLabel={isZh ? '切换计费工作区' : 'Switch billing workspace'}
+                  ariaLabel={tx('切换计费工作区', 'Switch billing workspace')}
                   onValueChange={async (nextWorkspaceId) => {
                     if (!nextWorkspaceId || nextWorkspaceId === activeWorkspaceId) return;
                     setCloudBusy(true);
@@ -218,9 +215,7 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
                         ? ` (${formatUsd(updated.billing.balanceUsd)})`
                         : '';
                       pushToast(
-                        isZh
-                          ? `已切换至${nextScope.kindLabel}「${nextScope.displayName}」${balText}`
-                          : `Switched to ${nextScope.kindLabel}: ${nextScope.displayName}${balText}`,
+                        tx('已切换至{0}「{1}」{2}', 'Switched to {0}: {1}{2}', [nextScope.kindLabel, nextScope.displayName, balText]),
                         'success',
                       );
                     }
@@ -240,7 +235,7 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
                 icon={cloudBusy ? undefined : <RefreshCw size={12} aria-hidden="true" />}
                 onClick={() => void handleRefreshAll()}
               >
-                <span>{isZh ? '刷新余额' : 'Refresh balance'}</span>
+                <span>{tx('刷新余额', 'Refresh balance')}</span>
               </Button>
             </div>
           </div>
@@ -249,70 +244,50 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
             <div className="otv-kpi-cell">
               <span className="otv-kpi-label">
                 {scope.isTeam
-                  ? isZh
-                    ? `云端可用余额（${scope.displayName}）`
-                    : `Cloud Balance (${scope.displayName})`
-                  : isZh
-                    ? '云端可用余额（个人空间）'
-                    : 'Cloud Balance (Personal)'}
+                  ? tx('云端可用余额（{0}）', 'Cloud Balance ({0})', [scope.displayName])
+                  : tx('云端可用余额（个人空间）', 'Cloud Balance (Personal)')}
               </span>
               <div className="otv-kpi-value" data-testid="usage-cloud-balance">
                 {billing ? formatUsd(billing.balanceUsd) : '—'}
               </div>
               <span className="otv-kpi-sub">
                 {billing
-                  ? isZh
-                    ? 'OpenDesign 云端实时可用余额（独立于本地估算）'
-                    : 'Live OpenDesign cloud balance (separate from local estimates)'
+                  ? tx('OpenDesign 云端实时可用余额（独立于本地估算）', 'Live OpenDesign cloud balance (separate from local estimates)')
                   : accountStatus.billingSyncWarning
-                    ? isZh
-                      ? '云端余额暂未同步，请点击「刷新余额」重试'
-                      : 'Balance sync failed — click Refresh balance'
-                    : isZh
-                      ? '点击「刷新余额」拉取实时额度'
-                      : 'Click Refresh balance to sync live quota'}
+                    ? tx('云端余额暂未同步，请点击「刷新余额」重试', 'Balance sync failed — click Refresh balance')
+                    : tx('点击「刷新余额」拉取实时额度', 'Click Refresh balance to sync live quota')}
               </span>
             </div>
 
             <div className="otv-kpi-cell">
               <span className="otv-kpi-label">
-                {isZh ? '当前计费主体' : 'Active Billing Scope'}
+                {tx('当前计费主体', 'Active Billing Scope')}
               </span>
               <div className="otv-kpi-value" style={{ fontSize: 'var(--od-text-lg)' }}>
                 {scope.displayName}
               </div>
               <span className="otv-kpi-sub">
                 {scope.isTeam
-                  ? isZh
-                    ? `团队共享计费${accountStatus.workspaceRole ? ` · ${accountStatus.workspaceRole}` : ''}`
-                    : `Team billing${accountStatus.workspaceRole ? ` · ${accountStatus.workspaceRole}` : ''}`
-                  : isZh
-                    ? `个人账号 · ${accountStatus.email ?? 'OpenDesign'}`
-                    : `Personal · ${accountStatus.email ?? 'OpenDesign'}`}
+                  ? tx('团队共享计费{0}', 'Team billing{0}', [accountStatus.workspaceRole ? ` · ${accountStatus.workspaceRole}` : ''])
+                  : tx('个人账号 · {0}', 'Personal · {0}', [accountStatus.email ?? 'OpenDesign'])}
               </span>
             </div>
 
             <div className="otv-kpi-cell">
               <span className="otv-kpi-label">
-                {isZh ? '套餐与积分构成' : 'Plan & Credit Breakdown'}
+                {tx('套餐与积分构成', 'Plan & Credit Breakdown')}
               </span>
               <div className="otv-kpi-value" style={{ fontSize: 'var(--od-text-lg)' }}>
-                {planLabel ?? (isZh ? '按量计费' : 'Pay-as-you-go')}
+                {planLabel ?? (tx('按量计费', 'Pay-as-you-go'))}
               </div>
               <span className="otv-kpi-sub">
                 {billing &&
                 (billing.subscriptionCreditsUsd !== undefined ||
                   billing.rechargeCreditsUsd !== undefined)
-                  ? isZh
-                    ? `套餐 ${formatUsd(billing.subscriptionCreditsUsd ?? 0)} · 非订阅/充值 ${formatUsd(billing.rechargeCreditsUsd ?? 0)}`
-                    : `Plan ${formatUsd(billing.subscriptionCreditsUsd ?? 0)} · Credits ${formatUsd(billing.rechargeCreditsUsd ?? 0)}`
+                  ? tx('套餐 {0} · 非订阅/充值 {1}', 'Plan {0} · Credits {1}', [formatUsd(billing.subscriptionCreditsUsd ?? 0), formatUsd(billing.rechargeCreditsUsd ?? 0)])
                   : billing?.planStatus
-                    ? isZh
-                      ? `订阅状态：${billing.planStatus}${billing.billingInterval ? ` (${billing.billingInterval})` : ''}`
-                      : `Status: ${billing.planStatus}${billing.billingInterval ? ` (${billing.billingInterval})` : ''}`
-                    : isZh
-                      ? '按当前所选工作区权限计费'
-                      : 'Billed under active workspace permissions'}
+                    ? tx('订阅状态：{0}{1}', 'Status: {0}{1}', [billing.planStatus, billing.billingInterval ? ` (${billing.billingInterval})` : ''])
+                    : tx('按当前所选工作区权限计费', 'Billed under active workspace permissions')}
               </span>
             </div>
           </div>
@@ -328,7 +303,7 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
               ${summary.totalCostUsd.toFixed(4)}
             </div>
             <span className="otv-kpi-sub">
-              {isZh ? '本地画布估算累计（非云端余额）' : 'Estimated local spend (not cloud balance)'}
+              {tx('本地画布估算累计（非云端余额）', 'Estimated local spend (not cloud balance)')}
             </span>
           </div>
 
@@ -336,7 +311,7 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
             <span className="otv-kpi-label">{t.usage.totalGenerations}</span>
             <div className="otv-kpi-value">{summary.totalGenerations}</div>
             <span className="otv-kpi-sub">
-              {isZh ? '多模态生成调用' : 'Total generation runs'}
+              {tx('多模态生成调用', 'Total generation runs')}
             </span>
           </div>
 
@@ -346,7 +321,7 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
               ${summary.estimatedSeedanceBaselineUsd.toFixed(4)}
             </div>
             <span className="otv-kpi-sub">
-              {isZh ? '旗舰基准同等用量' : 'Equivalent flagship cost'}
+              {tx('旗舰基准同等用量', 'Equivalent flagship cost')}
             </span>
           </div>
         </div>
@@ -359,12 +334,8 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
             </span>
             <span className="otv-savings-pass-pct">
               {summary.savingsPercent > 0
-                ? isZh
-                  ? `已省 ${summary.savingsPercent.toFixed(1)}%`
-                  : `${summary.savingsPercent.toFixed(1)}% saved`
-                : isZh
-                  ? '1/10 成本路由'
-                  : '1/10-Cost Routing'}
+                ? tx('已省 {0}%', '{0}% saved', [summary.savingsPercent.toFixed(1)])
+                : tx('1/10 成本路由', '1/10-Cost Routing')}
             </span>
           </div>
 
@@ -381,7 +352,7 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
               className="otv-savings-pass-link"
               onClick={() => openModal('pricing')}
             >
-              <span>{isZh ? '查看会员权益' : 'View privileges'}</span>
+              <span>{tx('查看会员权益', 'View privileges')}</span>
               <ArrowRight size={12} />
             </Button>
           </div>
@@ -394,9 +365,7 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
           <h2 className="otv-section-title">{t.usage.byModality}</h2>
           {modalityEntries.length > 0 && (
             <span className="otv-section-meta">
-              {isZh
-                ? `共 ${modalityEntries.length} 类创作模态`
-                : `${modalityEntries.length} creative modalities`}
+              {tx('共 {0} 类创作模态', '{0} creative modalities', [modalityEntries.length])}
             </span>
           )}
         </div>
@@ -445,7 +414,7 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
                       ${stats.costUsd.toFixed(4)}
                     </div>
                     <div className="otv-modality-item-meta">
-                      {isZh ? `${stats.count} 次 · ${pct}%` : `${stats.count} runs · ${pct}%`}
+                      {tx('{0} 次 · {1}%', '{0} runs · {1}%', [stats.count, pct])}
                     </div>
                   </div>
                 );
@@ -461,7 +430,7 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
           <div className="otv-section-head">
             <h2 className="otv-section-title">{t.usage.byProject}</h2>
             <span className="otv-section-meta">
-              {isZh ? `${sortedProjects.length} 个项目` : `${sortedProjects.length} projects`}
+              {tx('{0} 个项目', '{0} projects', [sortedProjects.length])}
             </span>
           </div>
 
@@ -491,7 +460,7 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
                       <span className="otv-ledger-title">{row.projectName}</span>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--od-space-10)' }}>
                         <span className="otv-ledger-sub">
-                          {row.generations} {isZh ? '次生成' : 'runs'}
+                          {row.generations} {tx('次生成', 'runs')}
                         </span>
                         {ratio > 0 && (
                           <span className="otv-ledger-bar-track" aria-hidden="true">
@@ -518,7 +487,7 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
           <div className="otv-section-head">
             <h2 className="otv-section-title">{t.usage.byModel}</h2>
             <span className="otv-section-meta">
-              {isZh ? `按花费排序` : 'Ranked by spend'}
+              {tx('按花费排序', 'Ranked by spend')}
             </span>
           </div>
 
@@ -548,7 +517,7 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
                     </div>
                     <div className="otv-ledger-right">
                       <span className="otv-ledger-count">
-                        {isZh ? `${m.count} 次` : `${m.count}x`}
+                        {tx('{0} 次', '{0}x', [m.count])}
                       </span>
                       <span className="otv-ledger-cost">${m.costUsd.toFixed(4)}</span>
                     </div>

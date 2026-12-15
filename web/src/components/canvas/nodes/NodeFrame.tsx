@@ -16,6 +16,7 @@ import { getNodeTypeIcon } from '../../drawers/NodeListDrawer';
 import { useCanvasInteraction } from '../CanvasInteractionContext';
 import { NodeActions } from './NodeActions';
 
+import { tx } from '@/i18n/runtime';
 interface NodeFrameProps {
   id: string;
   nodeType: NodeType;
@@ -187,10 +188,8 @@ export const NodeFrame: React.FC<NodeFrameProps> = ({
               className="otv-badge otv-badge-stale otv-node-stale-pill nodrag"
               title={
                 data.staleReason
-                  ? `${data.staleReason}（${isZh ? '点击重新生成' : 'Click to refresh'}）`
-                  : isZh
-                    ? '上游已变更，点击刷新此节点'
-                    : 'Upstream changed, click to refresh'
+                  ? `${data.staleReason}（${tx('点击重新生成', 'Click to refresh')}）`
+                  : tx('上游已变更，点击刷新此节点', 'Upstream changed, click to refresh')
               }
               onClick={(e) => {
                 e.stopPropagation();
@@ -198,7 +197,7 @@ export const NodeFrame: React.FC<NodeFrameProps> = ({
               }}
             >
               <RefreshCw size={10} aria-hidden="true" />
-              <span>{isZh ? '上游已更新' : 'Stale'}</span>
+              <span>{tx('上游已更新', 'Stale')}</span>
             </Button>
           )}
           {eyebrowRight && <span className="otv-node-eyebrow-meta">{eyebrowRight}</span>}
@@ -211,7 +210,7 @@ export const NodeFrame: React.FC<NodeFrameProps> = ({
 
       {inputPorts.map((port, idx) => {
         const topPct = `${((idx + 1) / (inputPorts.length + 1)) * 100}%`;
-        const portLabel = isZh ? port.labelZh : port.labelEn;
+        const portLabel = tx(port.labelZh, port.labelEn);
         const compatClass = getPortCompatClass(port, 'target');
         return (
           <Handle
@@ -226,9 +225,7 @@ export const NodeFrame: React.FC<NodeFrameProps> = ({
               compatClass,
             )}
             title={
-              isZh
-                ? `${portLabel}（点击添加上游节点，或拖线连接）`
-                : `${portLabel} (Click to add upstream or drag to connect)`
+              tx('{0}（点击添加上游节点，或拖线连接）', '{0} (Click to add upstream or drag to connect)', [portLabel])
             }
             onMouseDown={handlePortMouseDown}
             onClick={(e) => handlePortClick(e, 'upstream', port)}
@@ -247,7 +244,7 @@ export const NodeFrame: React.FC<NodeFrameProps> = ({
           <div className="otv-node-running-veil">
             <div role="status" className="otv-node-running-pill">
               <Loader2 size={13} className="otv-spin" />
-              <span>{data.status === 'queued' ? (isZh ? '排队中…' : 'Queued…') : isZh ? '生成中…' : 'Generating…'}</span>
+              <span>{data.status === 'queued' ? (tx('排队中…', 'Queued…')) : tx('生成中…', 'Generating…')}</span>
             </div>
           </div>
         )}
@@ -260,18 +257,12 @@ export const NodeFrame: React.FC<NodeFrameProps> = ({
               <AlertCircle size={12} className="otv-node-error-icon" />
               <span>
                 {data.errorCode === 'insufficient_balance'
-                  ? isZh
-                    ? 'OpenDesign 额度不足，本次未扣费'
-                    : 'OpenDesign credits exhausted (not charged)'
+                  ? tx('OpenDesign 额度不足，本次未扣费', 'OpenDesign credits exhausted (not charged)')
                   : data.errorCode === 'tier_limit_exceeded'
-                    ? isZh
-                      ? '当前套餐不含该多模态权益（Go Plus 起解锁图/视/音）'
-                      : 'Current plan does not include this multimodal tier (Go Plus+)'
+                    ? tx('当前套餐不含该多模态权益（Go Plus 起解锁图/视/音）', 'Current plan does not include this multimodal tier (Go Plus+)')
                     : data.errorCode === 'auth_expired'
-                      ? isZh
-                        ? 'OpenDesign 登录已过期，提示词已保留'
-                        : 'OpenDesign session expired (prompt preserved)'
-                      : data.errorMessage || (isZh ? '生成失败，请重试' : 'Generation failed. Try again.')}
+                      ? tx('OpenDesign 登录已过期，提示词已保留', 'OpenDesign session expired (prompt preserved)')
+                      : data.errorMessage || (tx('生成失败，请重试', 'Generation failed. Try again.'))}
               </span>
             </div>
             {(data.errorCode === 'insufficient_balance' ||
@@ -291,7 +282,7 @@ export const NodeFrame: React.FC<NodeFrameProps> = ({
                     size="sm"
                     icon={<ArrowUpRight size={11} aria-hidden="true" />}
                   >
-                    <span>{isZh ? '充值 / 升级' : 'Top up / Upgrade'}</span>
+                    <span>{tx('充值 / 升级', 'Top up / Upgrade')}</span>
                   </AttributedOutboundLink>
                 )}
                 {data.errorCode === 'tier_limit_exceeded' && (
@@ -305,7 +296,7 @@ export const NodeFrame: React.FC<NodeFrameProps> = ({
                     size="sm"
                     icon={<ArrowUpRight size={11} aria-hidden="true" />}
                   >
-                    <span>{isZh ? '升级 Plus 解锁' : 'Upgrade to Plus'}</span>
+                    <span>{tx('升级 Plus 解锁', 'Upgrade to Plus')}</span>
                   </AttributedOutboundLink>
                 )}
                 {data.errorCode === 'auth_expired' && (
@@ -316,7 +307,7 @@ export const NodeFrame: React.FC<NodeFrameProps> = ({
                     icon={<LogIn size={11} aria-hidden="true" />}
                     onClick={() => void loginOpenDesign({ hookId: 'session_expired_401' })}
                   >
-                    <span>{isZh ? '重新登录' : 'Sign in again'}</span>
+                    <span>{tx('重新登录', 'Sign in again')}</span>
                   </Button>
                 )}
                 {data.errorCode !== 'auth_expired' && (
@@ -327,7 +318,7 @@ export const NodeFrame: React.FC<NodeFrameProps> = ({
                     icon={<KeyRound size={11} aria-hidden="true" />}
                     onClick={() => openSettings('providers')}
                   >
-                    <span>{isZh ? '切 BYOK' : 'Use BYOK'}</span>
+                    <span>{tx('切 BYOK', 'Use BYOK')}</span>
                   </Button>
                 )}
               </div>
@@ -338,7 +329,7 @@ export const NodeFrame: React.FC<NodeFrameProps> = ({
 
       {outputPorts.map((port, idx) => {
         const topPct = `${((idx + 1) / (outputPorts.length + 1)) * 100}%`;
-        const portLabel = isZh ? port.labelZh : port.labelEn;
+        const portLabel = tx(port.labelZh, port.labelEn);
         const compatClass = getPortCompatClass(port, 'source');
         return (
           <Handle
@@ -353,9 +344,7 @@ export const NodeFrame: React.FC<NodeFrameProps> = ({
               compatClass,
             )}
             title={
-              isZh
-                ? `${portLabel}（点击添加下游节点，或拖线连接）`
-                : `${portLabel} (Click to spawn downstream or drag to connect)`
+              tx('{0}（点击添加下游节点，或拖线连接）', '{0} (Click to spawn downstream or drag to connect)', [portLabel])
             }
             onMouseDown={handlePortMouseDown}
             onClick={(e) => handlePortClick(e, 'downstream', port)}

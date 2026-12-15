@@ -48,6 +48,7 @@ import {
   formatWorkspaceOptionLabel,
   formatWorkspaceScope,
 } from '../../utils/accountBilling';
+import { tx } from '@/i18n/runtime';
 import './canvas-subbar.css';
 
 interface PendingCanvasDelete {
@@ -74,7 +75,7 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
   const saveStatus = useCanvasSaveStatus();
   const projectSync = useAppStore((s) => s.syncState);
   const syncState = saveStatus === 'synced' ? projectSync : saveStatus;
-  const saveFailed = locale === 'zh-CN' ? '保存失败' : 'Save failed';
+  const saveFailed = tx('保存失败', 'Save failed');
   const jobs = useAppStore((s) => s.jobs);
   const agentTasks = useAppStore((s) => s.agentTasks);
   const openAgentTask = useAppStore((s) => s.openAgentTask);
@@ -196,7 +197,7 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
     : 'L';
   const syncLabel = syncState === 'error' ? t.workspace.syncFailed
     : syncState === 'syncing' ? t.workspace.syncing : t.workspace.synced;
-  const jobsLabel = isZh ? '任务队列' : 'Jobs';
+  const jobsLabel = tx('任务队列', 'Jobs');
   const jobsTitle = totalRunningCount ? `${jobsLabel} (${totalRunningCount})` : jobsLabel;
   const scope = formatWorkspaceScope(accountStatus, isZh);
   const planLabel = formatPlanTierLabel(accountStatus?.plan ?? accountStatus?.billing?.planTier, isZh);
@@ -257,7 +258,7 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
               style={{ maxWidth: 180 }}
               menuStyle={{ maxWidth: 260 }}
               value={project.id}
-              ariaLabel={locale === 'zh-CN' ? '切换项目' : 'Switch project'}
+              ariaLabel={tx('切换项目', 'Switch project')}
               onValueChange={(nextId) => {
                 void navigate(buildWorkspacePath(nextId, viewMode));
               }}
@@ -267,13 +268,13 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
               type="button"
               variant="ghost"
               size="xs"
-              title={locale === 'zh-CN' ? '新建项目' : 'New project'}
-              aria-label={locale === 'zh-CN' ? '新建项目' : 'New project'}
+              title={tx('新建项目', 'New project')}
+              aria-label={tx('新建项目', 'New project')}
               icon={<Plus size={13} aria-hidden="true" />}
               onClick={async () => {
                 if (!await confirmCanvasLeave()) return;
                 const created = await createProject({
-                  name: locale === 'zh-CN' ? `短剧画布 ${projects.length + 1}` : `Drama Canvas ${projects.length + 1}`,
+                  name: tx('短剧画布 {0}', 'Drama Canvas {0}', [projects.length + 1]),
                   kind: 'short-drama',
                   aspectRatio: '9:16',
                 });
@@ -347,8 +348,8 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
                 type="button"
                 variant="ghost"
                 size="sm"
-                title={locale === 'zh-CN' ? '切换画布' : 'Switch canvas'}
-                aria-label={locale === 'zh-CN' ? '切换画布' : 'Switch canvas'}
+                title={tx('切换画布', 'Switch canvas')}
+                aria-label={tx('切换画布', 'Switch canvas')}
                 icon={<ChevronDown size={14} aria-hidden="true" />}
                 data-testid="canvas-switcher-btn"
               />
@@ -481,7 +482,7 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
             data-testid="retry-canvas-save"
             onClick={() => void flushCanvasSaves()}
           >
-            {saveFailed} · {locale === 'zh-CN' ? '重试' : 'Retry'}
+            {saveFailed} · {tx('重试', 'Retry')}
           </Button>
         ) : (
           <span
@@ -541,7 +542,7 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
             {agentTasks.length > 0 && (
               <>
                 <PopoverTitle style={{ fontSize: 'var(--od-text-sm)' }}>
-                  {locale === 'zh-CN' ? 'Agent 任务' : 'Agent Tasks'}
+                  {tx('Agent 任务', 'Agent Tasks')}
                 </PopoverTitle>
                 {agentTasks.slice(0, 5).map((task) => (
                   <div
@@ -597,8 +598,8 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
                         variant="ghost"
                         size="sm"
                         onClick={() => void stopAgentSession(task.projectId, task.id)}
-                        title={locale === 'zh-CN' ? '停止 Agent 任务' : 'Stop Agent task'}
-                        aria-label={locale === 'zh-CN' ? '停止 Agent 任务' : 'Stop Agent task'}
+                        title={tx('停止 Agent 任务', 'Stop Agent task')}
+                        aria-label={tx('停止 Agent 任务', 'Stop Agent task')}
                         icon={<X size={12} aria-hidden="true" />}
                       />
                     )}
@@ -608,7 +609,7 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
             )}
 
             <PopoverTitle style={{ fontSize: 'var(--od-text-sm)' }}>
-              {locale === 'zh-CN' ? '生成与渲染队列' : 'Render Jobs'}
+              {tx('生成与渲染队列', 'Render Jobs')}
             </PopoverTitle>
             {jobs.length === 0 ? (
               <div
@@ -696,21 +697,13 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
                 data-testid="canvas-cost-pill"
                 title={
                   accountStatus?.signedIn && cloudBilling
-                    ? isZh
-                      ? `OpenDesign 云端余额（${scope.kindLabel}：${scope.displayName} ${formatUsd(cloudBilling.balanceUsd)}）· 本项目预估花费 ${formatUsd(projectSpendUsd)}`
-                      : `OpenDesign Cloud Balance (${scope.kindLabel}: ${scope.displayName} ${formatUsd(cloudBilling.balanceUsd)}) · Est. project spend ${formatUsd(projectSpendUsd)}`
-                    : isZh
-                      ? `本项目本地估算花费 ${formatUsd(projectSpendUsd)}（非云端余额）`
-                      : `Estimated local project spend ${formatUsd(projectSpendUsd)} (not cloud balance)`
+                    ? tx('OpenDesign 云端余额（{0}：{1} {2}）· 本项目预估花费 {3}', 'OpenDesign Cloud Balance ({0}: {1} {2}) · Est. project spend {3}', [scope.kindLabel, scope.displayName, formatUsd(cloudBilling.balanceUsd), formatUsd(projectSpendUsd)])
+                    : tx('本项目本地估算花费 {0}（非云端余额）', 'Estimated local project spend {0} (not cloud balance)', [formatUsd(projectSpendUsd)])
                 }
                 aria-label={
                   accountStatus?.signedIn && cloudBilling
-                    ? isZh
-                      ? '查看 OpenDesign 云端余额与工作区'
-                      : 'Inspect OpenDesign cloud balance and workspace'
-                    : isZh
-                      ? '查看本项目预估花费'
-                      : 'Inspect estimated project spend'
+                    ? tx('查看 OpenDesign 云端余额与工作区', 'Inspect OpenDesign cloud balance and workspace')
+                    : tx('查看本项目预估花费', 'Inspect estimated project spend')
                 }
               >
                 {accountStatus?.signedIn && cloudBilling ? (
@@ -724,7 +717,7 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
                         whiteSpace: 'nowrap',
                       }}
                     >
-                      {scope.isTeam ? scope.shortBadge : isZh ? '余额' : 'Bal'}
+                      {scope.isTeam ? scope.shortBadge : tx('余额', 'Bal')}
                     </span>
                     <span style={{ fontVariantNumeric: 'tabular-nums' }}>
                       {formatCompactUsd(cloudBilling.balanceUsd)}
@@ -733,7 +726,7 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
                 ) : (
                   <>
                     <DollarSign size={12} aria-hidden="true" />
-                    <span>{isZh ? '项目估算' : 'Est.'}</span>
+                    <span>{tx('项目估算', 'Est.')}</span>
                     <span style={{ fontVariantNumeric: 'tabular-nums' }}>
                       {projectSpendUsd.toFixed(4)}
                     </span>
@@ -763,7 +756,7 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--od-space-8)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--od-space-6)', minWidth: 0 }}>
                     <PopoverTitle style={{ fontSize: 'var(--od-text-sm)' }}>
-                      {isZh ? 'OpenDesign 云端余额' : 'OpenDesign Cloud Balance'}
+                      {tx('OpenDesign 云端余额', 'OpenDesign Cloud Balance')}
                     </PopoverTitle>
                     {planLabel && <span className="otv-badge">{planLabel}</span>}
                   </div>
@@ -773,8 +766,8 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
                     size="sm"
                     disabled={billingBusy}
                     data-testid="canvas-refresh-balance-btn"
-                    title={isZh ? '刷新工作区与余额' : 'Refresh workspace & balance'}
-                    aria-label={isZh ? '刷新工作区与余额' : 'Refresh workspace & balance'}
+                    title={tx('刷新工作区与余额', 'Refresh workspace & balance')}
+                    aria-label={tx('刷新工作区与余额', 'Refresh workspace & balance')}
                     icon={<RefreshCw size={12} aria-hidden="true" />}
                     onClick={async () => {
                       setBillingBusy(true);
@@ -802,9 +795,7 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
                       <Building2 size={11} aria-hidden="true" />
                       <span>
                         {scope.isTeam
-                          ? isZh
-                            ? `团队 · ${scope.displayName}`
-                            : `Team · ${scope.displayName}`
+                          ? tx('团队 · {0}', 'Team · {0}', [scope.displayName])
                           : scope.kindLabel}
                       </span>
                     </span>
@@ -824,15 +815,9 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
                     {cloudBilling
                       ? cloudBilling.subscriptionCreditsUsd !== undefined ||
                         cloudBilling.rechargeCreditsUsd !== undefined
-                        ? isZh
-                          ? `套餐 ${formatUsd(cloudBilling.subscriptionCreditsUsd ?? 0)} · 非订阅/充值 ${formatUsd(cloudBilling.rechargeCreditsUsd ?? 0)}`
-                          : `Plan ${formatUsd(cloudBilling.subscriptionCreditsUsd ?? 0)} · Credits ${formatUsd(cloudBilling.rechargeCreditsUsd ?? 0)}`
-                        : isZh
-                          ? `当前扣费归属：${scope.kindLabel}「${scope.displayName}」`
-                          : `Billed to: ${scope.kindLabel} “${scope.displayName}”`
-                      : isZh
-                        ? '云端余额暂未同步，请点击右上角刷新重试'
-                        : 'Cloud balance unavailable — click refresh to retry'}
+                        ? tx('套餐 {0} · 非订阅/充值 {1}', 'Plan {0} · Credits {1}', [formatUsd(cloudBilling.subscriptionCreditsUsd ?? 0), formatUsd(cloudBilling.rechargeCreditsUsd ?? 0)])
+                        : tx('当前扣费归属：{0}「{1}」', 'Billed to: {0} “{1}”', [scope.kindLabel, scope.displayName])
+                      : tx('云端余额暂未同步，请点击右上角刷新重试', 'Cloud balance unavailable — click refresh to retry')}
                   </div>
 
                   {workspaces.length > 1 && (
@@ -842,7 +827,7 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
                       disabled={billingBusy}
                       value={activeWorkspaceId}
                       testId="canvas-workspace-select"
-                      ariaLabel={isZh ? '切换计费工作区' : 'Switch billing workspace'}
+                      ariaLabel={tx('切换计费工作区', 'Switch billing workspace')}
                       onValueChange={async (nextWorkspaceId) => {
                         if (!nextWorkspaceId || nextWorkspaceId === activeWorkspaceId) return;
                         setBillingBusy(true);
@@ -854,9 +839,7 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
                             ? ` (${formatUsd(updated.billing.balanceUsd)})`
                             : '';
                           pushToast(
-                            isZh
-                              ? `已切换至${nextScope.kindLabel}「${nextScope.displayName}」${balText}`
-                              : `Switched to ${nextScope.kindLabel}: ${nextScope.displayName}${balText}`,
+                            tx('已切换至{0}「{1}」{2}', 'Switched to {0}: {1}{2}', [nextScope.kindLabel, nextScope.displayName, balText]),
                             'success',
                           );
                         }
@@ -876,7 +859,7 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--od-space-4)' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--od-space-8)' }}>
                 <span style={{ fontSize: 'var(--od-text-sm)', fontWeight: 500 }}>
-                  {isZh ? '本项目预估花费' : 'Project spend (local est.)'}
+                  {tx('本项目预估花费', 'Project spend (local est.)')}
                 </span>
                 <span
                   data-testid="canvas-popover-project-spend"
@@ -890,9 +873,7 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
                 </span>
               </div>
               <span className="otv-subtle" style={{ fontSize: 'var(--od-text-xs)' }}>
-                {isZh
-                  ? '根据当前项目画布节点模型估算累计，与 OpenDesign 云端实时余额独立统计。'
-                  : 'Estimated from local canvas node runs, tracked separately from cloud balance.'}
+                {tx('根据当前项目画布节点模型估算累计，与 OpenDesign 云端实时余额独立统计。', 'Estimated from local canvas node runs, tracked separately from cloud balance.')}
               </span>
             </div>
 
@@ -907,7 +888,7 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
                   openModal('settings', 'usage');
                 }}
               >
-                <span>{isZh ? '订阅与用量' : 'Usage & billing'}</span>
+                <span>{tx('订阅与用量', 'Usage & billing')}</span>
               </Button>
               <Button
                 type="button"
@@ -919,7 +900,7 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
                   openModal('settings', 'account');
                 }}
               >
-                <span>{isZh ? '账号与工作区' : 'Account'}</span>
+                <span>{tx('账号与工作区', 'Account')}</span>
               </Button>
             </div>
           </PopoverContent>
@@ -932,8 +913,8 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
             size="sm"
             icon={<Bot size={14} aria-hidden="true" />}
             onClick={() => setAgentDock('sidebar')}
-            title={locale === 'zh-CN' ? '打开 Agent 导演助手' : 'Open Super Agent'}
-            aria-label={locale === 'zh-CN' ? '打开 Agent 导演助手' : 'Open Super Agent'}
+            title={tx('打开 Agent 导演助手', 'Open Super Agent')}
+            aria-label={tx('打开 Agent 导演助手', 'Open Super Agent')}
             data-testid="reopen-agent-btn"
           >
             <span className="otv-hide-compact">Agent</span>
@@ -946,11 +927,11 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
             variant="secondary"
             size="md"
             icon={<LogIn size={13} aria-hidden="true" />}
-            aria-label={locale === 'zh-CN' ? '登录' : 'Sign in'}
+            aria-label={tx('登录', 'Sign in')}
             data-testid="canvas-header-signin-btn"
             onClick={() => void loginOpenDesign({ hookId: 'canvas_avatar_signin' })}
           >
-            <span className="otv-hide-compact">{locale === 'zh-CN' ? '登录' : 'Sign in'}</span>
+            <span className="otv-hide-compact">{tx('登录', 'Sign in')}</span>
           </Button>
         )}
 
@@ -986,7 +967,7 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
               {accountStatus?.signedIn && (
                 <div className="otv-subtle" style={{ fontSize: 'var(--od-text-xs)', marginTop: 'var(--od-space-2)' }}>
                   {scope.isTeam
-                    ? `${isZh ? '团队' : 'Team'} · ${scope.displayName}`
+                    ? `${tx('团队', 'Team')} · ${scope.displayName}`
                     : scope.kindLabel}
                   {cloudBilling ? ` · ${formatUsd(cloudBilling.balanceUsd)}` : ''}
                 </div>
@@ -997,7 +978,7 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
               icon={<Building2 size={14} aria-hidden="true" />}
               onClick={() => openModal('settings', 'account')}
             >
-              {isZh ? '账号与工作区' : 'Account & workspace'}
+              {tx('账号与工作区', 'Account & workspace')}
             </DropdownItem>
             <DropdownItem
               icon={<Settings size={14} aria-hidden="true" />}
@@ -1068,13 +1049,13 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
                 className="otv-input"
                 value={templateName}
                 onChange={(e) => setTemplateName(e.target.value)}
-                placeholder={locale === 'zh-CN' ? '模板名称' : 'Template name'}
+                placeholder={tx('模板名称', 'Template name')}
               />
               <input
                 className="otv-input"
                 value={templateDesc}
                 onChange={(e) => setTemplateDesc(e.target.value)}
-                placeholder={locale === 'zh-CN' ? '简短描述（可选）' : 'Short description (optional)'}
+                placeholder={tx('简短描述（可选）', 'Short description (optional)')}
               />
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--od-space-6)' }}>
                 <Button
@@ -1132,7 +1113,7 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
           aria-label={t.workspace.exportSettings}
           data-testid="export-settings-btn"
         >
-          <span className="otv-hide-compact">{hostChrome ? (locale === 'zh-CN' ? '导出' : 'Export') : t.workspace.exportSettings}</span>
+          <span className="otv-hide-compact">{hostChrome ? (tx('导出', 'Export')) : t.workspace.exportSettings}</span>
         </Button>
       </div>
 

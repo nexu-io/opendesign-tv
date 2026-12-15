@@ -40,6 +40,7 @@ import {
 import { SelectDropdown } from '@/components/common/SelectDropdown';
 import { useAppStore } from '@/store/useAppStore';
 import { NodeFrame } from './NodeFrame';
+import { tx, txLabel } from '@/i18n/runtime';
 
 const STAGE3D_STYLE_ID = 'otv-stage3d-node-styles';
 
@@ -265,28 +266,28 @@ function makeDefaultCameras(isZh: boolean): Stage3DCameraPin[] {
   return [
     {
       id: 'cam-1',
-      label: isZh ? 'Cam 1 全景' : 'Cam 1 Wide',
+      label: tx('Cam 1 全景', 'Cam 1 Wide'),
       position: [3.8, 2.4, 4.2],
       target: [0, 1.0, 0],
       fov: 45,
     },
     {
       id: 'cam-2',
-      label: isZh ? 'Cam 2 过肩' : 'Cam 2 OTS',
+      label: tx('Cam 2 过肩', 'Cam 2 OTS'),
       position: [-1.8, 1.65, 2.2],
       target: [0.6, 1.25, -0.3],
       fov: 40,
     },
     {
       id: 'cam-3',
-      label: isZh ? 'Cam 3 低仰拍' : 'Cam 3 Low',
+      label: tx('Cam 3 低仰拍', 'Cam 3 Low'),
       position: [1.6, 0.55, 2.6],
       target: [0, 1.6, 0],
       fov: 42,
     },
     {
       id: 'cam-4',
-      label: isZh ? 'Cam 4 俯拍' : 'Cam 4 Top',
+      label: tx('Cam 4 俯拍', 'Cam 4 Top'),
       position: [0.2, 5.2, 1.8],
       target: [0, 0.5, 0],
       fov: 48,
@@ -298,7 +299,7 @@ function makeDefaultActors(isZh: boolean): Stage3DActor[] {
   return [
     {
       id: 'actor-a',
-      label: isZh ? '主角 A' : 'Hero A',
+      label: tx('主角 A', 'Hero A'),
       color: '#22d3ee',
       position: [-0.8, 0, 0.3],
       rotationY: 0.4,
@@ -306,7 +307,7 @@ function makeDefaultActors(isZh: boolean): Stage3DActor[] {
     },
     {
       id: 'actor-b',
-      label: isZh ? '角色 B' : 'Actor B',
+      label: tx('角色 B', 'Actor B'),
       color: '#fb7185',
       position: [0.8, 0, -0.3],
       rotationY: -2.6,
@@ -441,7 +442,7 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
 
   const stage = useMemo(
     () => resolveStageState(nodeData.stage3d, isZh),
-    [nodeData.stage3d, isZh],
+    [nodeData.stage3d, isZh, locale],
   );
 
   const [presets, setPresets] = useState<ScultaPreset[]>([]);
@@ -558,7 +559,7 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
 
   const handleBuildPreset = async () => {
     if (!project) {
-      pushToast(isZh ? '请先打开一个项目' : 'Open a project first', 'warning');
+      pushToast(tx('请先打开一个项目', 'Open a project first'), 'warning');
       return;
     }
     const list = presets.length > 0 ? presets : await loadScultaPresetsOnce();
@@ -568,7 +569,7 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
     const preset = list.find((p) => p.id === selectedPresetId) ?? list[0];
     if (!preset) {
       pushToast(
-        isZh ? '无法加载 Sculta 预设，请打开 3D 工作室检查' : 'Sculta presets unavailable',
+        tx('无法加载 Sculta 预设，请打开 3D 工作室检查', 'Sculta presets unavailable'),
         'error',
       );
       return;
@@ -593,9 +594,7 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
       );
       await refreshProjectAssets(project.id);
       pushToast(
-        isZh
-          ? `3D 白模已加载：${preset.name}（${result.durationMs}ms）`
-          : `Loaded 3D set: ${preset.nameEn} (${result.durationMs}ms)`,
+        tx('3D 白模已加载：{2}（{1}ms）', 'Loaded 3D set: {0} ({1}ms)', [txLabel(preset), result.durationMs, preset.name]),
         'success',
       );
     } catch (err) {
@@ -630,7 +629,7 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
     const nextIndex = stage.cameras.length + 1;
     const newPin: Stage3DCameraPin = {
       id: `cam-${Date.now().toString(36)}`,
-      label: isZh ? `Cam ${nextIndex} 机位` : `Cam ${nextIndex}`,
+      label: tx('Cam {0} 机位', 'Cam {0}', [nextIndex]),
       position: pose.position,
       target: pose.target,
       fov: pose.fov,
@@ -640,7 +639,7 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
       activeCameraId: newPin.id,
     });
     pushToast(
-      isZh ? `已保存新机位：${newPin.label}` : `Saved camera pin: ${newPin.label}`,
+      tx('已保存新机位：{0}', 'Saved camera pin: {0}', [newPin.label]),
       'success',
     );
   };
@@ -661,9 +660,7 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
     );
     patchStage({ cameras: nextCameras });
     pushToast(
-      isZh
-        ? `已更新「${activeCamera.label}」机位视角`
-        : `Updated ${activeCamera.label} pose`,
+      tx('已更新「{0}」机位视角', 'Updated {0} pose', [activeCamera.label]),
       'info',
     );
   };
@@ -693,14 +690,14 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
 
   const handleAddActor = () => {
     if (stage.actors.length >= 6) {
-      pushToast(isZh ? '最多支持 6 名站位角色' : 'Maximum 6 blocking actors', 'info');
+      pushToast(tx('最多支持 6 名站位角色', 'Maximum 6 blocking actors'), 'info');
       return;
     }
     const idx = stage.actors.length;
     const letter = String.fromCharCode(65 + idx);
     const newActor: Stage3DActor = {
       id: `actor-${Date.now().toString(36)}`,
-      label: isZh ? `角色 ${letter}` : `Actor ${letter}`,
+      label: tx('角色 {0}', 'Actor {0}', [letter]),
       color: ACTOR_COLORS[idx % ACTOR_COLORS.length],
       position: [((idx % 3) - 1) * 1.1, 0, -0.9 - Math.floor(idx / 3) * 0.8],
       rotationY: -Math.PI / 2,
@@ -728,10 +725,10 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
     role: AssetRef['role'],
   ): Promise<AssetItem> => {
     if (!project) {
-      throw new Error(isZh ? '请先打开一个项目' : 'Open a project first');
+      throw new Error(tx('请先打开一个项目', 'Open a project first'));
     }
     if (!cameraControlRef.current || !captureRef.current) {
-      throw new Error(isZh ? '3D 视口尚未就绪' : '3D viewport is not ready');
+      throw new Error(tx('3D 视口尚未就绪', '3D viewport is not ready'));
     }
     cameraControlRef.current.setPose(
       {
@@ -744,7 +741,7 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
     await nextAnimationFrame();
     const blob = await captureRef.current();
     if (!blob) {
-      throw new Error(isZh ? '无法截取 3D 视口画面' : 'Failed to capture 3D viewport');
+      throw new Error(tx('无法截取 3D 视口画面', 'Failed to capture 3D viewport'));
     }
     const stem = (stage.presetId || 'stage3d').replace(/[^a-zA-Z0-9_-]/g, '-');
     const pinSlug = pin.id.replace(/[^a-zA-Z0-9_-]/g, '-');
@@ -768,7 +765,7 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
   // Action 1: Sync ALL saved cameras -> connected ImageNodes (create or update in-place!)
   const handleSyncAllCameras = async () => {
     if (!project) {
-      pushToast(isZh ? '请先打开一个项目' : 'Open a project first', 'warning');
+      pushToast(tx('请先打开一个项目', 'Open a project first'), 'warning');
       return;
     }
     if (syncingCams || buildingVideo || playingMove) return;
@@ -792,9 +789,7 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
         const uploaded = await capturePinPng(pin, 'reference');
         const assetRef = toAssetRef(uploaded);
 
-        const promptText = isZh
-          ? `严格保持 3D 片场「${pin.label}」机位构图、空间透视与人物站位${actorSummary ? `（${actorSummary}）` : ''}，精绘为电影级质感分镜画面`
-          : `Preserve exact 3D stage "${pin.label}" camera framing, spatial geometry and actor blocking${actorSummary ? ` (${actorSummary})` : ''}, render as cinematic film keyframe`;
+        const promptText = tx('严格保持 3D 片场「{0}」机位构图、空间透视与人物站位{2}，精绘为电影级质感分镜画面', 'Preserve exact 3D stage "{0}" camera framing, spatial geometry and actor blocking{1}, render as cinematic film keyframe', [pin.label, actorSummary ? ` (${actorSummary})` : '', actorSummary ? `（${actorSummary}）` : '']);
 
         const activeCanvas = useAppStore.getState().getActiveCanvas();
         const existingLinked =
@@ -845,9 +840,7 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
       await refreshProjectAssets(project.id);
 
       pushToast(
-        isZh
-          ? `已同步 ${updatedCameras.length} 个机位到画布（新建 ${createdCount} / 刷新 ${updatedCount}）`
-          : `Synced ${updatedCameras.length} cameras to canvas (${createdCount} new, ${updatedCount} updated)`,
+        tx('已同步 {0} 个机位到画布（新建 {1} / 刷新 {2}）', 'Synced {0} cameras to canvas ({1} new, {2} updated)', [updatedCameras.length, createdCount, updatedCount]),
         'success',
       );
     } catch (err) {
@@ -890,7 +883,7 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
   // Action 2b: Record live A -> B 3D camera blocking video (WebM -> MP4) and attach connected VideoNode
   const handleRecordMove = async () => {
     if (!project) {
-      pushToast(isZh ? '请先打开一个项目' : 'Open a project first', 'warning');
+      pushToast(tx('请先打开一个项目', 'Open a project first'), 'warning');
       return;
     }
     if (!cameraControlRef.current || !startCamera || !endCamera) return;
@@ -915,7 +908,7 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
       );
       if (!recorded) {
         pushToast(
-          isZh ? '当前浏览器不支持 Canvas 视频录制' : 'Canvas video recording is unavailable in this browser',
+          tx('当前浏览器不支持 Canvas 视频录制', 'Canvas video recording is unavailable in this browser'),
           'error',
         );
         return;
@@ -951,49 +944,37 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
         connectFromId: id,
         position: { x: originPos.x + 480, y: originPos.y + 40 },
         data: {
-          label: isZh
-            ? `3D 运镜白模 · ${startCamera.label} → ${endCamera.label}`
-            : `3D Blocking Move · ${startCamera.label} → ${endCamera.label}`,
+          label: tx('3D 运镜白模 · {0} → {1}', '3D Blocking Move · {0} → {1}', [startCamera.label, endCamera.label]),
           status: 'completed',
           aspectRatio: '16:9',
           durationSec: 3,
           outputAssets: [videoRef],
-          prompt: isZh
-            ? `3D 白模实拍运镜参考：${startCamera.label} → ${endCamera.label}`
-            : `3D blocking camera move reference: ${startCamera.label} -> ${endCamera.label}`,
+          prompt: tx('3D 白模实拍运镜参考：{0} → {1}', '3D blocking camera move reference: {0} -> {1}', [startCamera.label, endCamera.label]),
         },
       });
       addNode('video', {
         connectFromId: blockingNode?.id ?? id,
         position: { x: originPos.x + 920, y: originPos.y + 40 },
         data: {
-          label: isZh
-            ? `AI 白模视频重绘 · ${startCamera.label} → ${endCamera.label}`
-            : `AI V2V Restyle · ${startCamera.label} → ${endCamera.label}`,
+          label: tx('AI 白模视频重绘 · {0} → {1}', 'AI V2V Restyle · {0} → {1}', [startCamera.label, endCamera.label]),
           model: 'opendesign:happywan',
           mode: 'video-to-video',
           aspectRatio: '16:9',
           resolution: '720p',
           durationSec: 5,
-          prompt: isZh
-            ? `严格跟随上游 3D 白模参考视频的镜头推轨与空间构图，将其重绘为电影级写实质感画面，保留场景建筑结构与人物相对站位，光影自然流动，24fps 电影胶片感`
-            : `Follow the exact camera trajectory and spatial framing of the upstream 3D whitebox reference video. Restyle into photorealistic cinema lighting and rich textures while preserving exact geometry and blocking, 24fps film look.`,
+          prompt: tx('严格跟随上游 3D 白模参考视频的镜头推轨与空间构图，将其重绘为电影级写实质感画面，保留场景建筑结构与人物相对站位，光影自然流动，24fps 电影胶片感', 'Follow the exact camera trajectory and spatial framing of the upstream 3D whitebox reference video. Restyle into photorealistic cinema lighting and rich textures while preserving exact geometry and blocking, 24fps film look.'),
         },
       });
       await refreshProjectAssets(project.id);
       pushToast(
-        isZh
-          ? '已录制 3D 运镜白模并自动连线「AI 白模视频重绘 (HappyWan V2V)」，可再连风格参考图或直接点击生成'
-          : 'Recorded 3D blocking move and auto-wired AI V2V Restyle (HappyWan) node — click Generate to restyle',
+        tx('已录制 3D 运镜白模并自动连线「AI 白模视频重绘 (HappyWan V2V)」，可再连风格参考图或直接点击生成', 'Recorded 3D blocking move and auto-wired AI V2V Restyle (HappyWan) node — click Generate to restyle'),
         'success',
       );
     } catch (err) {
       pushToast(
         err instanceof Error
           ? err.message
-          : isZh
-            ? '录制 3D 运镜白模失败'
-            : 'Failed to record 3D camera move',
+          : tx('录制 3D 运镜白模失败', 'Failed to record 3D camera move'),
         'error',
       );
     } finally {
@@ -1006,7 +987,7 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
   // Action 3: Capture Start A + End B -> wire Start ImageNode + End ImageNode -> First-Last-Frame VideoNode
   const handleFirstLastToVideo = async () => {
     if (!project) {
-      pushToast(isZh ? '请先打开一个项目' : 'Open a project first', 'warning');
+      pushToast(tx('请先打开一个项目', 'Open a project first'), 'warning');
       return;
     }
     if (!startCamera || !endCamera || !cameraControlRef.current || !captureRef.current) {
@@ -1029,16 +1010,12 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
         connectFromId: id,
         position: { x: originPos.x + 480, y: originPos.y },
         data: {
-          label: isZh
-            ? `首帧 A · ${startCamera.label}`
-            : `Start A · ${startCamera.label}`,
+          label: tx('首帧 A · {0}', 'Start A · {0}', [startCamera.label]),
           status: 'completed',
           mode: 'image-to-image',
           inputAssets: [startRef],
           outputAssets: [startRef],
-          prompt: isZh
-            ? `3D 片场起幅关键帧（${startCamera.label}），锁定空间透视与人物站位，电影质感渲染`
-            : `3D stage start keyframe (${startCamera.label}), locked spatial perspective and blocking`,
+          prompt: tx('3D 片场起幅关键帧（{0}），锁定空间透视与人物站位，电影质感渲染', '3D stage start keyframe ({0}), locked spatial perspective and blocking', [startCamera.label]),
         },
       });
 
@@ -1046,16 +1023,12 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
         connectFromId: id,
         position: { x: originPos.x + 480, y: originPos.y + 265 },
         data: {
-          label: isZh
-            ? `尾帧 B · ${endCamera.label}`
-            : `End B · ${endCamera.label}`,
+          label: tx('尾帧 B · {0}', 'End B · {0}', [endCamera.label]),
           status: 'completed',
           mode: 'image-to-image',
           inputAssets: [endRef],
           outputAssets: [endRef],
-          prompt: isZh
-            ? `3D 片场落幅关键帧（${endCamera.label}），与首帧同一 3D 空间连续机位`
-            : `3D stage end keyframe (${endCamera.label}), spatially consistent with start frame`,
+          prompt: tx('3D 片场落幅关键帧（{0}），与首帧同一 3D 空间连续机位', '3D stage end keyframe ({0}), spatially consistent with start frame', [endCamera.label]),
         },
       });
 
@@ -1063,16 +1036,12 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
         connectFromId: startNode?.id,
         position: { x: originPos.x + 830, y: originPos.y + 120 },
         data: {
-          label: isZh
-            ? `3D 运镜视频 · ${startCamera.label} → ${endCamera.label}`
-            : `3D Move Video · ${startCamera.label} → ${endCamera.label}`,
+          label: tx('3D 运镜视频 · {0} → {1}', '3D Move Video · {0} → {1}', [startCamera.label, endCamera.label]),
           mode: 'first-last-frame',
           model: 'black-forest-labs/flux-3/first-last-frame-to-video',
           durationSec: 5,
           inputAssets: [startRef, endRef],
-          prompt: isZh
-            ? `电影感一镜到底运镜：从「${startCamera.label}」平滑过渡到「${endCamera.label}」，严格保持 3D 场景建筑结构、空间景深与人物相对站位一致，光影自然流动`
-            : `Smooth cinematic single-take camera move from "${startCamera.label}" to "${endCamera.label}", strictly preserving 3D spatial geometry, depth, and actor blocking`,
+          prompt: tx('电影感一镜到底运镜：从「{0}」平滑过渡到「{1}」，严格保持 3D 场景建筑结构、空间景深与人物相对站位一致，光影自然流动', 'Smooth cinematic single-take camera move from "{0}" to "{1}", strictly preserving 3D spatial geometry, depth, and actor blocking', [startCamera.label, endCamera.label]),
         },
       });
 
@@ -1101,9 +1070,7 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
       await refreshProjectAssets(project.id);
 
       pushToast(
-        isZh
-          ? '已生成「首帧 A + 尾帧 B → 首尾帧视频节点」连线（可直接运行 FLUX-3 / H3 / HappyWan）'
-          : 'Wired Start A + End B ImageNodes -> First-Last-Frame VideoNode',
+        tx('已生成「首帧 A + 尾帧 B → 首尾帧视频节点」连线（可直接运行 FLUX-3 / H3 / HappyWan）', 'Wired Start A + End B ImageNodes -> First-Last-Frame VideoNode'),
         'success',
       );
     } catch (err) {
@@ -1120,19 +1087,15 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
       return presets.map((p) => ({
         id: p.id,
         label: PRESET_SHORT_LABELS[p.id]
-          ? isZh
-            ? PRESET_SHORT_LABELS[p.id].zh
-            : PRESET_SHORT_LABELS[p.id].en
-          : isZh
-            ? p.name
-            : p.nameEn,
+          ? tx(PRESET_SHORT_LABELS[p.id].zh, PRESET_SHORT_LABELS[p.id].en)
+          : txLabel(p),
       }));
     }
     return Object.entries(PRESET_SHORT_LABELS).map(([pid, labels]) => ({
       id: pid,
-      label: isZh ? labels.zh : labels.en,
+      label: tx(labels.zh, labels.en),
     }));
-  }, [presets, isZh]);
+  }, [presets, locale]);
 
   const activeCanvasNodes = useAppStore((s) => s.getActiveCanvas()?.nodes);
   const existingNodeIds = useMemo(
@@ -1152,7 +1115,7 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
             size="xs"
             style={{ flex: '1 1 0', minWidth: 0 }}
             value={selectedPresetId}
-            ariaLabel={isZh ? '选择 Sculta 3D 场景白模预设' : 'Select Sculta 3D preset'}
+            ariaLabel={tx('选择 Sculta 3D 场景白模预设', 'Select Sculta 3D preset')}
             onValueChange={(val) => {
               setSelectedPresetId(val);
               patchStage({ presetId: val });
@@ -1173,9 +1136,9 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
               )
             }
             onClick={() => void handleBuildPreset()}
-            title={isZh ? '零 GPU 一键生成并加载 3D 场景白模' : 'Build & load Sculta 3D set'}
+            title={tx('零 GPU 一键生成并加载 3D 场景白模', 'Build & load Sculta 3D set')}
           >
-            <span>{building ? (isZh ? '生成中' : 'Building') : isZh ? '生成白模' : 'Build 3D'}</span>
+            <span>{building ? (tx('生成中', 'Building')) : tx('生成白模', 'Build 3D')}</span>
           </Button>
 
           <Button
@@ -1185,12 +1148,10 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
             icon={<Sun size={12} aria-hidden="true" />}
             onClick={handleCycleLighting}
             title={
-              isZh
-                ? `切换片场布光（当前：${LIGHTING_LABELS[currentLighting].zh}）`
-                : `Cycle lighting (${LIGHTING_LABELS[currentLighting].en})`
+              tx('切换片场布光（当前：{1}）', 'Cycle lighting ({0})', [LIGHTING_LABELS[currentLighting].en, LIGHTING_LABELS[currentLighting].zh])
             }
           >
-            <span>{isZh ? LIGHTING_LABELS[currentLighting].zh : LIGHTING_LABELS[currentLighting].en}</span>
+            <span>{tx(LIGHTING_LABELS[currentLighting].zh, LIGHTING_LABELS[currentLighting].en)}</span>
           </Button>
 
           <IconButton
@@ -1198,8 +1159,8 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
             variant="secondary"
             size="xs"
             onClick={() => openModal('sculta-3d', stage.glbRelativePath)}
-            title={isZh ? '打开 Sculta 3D 代码工作室编辑模型' : 'Open Sculta 3D Code Studio'}
-            aria-label={isZh ? '打开 Sculta 3D 工作室' : 'Open Sculta Studio'}
+            title={tx('打开 Sculta 3D 代码工作室编辑模型', 'Open Sculta 3D Code Studio')}
+            aria-label={tx('打开 Sculta 3D 工作室', 'Open Sculta Studio')}
             icon={<Code2 size={13} aria-hidden="true" />}
           />
         </div>
@@ -1236,9 +1197,7 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
             />
             <span>
               {playingMove
-                ? isZh
-                  ? `运镜预演 ${startCamera?.label ?? 'A'} → ${endCamera?.label ?? 'B'}`
-                  : `Move ${startCamera?.label ?? 'A'} → ${endCamera?.label ?? 'B'}`
+                ? tx('运镜预演 {0} → {1}', 'Move {0} → {1}', [startCamera?.label ?? 'A', endCamera?.label ?? 'B'])
                 : activeCamera?.label ?? 'Cam 1'}
             </span>
           </div>
@@ -1261,17 +1220,15 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
             >
               {stage.glbRelativePath && meshStats.meshes > 0
                 ? `${meshStats.meshes}m · ${meshStats.triangles.toLocaleString()}Δ`
-                : isZh
-                  ? '3D 走位舞台'
-                  : 'Blocking Stage'}
+                : tx('3D 走位舞台', 'Blocking Stage')}
             </span>
             <IconButton
               type="button"
               variant="plain"
               size="sm"
               onClick={() => patchStage({ showGrid: stage.showGrid === false })}
-              title={isZh ? '显示/隐藏地格' : 'Toggle ground grid'}
-              aria-label={isZh ? '显示/隐藏地格' : 'Toggle ground grid'}
+              title={tx('显示/隐藏地格', 'Toggle ground grid')}
+              aria-label={tx('显示/隐藏地格', 'Toggle ground grid')}
               style={{
                 width: 22,
                 height: 22,
@@ -1295,7 +1252,7 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
               padding: 'var(--od-space-2) var(--od-space-6)',
             }}
           >
-            {isZh ? '左键旋转 · 右键平移 · 滚轮缩放' : 'Drag orbit · Right pan · Scroll zoom'}
+            {tx('左键旋转 · 右键平移 · 滚轮缩放', 'Drag orbit · Right pan · Scroll zoom')}
           </div>
         </div>
 
@@ -1319,9 +1276,7 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
                   onClick={() => handleSelectCamera(pin)}
                   title={
                     isLinked
-                      ? isZh
-                        ? `${pin.label}（已联动分镜节点，点同步可原地刷新）`
-                        : `${pin.label} (linked to canvas ImageNode)`
+                      ? tx('{0}（已联动分镜节点，点同步可原地刷新）', '{0} (linked to canvas ImageNode)', [pin.label])
                       : pin.label
                   }
                 >
@@ -1363,8 +1318,8 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
             className="otv-stage3d-mini-btn"
             style={{ padding: '0 var(--od-space-6)' }}
             onClick={handleSaveCurrentCamera}
-            title={isZh ? '将当前 3D 镜头视角存为新机位' : 'Save current 3D view as a new pin'}
-            aria-label={isZh ? '存当前机位' : 'Pin current camera'}
+            title={tx('将当前 3D 镜头视角存为新机位', 'Save current 3D view as a new pin')}
+            aria-label={tx('存当前机位', 'Pin current camera')}
           >
             <Plus size={11} aria-hidden="true" />
           </Button>
@@ -1380,7 +1335,7 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
             data-testid="stage3d-tab-cameras"
           >
             <Camera size={11} aria-hidden="true" />
-            <span>{isZh ? `机位 (${stage.cameras.length})` : `Cams (${stage.cameras.length})`}</span>
+            <span>{tx('机位 ({0})', 'Cams ({0})', [stage.cameras.length])}</span>
           </Button>
           <Button
             type="button"
@@ -1390,7 +1345,7 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
             data-testid="stage3d-tab-actors"
           >
             <Users size={11} aria-hidden="true" />
-            <span>{isZh ? `走位 (${stage.actors.length})` : `Actors (${stage.actors.length})`}</span>
+            <span>{tx('走位 ({0})', 'Actors ({0})', [stage.actors.length])}</span>
           </Button>
           <Button
             type="button"
@@ -1400,7 +1355,7 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
             data-testid="stage3d-tab-move"
           >
             <Film size={11} aria-hidden="true" />
-            <span>{isZh ? '运镜 A→B' : 'Move A→B'}</span>
+            <span>{tx('运镜 A→B', 'Move A→B')}</span>
           </Button>
         </div>
 
@@ -1414,10 +1369,10 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
                   variant="plain"
                   className="otv-stage3d-mini-btn"
                   onClick={handleSaveCurrentCamera}
-                  title={isZh ? '将当前 3D 镜头视角存为新机位' : 'Save current 3D view as a new pin'}
+                  title={tx('将当前 3D 镜头视角存为新机位', 'Save current 3D view as a new pin')}
                 >
                   <Plus size={11} aria-hidden="true" />
-                  <span>{isZh ? '存当前机位' : 'Pin Cam'}</span>
+                  <span>{tx('存当前机位', 'Pin Cam')}</span>
                 </Button>
                 <Button
                   type="button"
@@ -1425,10 +1380,10 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
                   className="otv-stage3d-mini-btn"
                   onClick={handleUpdateActiveCamera}
                   disabled={!activeCamera}
-                  title={isZh ? '用当前 3D 视角覆盖选中机位' : 'Overwrite selected pin with current view'}
+                  title={tx('用当前 3D 视角覆盖选中机位', 'Overwrite selected pin with current view')}
                 >
                   <RefreshCw size={10} aria-hidden="true" />
-                  <span>{isZh ? '重拍此机位' : 'Update'}</span>
+                  <span>{tx('重拍此机位', 'Update')}</span>
                 </Button>
               </div>
               {stage.cameras.length > 2 && (
@@ -1437,12 +1392,12 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
                   variant="plain"
                   className="otv-stage3d-mini-btn"
                   onClick={handleDeleteActiveCamera}
-                  title={isZh ? '删除当前机位' : 'Remove selected pin'}
-                  aria-label={isZh ? '删除当前机位' : 'Remove selected pin'}
+                  title={tx('删除当前机位', 'Remove selected pin')}
+                  aria-label={tx('删除当前机位', 'Remove selected pin')}
                   style={{ padding: '0 var(--od-space-6)' }}
                 >
                   <Trash2 size={10} aria-hidden="true" />
-                  <span>{isZh ? '删除' : 'Delete'}</span>
+                  <span>{tx('删除', 'Delete')}</span>
                 </Button>
               )}
             </div>
@@ -1459,27 +1414,27 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
                   variant="plain"
                   className="otv-stage3d-mini-btn"
                   onClick={() => handleApplyFormation('dialogue')}
-                  title={isZh ? '正反打对话站位' : 'Over-the-shoulder dialogue blocking'}
+                  title={tx('正反打对话站位', 'Over-the-shoulder dialogue blocking')}
                 >
-                  {isZh ? '正反打' : 'OTS'}
+                  {tx('正反打', 'OTS')}
                 </Button>
                 <Button
                   type="button"
                   variant="plain"
                   className="otv-stage3d-mini-btn"
                   onClick={() => handleApplyFormation('chase')}
-                  title={isZh ? '前后追逐站位' : 'Chase blocking'}
+                  title={tx('前后追逐站位', 'Chase blocking')}
                 >
-                  {isZh ? '追逐' : 'Chase'}
+                  {tx('追逐', 'Chase')}
                 </Button>
                 <Button
                   type="button"
                   variant="plain"
                   className="otv-stage3d-mini-btn"
                   onClick={() => handleApplyFormation('standoff')}
-                  title={isZh ? '双人对峙站位' : 'Face-off standoff blocking'}
+                  title={tx('双人对峙站位', 'Face-off standoff blocking')}
                 >
-                  {isZh ? '对峙' : 'Standoff'}
+                  {tx('对峙', 'Standoff')}
                 </Button>
               </div>
 
@@ -1490,8 +1445,8 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
                   className="otv-stage3d-mini-btn"
                   style={{ padding: '0 var(--od-space-5)' }}
                   onClick={() => setActorsVisible((v) => !v)}
-                  title={isZh ? '显示/隐藏人物白模' : 'Toggle actor pawns'}
-                  aria-label={isZh ? '显示/隐藏人物白模' : 'Toggle actor pawns'}
+                  title={tx('显示/隐藏人物白模', 'Toggle actor pawns')}
+                  aria-label={tx('显示/隐藏人物白模', 'Toggle actor pawns')}
                 >
                   {actorsVisible ? <Eye size={11} aria-hidden="true" /> : <EyeOff size={11} aria-hidden="true" />}
                 </Button>
@@ -1501,8 +1456,8 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
                   className="otv-stage3d-mini-btn"
                   style={{ padding: '0 var(--od-space-5)' }}
                   onClick={handleAddActor}
-                  title={isZh ? '新增站位人物' : 'Add blocking actor'}
-                  aria-label={isZh ? '新增站位人物' : 'Add blocking actor'}
+                  title={tx('新增站位人物', 'Add blocking actor')}
+                  aria-label={tx('新增站位人物', 'Add blocking actor')}
                 >
                   <UserPlus size={11} aria-hidden="true" />
                 </Button>
@@ -1513,8 +1468,8 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
                     className="otv-stage3d-mini-btn"
                     style={{ padding: '0 var(--od-space-5)' }}
                     onClick={handleDeleteSelectedActor}
-                    title={isZh ? '移除选中角色' : 'Remove selected actor'}
-                    aria-label={isZh ? '移除选中角色' : 'Remove selected actor'}
+                    title={tx('移除选中角色', 'Remove selected actor')}
+                    aria-label={tx('移除选中角色', 'Remove selected actor')}
                   >
                     <Trash2 size={10} aria-hidden="true" />
                   </Button>
@@ -1625,7 +1580,7 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
                       color: 'var(--otv-text-3)',
                     }}
                   >
-                    <span>{isZh ? '朝向' : 'Yaw'}</span>
+                    <span>{tx('朝向', 'Yaw')}</span>
                     <span style={{ fontFamily: 'var(--otv-font-mono)' }}>
                       {radToDeg(selectedActor.rotationY ?? 0)}°
                     </span>
@@ -1661,7 +1616,7 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
                 size="xs"
                 style={{ flex: 1, minWidth: 0 }}
                 value={startCamera?.id ?? ''}
-                ariaLabel={isZh ? '选择运镜起点机位 A' : 'Start camera A'}
+                ariaLabel={tx('选择运镜起点机位 A', 'Start camera A')}
                 onValueChange={(val) => patchStage({ startCameraId: val })}
                 options={stage.cameras.map((pin) => ({ value: pin.id, label: pin.label }))}
               />
@@ -1670,7 +1625,7 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
                 size="xs"
                 style={{ flex: 1, minWidth: 0 }}
                 value={endCamera?.id ?? ''}
-                ariaLabel={isZh ? '选择运镜终点机位 B' : 'End camera B'}
+                ariaLabel={tx('选择运镜终点机位 B', 'End camera B')}
                 onValueChange={(val) => patchStage({ endCameraId: val })}
                 options={stage.cameras.map((pin) => ({ value: pin.id, label: pin.label }))}
               />
@@ -1688,7 +1643,7 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
                 ) : (
                   <Play size={11} aria-hidden="true" />
                 )}
-                <span>{isZh ? 'A→B 预演' : 'Preview'}</span>
+                <span>{tx('A→B 预演', 'Preview')}</span>
               </Button>
               <Button
                 type="button"
@@ -1703,7 +1658,7 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
                 ) : (
                   <Film size={11} aria-hidden="true" />
                 )}
-                <span>{recordingMove ? (isZh ? '录制中...' : 'Recording...') : isZh ? '录运镜白模 MP4' : 'Record MP4'}</span>
+                <span>{recordingMove ? (tx('录制中...', 'Recording...')) : tx('录运镜白模 MP4', 'Record MP4')}</span>
               </Button>
             </div>
           </div>
@@ -1723,11 +1678,9 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
             disabled={busyAny || !project}
             onClick={() => void handleSyncAllCameras()}
             title={
-              isZh
-                ? '批量截取所有机位并创建或原地刷新下游分镜图片节点'
-                : 'Capture all camera pins and create/update linked canvas ImageNodes'
+              tx('批量截取所有机位并创建或原地刷新下游分镜图片节点', 'Capture all camera pins and create/update linked canvas ImageNodes')
             }
-            aria-label={isZh ? '同步全机位' : 'Sync All Cams'}
+            aria-label={tx('同步全机位', 'Sync All Cams')}
           >
             {syncingCams ? (
               <Loader2 size={12} className="otv-spin" aria-hidden="true" />
@@ -1747,9 +1700,7 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
             disabled={busyAny || !project || stage.cameras.length < 2}
             onClick={() => void handleRecordMove()}
             title={
-              isZh
-                ? '录制 A → B 3D 相机移动白模视频 MP4 并连线到画布'
-                : 'Record A -> B 3D camera-move blocking MP4 video onto canvas'
+              tx('录制 A → B 3D 相机移动白模视频 MP4 并连线到画布', 'Record A -> B 3D camera-move blocking MP4 video onto canvas')
             }
             data-testid="stage3d-record-move-footer-btn"
           >
@@ -1758,7 +1709,7 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
             ) : (
               <Film size={12} aria-hidden="true" />
             )}
-            <span>{recordingMove ? (isZh ? '录制白模...' : 'Recording...') : isZh ? '录运镜白模' : 'Record Move'}</span>
+            <span>{recordingMove ? (tx('录制白模...', 'Recording...')) : tx('录运镜白模', 'Record Move')}</span>
           </Button>
 
           <Button
@@ -1768,9 +1719,7 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
             disabled={busyAny || !project || stage.cameras.length < 2}
             onClick={() => void handleFirstLastToVideo()}
             title={
-              isZh
-                ? '一键截取首尾帧 A/B 并连线创建首尾帧视频节点'
-                : 'Capture Start A + End B frames and wire a First-Last-Frame VideoNode'
+              tx('一键截取首尾帧 A/B 并连线创建首尾帧视频节点', 'Capture Start A + End B frames and wire a First-Last-Frame VideoNode')
             }
           >
             {buildingVideo ? (
@@ -1778,7 +1727,7 @@ export const Stage3DNode: React.FC<NodeProps> = ({ id, data, selected }) => {
             ) : (
               <Video size={12} aria-hidden="true" />
             )}
-            <span>{isZh ? '首尾帧→视频' : 'A→B Video'}</span>
+            <span>{tx('首尾帧→视频', 'A→B Video')}</span>
           </Button>
         </div>
       </NodeFrame>

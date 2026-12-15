@@ -6,6 +6,7 @@ import type { QuickSpawnOption } from '@shared/canvas-ports';
 import { getNodeTypeIcon } from '../drawers/NodeListDrawer';
 import { computeQuickConnectPosition } from './quickConnectPosition';
 
+import { tx } from '@/i18n/runtime';
 export interface QuickConnectMenuProps {
   anchorNodeId: string;
   anchorHandleId: string | null;
@@ -161,20 +162,8 @@ export const QuickConnectMenu: React.FC<QuickConnectMenuProps> = ({
 
   const headerTitle =
     direction === 'downstream'
-      ? isZh
-        ? anchorLabel
-          ? `从「${anchorLabel}」继续创建`
-          : '继续创建下游节点'
-        : anchorLabel
-          ? `Continue from "${anchorLabel}"`
-          : 'Add downstream node'
-      : isZh
-        ? anchorLabel
-          ? `为「${anchorLabel}」添加上游输入`
-          : '添加上游输入节点'
-        : anchorLabel
-          ? `Add upstream input for "${anchorLabel}"`
-          : 'Add upstream input';
+      ? (anchorLabel ? tx('从「{0}」继续创建', 'Continue from "{0}"', [anchorLabel]) : tx('继续创建下游节点', 'Add downstream node'))
+      : (anchorLabel ? tx('为「{0}」添加上游输入', 'Add upstream input for "{0}"', [anchorLabel]) : tx('添加上游输入节点', 'Add upstream input'));
 
   return (
     <div
@@ -209,7 +198,7 @@ export const QuickConnectMenu: React.FC<QuickConnectMenuProps> = ({
       <div className="otv-quick-connect-list">
         {options.length === 0 ? (
           <div className="otv-quick-connect-empty">
-            {isZh ? '暂无可连接的推荐节点' : 'No compatible nodes available'}
+            {tx('暂无可连接的推荐节点', 'No compatible nodes available')}
           </div>
         ) : (
           options.map((opt, idx) => (
@@ -231,13 +220,13 @@ export const QuickConnectMenu: React.FC<QuickConnectMenuProps> = ({
               </span>
               <span className="otv-quick-connect-body">
                 <span className="otv-quick-connect-label-row">
-                  <span className="otv-quick-connect-label">{isZh ? opt.labelZh : opt.labelEn}</span>
+                  <span className="otv-quick-connect-label">{tx(opt.labelZh, opt.labelEn)}</span>
                   <span
                     className={cn('otv-port-dot', `otv-port-ch-${opt.channel}`)}
                     aria-hidden="true"
                   />
                 </span>
-                <span className="otv-quick-connect-desc">{isZh ? opt.descZh : opt.descEn}</span>
+                <span className="otv-quick-connect-desc">{tx(opt.descZh, opt.descEn)}</span>
               </span>
             </Button>
           ))

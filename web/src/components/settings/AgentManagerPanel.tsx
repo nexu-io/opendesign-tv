@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Bot, Plus, RefreshCw, Terminal } from 'lucide-react';
 import { Button } from 'open-design-ui/button';
 import { useAppStore, useI18n } from '../../store/useAppStore';
+import { tx } from '@/i18n/runtime';
 
 export function AgentManagerPanel() {
   const t = useI18n();
@@ -34,7 +35,7 @@ export function AgentManagerPanel() {
     setBin('');
     setDescription('');
     setShowCustomForm(false);
-    pushToast(locale === 'zh-CN' ? '已添加本地 CLI Agent' : 'Custom CLI agent saved', 'success');
+    pushToast(tx('已添加本地 CLI Agent', 'Custom CLI agent saved'), 'success');
   };
 
   return (
@@ -42,12 +43,10 @@ export function AgentManagerPanel() {
       <div className="otv-form-row" style={{ flexWrap: 'wrap', gap: 10 }}>
         <div style={{ minWidth: 0, flex: '1 1 220px' }}>
           <div style={{ fontWeight: 600, fontSize: 14 }}>
-            {locale === 'zh-CN' ? '本地 Agent CLI 发现与配置' : 'Local CLI Agent Discovery & Custom Agents'}
+            {tx('本地 Agent CLI 发现与配置', 'Local CLI Agent Discovery & Custom Agents')}
           </div>
           <div className="otv-muted" style={{ fontSize: 12, marginTop: 2 }}>
-            {locale === 'zh-CN'
-              ? '自动扫描本机已安装的 Codex、Antigravity、Claude Code、OpenCode 并支持自定义 CLI Agent'
-              : 'Detects Codex, Antigravity, Claude Code, OpenCode and supports custom local CLI agents'}
+            {tx('自动扫描本机已安装的 Codex、Antigravity、Claude Code、OpenCode 并支持自定义 CLI Agent', 'Detects Codex, Antigravity, Claude Code, OpenCode and supports custom local CLI agents')}
           </div>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', flexShrink: 0 }}>
@@ -67,7 +66,7 @@ export function AgentManagerPanel() {
             icon={<Plus size={13} aria-hidden="true" />}
             onClick={() => setShowCustomForm((v) => !v)}
           >
-            <span>{locale === 'zh-CN' ? '添加自定义 Agent' : 'Add Custom Agent'}</span>
+            <span>{tx('添加自定义 Agent', 'Add Custom Agent')}</span>
           </Button>
         </div>
       </div>
@@ -129,14 +128,12 @@ export function AgentManagerPanel() {
           <div className="otv-form-row">
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <Bot size={15} className="otv-accent-text" />
-              <strong>{locale === 'zh-CN' ? 'OpenTV 内置创作 Agent' : 'OpenTV Native Creative Agent'}</strong>
+              <strong>{tx('OpenTV 内置创作 Agent', 'OpenTV Native Creative Agent')}</strong>
             </div>
             <span className="otv-badge otv-badge-success">Built-in</span>
           </div>
           <div className="otv-muted" style={{ fontSize: 12 }}>
-            {locale === 'zh-CN'
-              ? '原生集成画布工具调用（添加节点、连线、运行、FFmpeg 合成），支持任何已配置的文本大模型。'
-              : 'Native function-calling agent operating directly on canvas nodes, DAG runs, and FFmpeg stitching.'}
+            {tx('原生集成画布工具调用（添加节点、连线、运行、FFmpeg 合成），支持任何已配置的文本大模型。', 'Native function-calling agent operating directly on canvas nodes, DAG runs, and FFmpeg stitching.')}
           </div>
         </div>
 

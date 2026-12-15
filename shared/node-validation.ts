@@ -183,6 +183,9 @@ function validationMessage(
   return locale === 'en-US' ? entry.en : entry.zh;
 }
 
+/** English sentence that follows the model name in `videoFrameReferenceError` (for UI translation). */
+export const VIDEO_FRAME_REFERENCE_CONFLICT_EN = VALIDATION_MESSAGES.video_frame_reference_conflict.en;
+
 export function videoFrameReferenceError(
   modelId?: string,
   model?: ModelDescriptor,

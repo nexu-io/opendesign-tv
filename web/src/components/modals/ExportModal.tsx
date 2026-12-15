@@ -21,6 +21,7 @@ import { isPaidMultimodalPlan } from '../../utils/monetization';
 import { AttributedOutboundLink } from '../common/AttributedOutboundLink';
 import { SelectDropdown } from '../common/SelectDropdown';
 import { exportPlan, exportSizes, fileStem } from './exportPlan';
+import { tx } from '@/i18n/runtime';
 import './export-modal.css';
 
 function time(seconds: number) {
@@ -29,7 +30,7 @@ function time(seconds: number) {
 
 function Preview({ asset, url, zh }: { asset: AssetRef; url: string; zh: boolean }) {
   const [failed, setFailed] = useState(false);
-  if (failed) return <span>{zh ? '无法预览，请检查素材' : 'Preview unavailable. Check the source.'}</span>;
+  if (failed) return <span>{tx('无法预览，请检查素材', 'Preview unavailable. Check the source.')}</span>;
   return asset.kind === 'image'
     ? <img src={url} alt={asset.name} onError={() => setFailed(true)} />
     : <video src={url} aria-label={asset.name} controls playsInline preload="metadata" onError={() => setFailed(true)} />;
@@ -102,7 +103,7 @@ export function ExportModal({ initialTab = 'video' }: { initialTab?: ExportModal
   const current = Math.min(index, Math.max(0, sources.length - 1));
   const preview = result ?? sources[current];
   const ratio = project.aspectRatio === 'auto' ? '9:16' : project.aspectRatio;
-  const aspectLabel = project.aspectRatio === 'auto' ? (zh ? '自适应' : 'Auto') : project.aspectRatio;
+  const aspectLabel = project.aspectRatio === 'auto' ? (tx('自适应', 'Auto')) : project.aspectRatio;
   const local = destination === 'local';
   const editor = editors.find(n => n.id === destination);
   const stem = fileStem(name);
@@ -146,7 +147,7 @@ export function ExportModal({ initialTab = 'video' }: { initialTab?: ExportModal
 
   const durationSec = result ? result.durationSec : duration;
   const modalTitle =
-    tab === 'video' && result ? (zh ? '成片已导出' : 'Export complete') : t.modals.exportTitle;
+    tab === 'video' && result ? (tx('成片已导出', 'Export complete')) : t.modals.exportTitle;
 
   return (
     <div className="otv-modal-backdrop" data-testid="export-modal"
@@ -200,14 +201,14 @@ export function ExportModal({ initialTab = 'video' }: { initialTab?: ExportModal
                 <div className="otv-export-view">
                   <div className="otv-export-preview">
                     {preview ? <Preview key={preview.relativePath} asset={preview} url={url(preview)} zh={zh} /> :
-                      <><Film size={24} aria-hidden="true" /><span>{zh ? '暂无可导出的画面' : 'No footage yet'}</span></>}
+                      <><Film size={24} aria-hidden="true" /><span>{tx('暂无可导出的画面', 'No footage yet')}</span></>}
                   </div>
                   {!result && sources.length > 0 && (
                     <div className="otv-export-strip">
-                      <IconButton type="button" variant="ghost" size="xs" aria-label={zh ? '上一镜' : 'Previous shot'}
+                      <IconButton type="button" variant="ghost" size="xs" aria-label={tx('上一镜', 'Previous shot')}
                         disabled={current <= 0} icon={<ChevronLeft size={14} aria-hidden="true" />} onClick={() => setIndex(current - 1)} />
-                      <span aria-live="polite">{zh ? '素材预览' : 'Source preview'} · {current + 1} / {sources.length}</span>
-                      <IconButton type="button" variant="ghost" size="xs" aria-label={zh ? '下一镜' : 'Next shot'}
+                      <span aria-live="polite">{tx('素材预览', 'Source preview')} · {current + 1} / {sources.length}</span>
+                      <IconButton type="button" variant="ghost" size="xs" aria-label={tx('下一镜', 'Next shot')}
                         disabled={current + 1 >= sources.length} icon={<ChevronRight size={14} aria-hidden="true" />} onClick={() => setIndex(current + 1)} />
                     </div>
                   )}
@@ -217,12 +218,12 @@ export function ExportModal({ initialTab = 'video' }: { initialTab?: ExportModal
                     <>
                       <strong>{local ? file : result.name}</strong>
                       <span role="status">{local
-                        ? (zh ? '已请求下载。若未开始，可重新下载。' : 'Download requested. You can download again if needed.')
-                        : (zh ? `已更新画布节点「${editor?.data.label}」` : `Updated canvas node “${editor?.data.label}”`)}</span>
+                        ? (tx('已请求下载。若未开始，可重新下载。', 'Download requested. You can download again if needed.'))
+                        : (tx('已更新画布节点「{0}」', 'Updated canvas node “{0}”', [editor?.data.label]))}</span>
                       <span className="otv-muted">MP4 · {result.width} × {result.height} · 24 fps</span>
                       <a className={buttonClasses('secondary', buttonSizes.sm)} data-odui-component="link-button"
                         data-testid="export-download" href={url(result)} download={local ? file : result.name}>
-                        <Download size={14} aria-hidden="true" /> {zh ? '下载 MP4' : 'Download MP4'}
+                        <Download size={14} aria-hidden="true" /> {tx('下载 MP4', 'Download MP4')}
                       </a>
                       {showFirstExportUpgrade && (
                         <div
@@ -238,13 +239,11 @@ export function ExportModal({ initialTab = 'video' }: { initialTab?: ExportModal
                           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--od-space-6)' }}>
                             <Sparkles size={14} style={{ color: 'var(--otv-cyan)', flexShrink: 0 }} aria-hidden="true" />
                             <strong style={{ fontSize: 'var(--od-text-sm)' }}>
-                              {zh ? '首片已达成！批量做整集短剧更快' : 'First cut ready! Scale up your series'}
+                              {tx('首片已达成！批量做整集短剧更快', 'First cut ready! Scale up your series')}
                             </strong>
                           </div>
                           <span className="otv-muted" style={{ fontSize: 'var(--od-text-xs)' }}>
-                            {zh
-                              ? '本地导出永久免费。升级 OpenDesign Plus 可免配密钥直连全套图/视/音模型，享更高并发队列。'
-                              : 'Local export stays free forever. Upgrade to OpenDesign Plus for zero-key multimodal models and higher concurrency.'}
+                            {tx('本地导出永久免费。升级 OpenDesign Plus 可免配密钥直连全套图/视/音模型，享更高并发队列。', 'Local export stays free forever. Upgrade to OpenDesign Plus for zero-key multimodal models and higher concurrency.')}
                           </span>
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--od-space-6)' }}>
                             <AttributedOutboundLink
@@ -257,7 +256,7 @@ export function ExportModal({ initialTab = 'video' }: { initialTab?: ExportModal
                               size="sm"
                               icon={<ArrowUpRight size={12} aria-hidden="true" />}
                             >
-                              <span>{zh ? '升级 Plus 解锁多模态' : 'Upgrade to Plus'}</span>
+                              <span>{tx('升级 Plus 解锁多模态', 'Upgrade to Plus')}</span>
                             </AttributedOutboundLink>
                             <Button
                               type="button"
@@ -265,7 +264,7 @@ export function ExportModal({ initialTab = 'video' }: { initialTab?: ExportModal
                               size="sm"
                               onClick={dismissFirstExportUpgrade}
                             >
-                              <span>{zh ? '不再提示' : 'Dismiss'}</span>
+                              <span>{tx('不再提示', 'Dismiss')}</span>
                             </Button>
                           </div>
                         </div>
@@ -274,50 +273,50 @@ export function ExportModal({ initialTab = 'video' }: { initialTab?: ExportModal
                   ) : (
                     <>
                       <div className="otv-export-row">
-                        <span>{zh ? '导出位置' : 'Destination'}</span>
+                        <span>{tx('导出位置', 'Destination')}</span>
                         <SelectDropdown value={destination} disabled={busy || !sources.length || !editors.length} onValueChange={setDestination}
-                          ariaLabel={zh ? '导出位置' : 'Destination'} testId="export-destination" options={[
-                            { value: 'local', label: zh ? '本地下载' : 'Local download' },
-                            ...editors.map(n => ({ value: n.id, label: (zh ? '画布 · ' : 'Canvas · ') + n.data.label })),
+                          ariaLabel={tx('导出位置', 'Destination')} testId="export-destination" options={[
+                            { value: 'local', label: tx('本地下载', 'Local download') },
+                            ...editors.map(n => ({ value: n.id, label: (tx('画布 · ', 'Canvas · ')) + n.data.label })),
                           ]} />
                       </div>
                       {local ? (
                         <label className="otv-export-row">
-                          <span>{zh ? '文件名' : 'File name'}</span>
+                          <span>{tx('文件名', 'File name')}</span>
                           <input className="otv-input" value={name} maxLength={76} disabled={busy || !sources.length}
                             autoFocus data-testid="export-filename" aria-invalid={!file} onChange={e => setName(e.target.value)} />
                         </label>
-                      ) : <span className="otv-muted">{zh ? '将用新成片更新所选合成节点，原文件仍保留在项目中。' : 'Updates the selected editor node. Previous files remain in the project.'}</span>}
-                      <div className="otv-export-row"><span>{zh ? '格式' : 'Format'}</span>MP4</div>
-                      <div className="otv-export-row"><span>{zh ? '分辨率' : 'Resolution'}</span>{exportSizes[ratio]} · {ratio}</div>
-                      <div className="otv-export-row"><span>{zh ? '帧率' : 'Frame rate'}</span>24 fps</div>
-                      <div className="otv-export-row"><span>{zh ? '声音' : 'Audio'}</span>
-                        {audioCount ? (zh ? `混入 ${audioCount} 条音轨` : `Mix in ${audioCount} audio track${audioCount === 1 ? '' : 's'}`)
-                          : stills ? (zh ? '无声' : 'Silent') : (zh ? '保留原声' : 'Source audio')}
+                      ) : <span className="otv-muted">{tx('将用新成片更新所选合成节点，原文件仍保留在项目中。', 'Updates the selected editor node. Previous files remain in the project.')}</span>}
+                      <div className="otv-export-row"><span>{tx('格式', 'Format')}</span>MP4</div>
+                      <div className="otv-export-row"><span>{tx('分辨率', 'Resolution')}</span>{exportSizes[ratio]} · {ratio}</div>
+                      <div className="otv-export-row"><span>{tx('帧率', 'Frame rate')}</span>24 fps</div>
+                      <div className="otv-export-row"><span>{tx('声音', 'Audio')}</span>
+                        {audioCount ? (tx('混入 {0} 条音轨', 'Mix in {0} audio track{1}', [audioCount, audioCount === 1 ? '' : 's']))
+                          : stills ? (tx('无声', 'Silent')) : (tx('保留原声', 'Source audio'))}
                       </div>
                     </>
                   )}
                 </div>
               </div>
               {!result && <div className="otv-export-notice" role="status">
-                {!sources.length ? (zh ? '返回画布，先给视频或图片节点添加素材。' : 'Add video or image nodes with media to your canvas.')
-                  : sync === 'error' ? (zh ? '画布保存失败，请检查本地服务。' : 'Save failed. Check the local service.')
-                  : sync === 'syncing' ? (zh ? '正在保存画布…' : 'Saving canvas…')
-                  : failed ? (zh ? '导出失败，请检查素材和本地服务后重试。' : 'Export failed. Check your files and local service, then retry.')
-                  : local && !file ? (zh ? '请输入文件名。' : 'Enter a file name.')
-                  : stills ? (zh ? '当前仅使用图片，每张显示 3 秒。' : 'Images only. Each image lasts 3 seconds.')
-                  : missing ? (zh ? `有 ${missing} 个视频节点缺少素材，仅导出现有片段。` : `${missing} video nodes have no media. Only available clips will be exported.`)
+                {!sources.length ? (tx('返回画布，先给视频或图片节点添加素材。', 'Add video or image nodes with media to your canvas.'))
+                  : sync === 'error' ? (tx('画布保存失败，请检查本地服务。', 'Save failed. Check the local service.'))
+                  : sync === 'syncing' ? (tx('正在保存画布…', 'Saving canvas…'))
+                  : failed ? (tx('导出失败，请检查素材和本地服务后重试。', 'Export failed. Check your files and local service, then retry.'))
+                  : local && !file ? (tx('请输入文件名。', 'Enter a file name.'))
+                  : stills ? (tx('当前仅使用图片，每张显示 3 秒。', 'Images only. Each image lasts 3 seconds.'))
+                  : missing ? (tx('有 {0} 个视频节点缺少素材，仅导出现有片段。', '{0} video nodes have no media. Only available clips will be exported.', [missing]))
                   : null}
               </div>}
               {!busy && !result && (finished.length > 0 || originals.length > 0) && (
                 <details className="otv-export-files">
-                  <summary>{zh ? '历史成片与视频素材' : 'Previous exports & source videos'}</summary>
+                  <summary>{tx('历史成片与视频素材', 'Previous exports & source videos')}</summary>
                   {[finished, originals].map((group, i) => group.length > 0 && (
                     <div key={i}>
-                      <strong>{i ? (zh ? '视频素材' : 'Source videos') : (zh ? '历史成片' : 'Previous exports')}</strong>
+                      <strong>{i ? (tx('视频素材', 'Source videos')) : (tx('历史成片', 'Previous exports'))}</strong>
                       {group.map(a => <div className="otv-form-row" key={a.id}>
                         <span className="otv-tab-label">{a.name}</span>
-                        <a href={url(a)} download={a.name} aria-label={`${zh ? '下载' : 'Download'} ${a.name}`}>{zh ? '下载' : 'Download'}</a>
+                        <a href={url(a)} download={a.name} aria-label={`${tx('下载', 'Download')} ${a.name}`}>{tx('下载', 'Download')}</a>
                       </div>)}
                     </div>
                   ))}
@@ -337,15 +336,15 @@ export function ExportModal({ initialTab = 'video' }: { initialTab?: ExportModal
 
                 <div className="otv-export-bundle-meta">
                   <div className="otv-export-bundle-stat">
-                    <span>{zh ? '画布' : 'Canvases'}</span>
+                    <span>{tx('画布', 'Canvases')}</span>
                     <strong>{canvasCount}</strong>
                   </div>
                   <div className="otv-export-bundle-stat">
-                    <span>{zh ? '素材' : 'Assets'}</span>
+                    <span>{tx('素材', 'Assets')}</span>
                     <strong>{assetCount}</strong>
                   </div>
                   <div className="otv-export-bundle-stat">
-                    <span>{zh ? '画幅' : 'Aspect ratio'}</span>
+                    <span>{tx('画幅', 'Aspect ratio')}</span>
                     <strong>{aspectLabel}</strong>
                   </div>
                 </div>
@@ -355,17 +354,13 @@ export function ExportModal({ initialTab = 'video' }: { initialTab?: ExportModal
                 <p className="otv-export-bundle-note">
                   <ShieldCheck size={14} aria-hidden="true" />
                   <span>
-                    {zh
-                      ? '打包全部画布、项目配置与媒体素材为单个 .opentv.zip 文件，自动移除本机路径。'
-                      : 'Packages all canvases, project config, and media assets into one .opentv.zip file. Local paths are automatically stripped.'}
+                    {tx('打包全部画布、项目配置与媒体素材为单个 .opentv.zip 文件，自动移除本机路径。', 'Packages all canvases, project config, and media assets into one .opentv.zip file. Local paths are automatically stripped.')}
                   </span>
                 </p>
                 <p className="otv-export-bundle-note">
                   <Upload size={14} aria-hidden="true" />
                   <span>
-                    {zh
-                      ? '接收方导入方式：创作 → + → 导入项目包 (.opentv.zip)，或前往 项目 → 导入项目包 (.opentv.zip)。'
-                      : 'How to open: Create → + → Import Bundle (.opentv.zip), or Projects → Import Bundle (.opentv.zip).'}
+                    {tx('接收方导入方式：创作 → + → 导入项目包 (.opentv.zip)，或前往 项目 → 导入项目包 (.opentv.zip)。', 'How to open: Create → + → Import Bundle (.opentv.zip), or Projects → Import Bundle (.opentv.zip).')}
                   </span>
                 </p>
               </div>
@@ -373,8 +368,8 @@ export function ExportModal({ initialTab = 'video' }: { initialTab?: ExportModal
               {sync !== 'synced' && (
                 <div className="otv-export-notice" role="status">
                   {sync === 'error'
-                    ? (zh ? '画布保存失败，请检查本地服务。' : 'Save failed. Check the local service.')
-                    : (zh ? '正在保存画布，稍候即可打包最新内容…' : 'Saving canvas…')}
+                    ? (tx('画布保存失败，请检查本地服务。', 'Save failed. Check the local service.'))
+                    : (tx('正在保存画布，稍候即可打包最新内容…', 'Saving canvas…'))}
                 </div>
               )}
             </div>
@@ -384,19 +379,19 @@ export function ExportModal({ initialTab = 'video' }: { initialTab?: ExportModal
           {tab === 'video' ? (
             <>
               <span className="otv-muted">
-                {durationSec ? `${zh ? '时长' : 'Duration'}${result ? ' ' : zh ? '约 ' : ' ~ '}${time(Math.round(durationSec))}` : null}
+                {durationSec ? `${tx('时长', 'Duration')}${result ? ' ' : tx('约 ', ' ~ ')}${time(Math.round(durationSec))}` : null}
                 {result?.sizeBytes ? ` · ${(result.sizeBytes / 1048576).toFixed(1)} MB` : null}
               </span>
               {result ? (
-                <Button type="button" variant="primary" size="sm" onClick={close}>{zh ? '完成' : 'Done'}</Button>
+                <Button type="button" variant="primary" size="sm" onClick={close}>{tx('完成', 'Done')}</Button>
               ) : (
                 <>
                   <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={close}>
-                    {sources.length ? (zh ? '取消' : 'Cancel') : (zh ? '返回画布' : 'Back to canvas')}
+                    {sources.length ? (tx('取消', 'Cancel')) : (tx('返回画布', 'Back to canvas'))}
                   </Button>
                   <Button type="button" variant="primary" size="sm" data-testid="export-confirm"
                     disabled={busy || blocked} loading={busy} onClick={handleExport}>
-                    {busy ? (zh ? '正在导出…' : 'Exporting…') : failed ? (zh ? '重试' : 'Retry') : (zh ? '导出' : 'Export')}
+                    {busy ? (tx('正在导出…', 'Exporting…')) : failed ? (tx('重试', 'Retry')) : (tx('导出', 'Export'))}
                   </Button>
                 </>
               )}
@@ -418,7 +413,7 @@ export function ExportModal({ initialTab = 'video' }: { initialTab?: ExportModal
                   download={bundleFilename}
                 >
                   <Download size={14} aria-hidden="true" />
-                  <span>{zh ? '下载项目包 (.opentv.zip)' : 'Download .opentv.zip'}</span>
+                  <span>{tx('下载项目包 (.opentv.zip)', 'Download .opentv.zip')}</span>
                 </a>
               ) : (
                 <Button
@@ -429,7 +424,7 @@ export function ExportModal({ initialTab = 'video' }: { initialTab?: ExportModal
                   data-testid="export-bundle-download"
                 >
                   <Download size={14} aria-hidden="true" />
-                  <span>{zh ? '下载项目包 (.opentv.zip)' : 'Download .opentv.zip'}</span>
+                  <span>{tx('下载项目包 (.opentv.zip)', 'Download .opentv.zip')}</span>
                 </Button>
               )}
             </>

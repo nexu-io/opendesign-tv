@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router';
 import { FEATURED_CANVAS_CASES, type FeaturedCanvasCase, type FeaturedCategory } from '../../data/featuredCases';
 import { buildWorkspacePath } from '../../router/paths';
 import { useAppStore, useI18n } from '../../store/useAppStore';
+import { tx } from '@/i18n/runtime';
 
 interface FeaturedTemplateWallProps {
   variant?: 'home' | 'page';
@@ -23,7 +24,8 @@ const categories = [
 ] as const;
 
 function SamplePlayer({ video, poster }: NonNullable<FeaturedCanvasCase['sample']>) {
-  const zh = useAppStore(s => s.locale === 'zh-CN');
+  const locale = useAppStore((s) => s.locale);
+  const zh = locale === 'zh-CN';
   const [src, setSrc] = useState<string>();
   const [failed, setFailed] = useState(false);
 
@@ -51,7 +53,7 @@ function SamplePlayer({ video, poster }: NonNullable<FeaturedCanvasCase['sample'
     };
   }, [video]);
 
-  if (failed) return <p role="alert">{zh ? '样片暂时无法播放，仍可使用模板。' : 'Preview unavailable. You can still use this template.'}</p>;
+  if (failed) return <p role="alert">{tx('样片暂时无法播放，仍可使用模板。', 'Preview unavailable. You can still use this template.')}</p>;
   return <video src={src} poster={poster} autoPlay controls playsInline onError={() => setFailed(true)} />;
 }
 
@@ -148,7 +150,7 @@ export function FeaturedTemplateWall({
 
   const items = useMemo(() => {
     const visible = featuredItems.filter(item => category === 'recommended' || item.category === category);
-    const title = (item: FeaturedCanvasCase) => (zh ? item.titleZh : item.titleEn).trim().toLowerCase();
+    const title = (item: FeaturedCanvasCase) => (tx(item.titleZh, item.titleEn)).trim().toLowerCase();
     // Only move a nearby alternative forward. Small catalogs can still show repeats.
     for (let i = 1; i < visible.length; i++) {
       const previous = visible[i - 1];
@@ -165,7 +167,7 @@ export function FeaturedTemplateWall({
     if (busy) return;
     onOpeningChange(item.id);
     try {
-      const title = zh ? item.titleZh : item.titleEn;
+      const title = tx(item.titleZh, item.titleEn);
       let created;
       if (item.serverTemplateId) {
         created = await createProjectFromTemplate(item.serverTemplateId, title);
@@ -174,7 +176,7 @@ export function FeaturedTemplateWall({
           name: title,
           kind: item.kind,
           aspectRatio: item.aspectRatio,
-          description: zh ? item.subtitleZh : item.subtitleEn,
+          description: tx(item.subtitleZh, item.subtitleEn),
         });
         if (item.buildGraph) {
           const graph = item.buildGraph();
@@ -187,7 +189,7 @@ export function FeaturedTemplateWall({
         state: { remixedTemplateId: item.serverTemplateId },
       });
       pushToast(
-        zh ? `已打开「${title}」，可直接微调或运行` : `Opened "${title}" in canvas`,
+        tx('已打开「{0}」，可直接微调或运行', 'Opened "{0}" in canvas', [title]),
         'success',
       );
     } catch (err) {
@@ -212,7 +214,7 @@ export function FeaturedTemplateWall({
         <div className="otv-featured-header">
           <h2>{t.home.featuredTemplates}</h2>
           <Button type="button" variant="ghost" size="md" onClick={() => void navigate('/featured')}>
-            {zh ? '全部模板' : 'All templates'} <ArrowRight size={13} aria-hidden="true" />
+            {tx('全部模板', 'All templates')} <ArrowRight size={13} aria-hidden="true" />
           </Button>
         </div>
       )}
@@ -221,14 +223,14 @@ export function FeaturedTemplateWall({
           <Button key={tab.id} type="button" variant="plain"
             className={`otv-featured-tab ${category === tab.id ? 'active' : ''}`}
             aria-pressed={category === tab.id} onClick={() => setCategory(tab.id)}>
-            {zh ? tab.zh : tab.en}
+            {tx(tab.zh, tab.en)}
           </Button>
         ))}
       </div>
       <div className="otv-featured-grid" data-category={category}>
         {items.map(item => {
-          const title = zh ? item.titleZh : item.titleEn;
-          const subtitle = zh ? item.subtitleZh : item.subtitleEn;
+          const title = tx(item.titleZh, item.titleEn);
+          const subtitle = tx(item.subtitleZh, item.subtitleEn);
           const sample = item.sample;
           return (
             <article key={item.id} className="otv-featured-card" data-has-sample={!!sample}>
@@ -265,7 +267,7 @@ export function FeaturedTemplateWall({
               </div>
               <div className="otv-featured-copy">
                 <h3 title={title}>{title}</h3>
-                <span title={subtitle}>{item.nodeCount} {zh ? '节点' : 'nodes'} · {item.estCost} · {subtitle}</span>
+                <span title={subtitle}>{item.nodeCount} {tx('节点', 'nodes')} · {item.estCost} · {subtitle}</span>
               </div>
             </article>
           );
@@ -277,13 +279,13 @@ export function FeaturedTemplateWall({
         {preview?.sample && (
           <div>
             <div className="otv-modal-header">
-              <h2 className="otv-modal-title" id="sample-title">{zh ? preview.titleZh : preview.titleEn}</h2>
+              <h2 className="otv-modal-title" id="sample-title">{tx(preview.titleZh, preview.titleEn)}</h2>
               <IconButton type="button" variant="ghost" size="md" aria-label={t.app.close}
                 icon={<X size={16} />} onClick={() => dialog.current?.close()} />
             </div>
             <SamplePlayer key={preview.id} {...preview.sample} />
             <div className="otv-modal-footer">
-              <span className="otv-muted">{zh ? '使用模板会创建可编辑的画布，不会自动生成视频。' : 'Opens an editable canvas without generating video.'}</span>
+              <span className="otv-muted">{tx('使用模板会创建可编辑的画布，不会自动生成视频。', 'Opens an editable canvas without generating video.')}</span>
               <Button type="button" variant="primary" size="lg" disabled={busy} data-testid="use-preview-template"
                 onClick={() => {
                   dialog.current?.close();

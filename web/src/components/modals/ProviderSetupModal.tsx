@@ -16,6 +16,7 @@ import type { AgentExecutionMode, NodeType } from '@shared/types';
 import { navigateApp } from '../../router/navigation';
 import { buildWorkspacePath } from '../../router/paths';
 import { useAppStore, useI18n } from '../../store/useAppStore';
+import { tx } from '@/i18n/runtime';
 
 export type ProviderSetupPendingAction =
   | {
@@ -81,7 +82,7 @@ export function ProviderSetupModal({ pendingAction }: ProviderSetupModalProps) {
       const latest = useAppStore.getState().accountStatus;
       if (latest?.error || !latest?.connectorInstalled) {
         pushToast(
-          latest?.error || (isZh ? '未找到 OpenDesign 登录组件，请先安装 vela-cli。' : 'Install vela-cli to sign in to OpenDesign.'),
+          latest?.error || (tx('未找到 OpenDesign 登录组件，请先安装 vela-cli。', 'Install vela-cli to sign in to OpenDesign.')),
           'error',
         );
         return;
@@ -89,15 +90,13 @@ export function ProviderSetupModal({ pendingAction }: ProviderSetupModalProps) {
       if (!latest.signedIn) {
         setWaitingOAuth(true);
         pushToast(
-          isZh
-            ? '已在浏览器打开 OpenDesign 授权页，完成登录后将自动同步'
-            : 'Opened OpenDesign sign-in in your browser. Status will sync automatically.',
+          tx('已在浏览器打开 OpenDesign 授权页，完成登录后将自动同步', 'Opened OpenDesign sign-in in your browser. Status will sync automatically.'),
           'info',
         );
       }
     } catch (err) {
       pushToast(
-        err instanceof Error ? err.message : isZh ? '启动登录失败' : 'Failed to start sign-in',
+        err instanceof Error ? err.message : tx('启动登录失败', 'Failed to start sign-in'),
         'error',
       );
     } finally {
@@ -117,7 +116,7 @@ export function ProviderSetupModal({ pendingAction }: ProviderSetupModalProps) {
       } else if (pendingAction.kind === 'home-launch') {
         const shortTitle = pendingAction.prompt.replace(/\s+/g, ' ').slice(0, 18);
         const created = await createProject({
-          name: shortTitle || (isZh ? 'AI 创作项目' : 'AI Studio Project'),
+          name: shortTitle || (tx('AI 创作项目', 'AI Studio Project')),
           kind: 'short-drama',
           aspectRatio: '9:16',
           description: pendingAction.prompt,
@@ -143,18 +142,12 @@ export function ProviderSetupModal({ pendingAction }: ProviderSetupModalProps) {
 
   const targetSummary =
     pendingAction?.kind === 'run-workflow'
-      ? isZh
-        ? '当前整集工作流'
-        : 'Current workflow'
+      ? tx('当前整集工作流', 'Current workflow')
       : pendingAction?.kind === 'home-launch' || pendingAction?.kind === 'agent-message'
-        ? isZh
-          ? '你的创作指令'
-          : 'Your creative prompt'
+        ? tx('你的创作指令', 'Your creative prompt')
         : pendingAction?.nodeTitle
-          ? isZh ? `「${pendingAction.nodeTitle}」` : `"${pendingAction.nodeTitle}"`
-          : isZh
-            ? '当前节点'
-            : 'Current node';
+          ? tx('「{0}」', '"{0}"', [pendingAction.nodeTitle])
+          : tx('当前节点', 'Current node');
 
   return (
     <div
@@ -179,12 +172,8 @@ export function ProviderSetupModal({ pendingAction }: ProviderSetupModalProps) {
             )}
             <h2 id="provider-setup-title" className="otv-modal-title">
               {isSignedIn
-                ? isZh
-                  ? '已连接 OpenDesign，准备就绪'
-                  : 'OpenDesign Connected — Ready to Generate'
-                : isZh
-                  ? '准备生成你的第一个镜头'
-                  : 'Ready to Generate Your First Shot'}
+                ? tx('已连接 OpenDesign，准备就绪', 'OpenDesign Connected — Ready to Generate')
+                : tx('准备生成你的第一个镜头', 'Ready to Generate Your First Shot')}
             </h2>
           </div>
           <IconButton
@@ -212,16 +201,14 @@ export function ProviderSetupModal({ pendingAction }: ProviderSetupModalProps) {
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--od-space-8)' }}>
                 <span className="otv-badge otv-badge-success">
-                  {isZh ? '已登录' : 'Signed In'}
+                  {tx('已登录', 'Signed In')}
                 </span>
                 <strong style={{ fontSize: 'var(--od-text-md)' }}>
                   {accountStatus?.displayName || accountStatus?.email || 'OpenDesign Cloud'}
                 </strong>
               </div>
               <div className="otv-muted" style={{ fontSize: 'var(--od-text-sm)' }}>
-                {isZh
-                  ? `${targetSummary} 的提示词与参数已完整保留。确认后将立即开始生成。`
-                  : `Your prompt and parameters for ${targetSummary} are preserved. Confirm below to start generating.`}
+                {tx('{0} 的提示词与参数已完整保留。确认后将立即开始生成。', 'Your prompt and parameters for {0} are preserved. Confirm below to start generating.', [targetSummary])}
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--od-space-8)' }}>
                 <Button
@@ -233,7 +220,7 @@ export function ProviderSetupModal({ pendingAction }: ProviderSetupModalProps) {
                   onClick={() => void handleContinueGenerate()}
                   data-testid="provider-setup-continue-btn"
                 >
-                  <span>{isZh ? '确认并继续生成' : 'Confirm & Continue'}</span>
+                  <span>{tx('确认并继续生成', 'Confirm & Continue')}</span>
                 </Button>
                 <Button
                   type="button"
@@ -241,16 +228,14 @@ export function ProviderSetupModal({ pendingAction }: ProviderSetupModalProps) {
                   size="lg"
                   onClick={closeModal}
                 >
-                  <span>{isZh ? '先回画布看看' : 'Back to Canvas'}</span>
+                  <span>{tx('先回画布看看', 'Back to Canvas')}</span>
                 </Button>
               </div>
             </div>
           ) : (
             <>
               <div className="otv-muted" style={{ fontSize: 'var(--od-text-sm)' }}>
-                {isZh
-                  ? `${targetSummary} 的提示词与参数已为你保留。选择一种模型接入方式即可立刻开始生成：`
-                  : `Your prompt and parameters for ${targetSummary} are safely preserved. Choose how you want to run multimodal models:`}
+                {tx('{0} 的提示词与参数已为你保留。选择一种模型接入方式即可立刻开始生成：', 'Your prompt and parameters for {0} are safely preserved. Choose how you want to run multimodal models:', [targetSummary])}
               </div>
 
               <div className="otv-grid-2">
@@ -268,16 +253,14 @@ export function ProviderSetupModal({ pendingAction }: ProviderSetupModalProps) {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--od-space-10)' }}>
                     <div className="otv-form-row">
                       <strong style={{ fontSize: 'var(--od-text-md)' }}>
-                        {isZh ? '一键登录 OpenDesign' : 'Sign in with OpenDesign'}
+                        {tx('一键登录 OpenDesign', 'Sign in with OpenDesign')}
                       </strong>
                       <span className="otv-badge otv-badge-gold">
-                        {isZh ? '推荐 · 免配 Key' : 'Zero-Key'}
+                        {tx('推荐 · 免配 Key', 'Zero-Key')}
                       </span>
                     </div>
                     <div className="otv-muted" style={{ fontSize: 'var(--od-text-xs)' }}>
-                      {isZh
-                        ? '无需分别注册和配置多家密钥，1 个账号直接跑通全模态短剧工作流。'
-                        : 'Skip managing multiple API keys. One account unlocks the full multimodal pipeline.'}
+                      {tx('无需分别注册和配置多家密钥，1 个账号直接跑通全模态短剧工作流。', 'Skip managing multiple API keys. One account unlocks the full multimodal pipeline.')}
                     </div>
                     <div
                       style={{
@@ -290,25 +273,19 @@ export function ProviderSetupModal({ pendingAction }: ProviderSetupModalProps) {
                       <div style={{ display: 'flex', gap: 'var(--od-space-6)' }}>
                         <Check size={14} style={{ flexShrink: 0 }} aria-hidden="true" />
                         <span>
-                          {isZh
-                            ? '直连 Nano Banana 3、MiniMax H3、HappyWan 与 TTS'
-                            : 'Instant access to Nano Banana 3, MiniMax H3, HappyWan & TTS'}
+                          {tx('直连 Nano Banana 3、MiniMax H3、HappyWan 与 TTS', 'Instant access to Nano Banana 3, MiniMax H3, HappyWan & TTS')}
                         </span>
                       </div>
                       <div style={{ display: 'flex', gap: 'var(--od-space-6)' }}>
                         <Check size={14} style={{ flexShrink: 0 }} aria-hidden="true" />
                         <span>
-                          {isZh
-                            ? '1/10 成本路由，60 秒 12 镜短剧约 $0.35 ~ $0.65'
-                            : '1/10-cost routing — ~12-shot 60s drama for $0.35–$0.65'}
+                          {tx('1/10 成本路由，60 秒 12 镜短剧约 $0.35 ~ $0.65', '1/10-cost routing — ~12-shot 60s drama for $0.35–$0.65')}
                         </span>
                       </div>
                       <div style={{ display: 'flex', gap: 'var(--od-space-6)' }}>
                         <Check size={14} style={{ flexShrink: 0 }} aria-hidden="true" />
                         <span>
-                          {isZh
-                            ? '登录后自动同步状态，可随时与 BYOK 混编'
-                            : 'Auto-syncs after browser login; mix freely with BYOK anytime'}
+                          {tx('登录后自动同步状态，可随时与 BYOK 混编', 'Auto-syncs after browser login; mix freely with BYOK anytime')}
                         </span>
                       </div>
                     </div>
@@ -326,12 +303,8 @@ export function ProviderSetupModal({ pendingAction }: ProviderSetupModalProps) {
                     >
                       <span>
                         {waitingOAuth
-                          ? isZh
-                            ? '等待浏览器完成登录…'
-                            : 'Waiting for browser sign-in…'
-                          : isZh
-                            ? '一键登录 OpenDesign'
-                            : 'Sign in with OpenDesign'}
+                          ? tx('等待浏览器完成登录…', 'Waiting for browser sign-in…')
+                          : tx('一键登录 OpenDesign', 'Sign in with OpenDesign')}
                       </span>
                     </Button>
                     {waitingOAuth && accountStatus?.authUrl && (
@@ -346,7 +319,7 @@ export function ProviderSetupModal({ pendingAction }: ProviderSetupModalProps) {
                         }}
                       >
                         <span>
-                          {isZh ? '未自动弹出浏览器？' : 'Browser did not open?'}
+                          {tx('未自动弹出浏览器？', 'Browser did not open?')}
                         </span>
                         <a
                           href={accountStatus.authUrl}
@@ -359,7 +332,7 @@ export function ProviderSetupModal({ pendingAction }: ProviderSetupModalProps) {
                             gap: 'var(--od-space-2)',
                           }}
                         >
-                          <span>{isZh ? '手动打开' : 'Open link'}</span>
+                          <span>{tx('手动打开', 'Open link')}</span>
                           <ArrowUpRight size={12} aria-hidden="true" />
                         </a>
                       </div>
@@ -380,16 +353,14 @@ export function ProviderSetupModal({ pendingAction }: ProviderSetupModalProps) {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--od-space-10)' }}>
                     <div className="otv-form-row">
                       <strong style={{ fontSize: 'var(--od-text-md)' }}>
-                        {isZh ? '自带 API Key（BYOK）' : 'Bring Your Own Key'}
+                        {tx('自带 API Key（BYOK）', 'Bring Your Own Key')}
                       </strong>
                       <span className="otv-badge otv-badge-success">
-                        {isZh ? '永久免费' : 'Free'}
+                        {tx('永久免费', 'Free')}
                       </span>
                     </div>
                     <div className="otv-muted" style={{ fontSize: 'var(--od-text-xs)' }}>
-                      {isZh
-                        ? '开源本地画布永久免费，自带密钥零加价按量直连模型供应商。'
-                        : 'Open-source studio is free forever. Connect your own provider keys with zero markup.'}
+                      {tx('开源本地画布永久免费，自带密钥零加价按量直连模型供应商。', 'Open-source studio is free forever. Connect your own provider keys with zero markup.')}
                     </div>
                     <div
                       style={{
@@ -402,25 +373,19 @@ export function ProviderSetupModal({ pendingAction }: ProviderSetupModalProps) {
                       <div style={{ display: 'flex', gap: 'var(--od-space-6)' }}>
                         <Check size={14} style={{ flexShrink: 0 }} aria-hidden="true" />
                         <span>
-                          {isZh
-                            ? '支持 AtlasCloud / fal.ai / WaveSpeed / OpenRouter'
-                            : 'Supports AtlasCloud, fal.ai, WaveSpeed & OpenRouter'}
+                          {tx('支持 AtlasCloud / fal.ai / WaveSpeed / OpenRouter', 'Supports AtlasCloud, fal.ai, WaveSpeed & OpenRouter')}
                         </span>
                       </div>
                       <div style={{ display: 'flex', gap: 'var(--od-space-6)' }}>
                         <Check size={14} style={{ flexShrink: 0 }} aria-hidden="true" />
                         <span>
-                          {isZh
-                            ? '密钥仅保存在本机配置文件，绝不上传'
-                            : 'Keys stay strictly in your local machine config'}
+                          {tx('密钥仅保存在本机配置文件，绝不上传', 'Keys stay strictly in your local machine config')}
                         </span>
                       </div>
                       <div style={{ display: 'flex', gap: 'var(--od-space-6)' }}>
                         <Check size={14} style={{ flexShrink: 0 }} aria-hidden="true" />
                         <span>
-                          {isZh
-                            ? '支持自定义 OpenAI-Compatible 端点与 ComfyUI'
-                            : 'Works with custom OpenAI-compatible endpoints & ComfyUI'}
+                          {tx('支持自定义 OpenAI-Compatible 端点与 ComfyUI', 'Works with custom OpenAI-compatible endpoints & ComfyUI')}
                         </span>
                       </div>
                     </div>
@@ -437,7 +402,7 @@ export function ProviderSetupModal({ pendingAction }: ProviderSetupModalProps) {
                     }}
                     data-testid="provider-setup-byok-btn"
                   >
-                    <span>{isZh ? '去配置模型密钥' : 'Configure API Keys'}</span>
+                    <span>{tx('去配置模型密钥', 'Configure API Keys')}</span>
                   </Button>
                 </div>
               </div>
@@ -464,9 +429,7 @@ export function ProviderSetupModal({ pendingAction }: ProviderSetupModalProps) {
                   >
                     <Cpu size={13} aria-hidden="true" />
                     <span>
-                      {isZh
-                        ? '本机有独立显卡或 Apple Silicon？支持本地免费运行 MiniMax H3 ($0/s)'
-                        : 'Have a local GPU or Apple Silicon? Run MiniMax H3 locally at $0/s'}
+                      {tx('本机有独立显卡或 Apple Silicon？支持本地免费运行 MiniMax H3 ($0/s)', 'Have a local GPU or Apple Silicon? Run MiniMax H3 locally at $0/s')}
                     </span>
                   </span>
                   <Button
@@ -479,7 +442,7 @@ export function ProviderSetupModal({ pendingAction }: ProviderSetupModalProps) {
                     }}
                     data-testid="provider-setup-local-h3-btn"
                   >
-                    <span>{isZh ? '去启用本地 H3 →' : 'Setup Local H3 →'}</span>
+                    <span>{tx('去启用本地 H3 →', 'Setup Local H3 →')}</span>
                   </Button>
                 </div>
               )}

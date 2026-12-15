@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router';
 import { buildWorkspacePath } from '../../router/paths';
 import { confirmCanvasLeave, useAppStore, useI18n } from '../../store/useAppStore';
 
+import { tx } from '@/i18n/runtime';
 declare global {
   interface Window {
     __OPENTV_DESKTOP__?: {
@@ -52,7 +53,7 @@ export function LinkFolderModal() {
         useAppStore.getState().activeCanvasId ?? linked.activeCanvasId ?? linked.canvases?.[0]?.id;
       closeModal();
       void navigate(buildWorkspacePath(linked.id, 'canvas', cid));
-      pushToast(locale === 'zh-CN' ? '已关联本地文件夹' : 'Local folder linked', 'success');
+      pushToast(tx('已关联本地文件夹', 'Local folder linked'), 'success');
     } catch (err) {
       pushToast(err instanceof Error ? err.message : 'Failed to link folder', 'error');
     } finally {
@@ -72,7 +73,7 @@ export function LinkFolderModal() {
             type="button"
             variant="ghost"
             size="xs"
-            aria-label={locale === 'zh-CN' ? '关闭' : 'Close'}
+            aria-label={tx('关闭', 'Close')}
             icon={<X size={16} aria-hidden="true" />}
             onClick={closeModal}
           />
@@ -82,7 +83,7 @@ export function LinkFolderModal() {
           <div className="otv-modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div className="otv-form-stack">
               <label className="otv-muted" style={{ fontSize: 12 }}>
-                {locale === 'zh-CN' ? '本地文件夹绝对路径' : 'Absolute Folder Path'}
+                {tx('本地文件夹绝对路径', 'Absolute Folder Path')}
               </label>
               <div style={{ display: 'flex', gap: 8 }}>
                 <input
@@ -95,7 +96,7 @@ export function LinkFolderModal() {
                 />
                 {typeof selectFolderFn === 'function' && (
                   <Button type="button" variant="secondary" size="sm" onClick={() => void handleBrowse()}>
-                    {locale === 'zh-CN' ? '选择...' : 'Browse...'}
+                    {tx('选择...', 'Browse...')}
                   </Button>
                 )}
               </div>
@@ -103,13 +104,13 @@ export function LinkFolderModal() {
 
             <div className="otv-form-stack">
               <label className="otv-muted" style={{ fontSize: 12 }}>
-                {locale === 'zh-CN' ? '项目显示名称（可选）' : 'Project Name (optional)'}
+                {tx('项目显示名称（可选）', 'Project Name (optional)')}
               </label>
               <input
                 className="otv-input"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder={locale === 'zh-CN' ? '默认使用文件夹名称' : 'Defaults to folder name'}
+                placeholder={tx('默认使用文件夹名称', 'Defaults to folder name')}
               />
             </div>
           </div>

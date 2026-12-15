@@ -2,6 +2,7 @@ import { Compass, FolderKanban, Home } from 'lucide-react';
 import { buttonClasses, buttonSizes } from 'open-design-ui/button';
 import { Link, useLocation } from 'react-router';
 import { useAppStore } from '../store/useAppStore';
+import { tx } from '@/i18n/runtime';
 
 export function NotFoundPage() {
   const locale = useAppStore((s) => s.locale);
@@ -17,12 +18,10 @@ export function NotFoundPage() {
       <Compass size={32} className="otv-subtle" />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxWidth: 460 }}>
         <h1 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
-          {isZh ? '页面不存在 (404)' : 'Page Not Found (404)'}
+          {tx('页面不存在 (404)', 'Page Not Found (404)')}
         </h1>
         <p className="otv-muted" style={{ margin: 0, fontSize: 13 }}>
-          {isZh
-            ? `未找到路由「${location.pathname}」，请返回首页或前往项目列表。`
-            : `No view matches "${location.pathname}". Return to Home or browse your projects.`}
+          {tx('未找到路由「{0}」，请返回首页或前往项目列表。', 'No view matches "{0}". Return to Home or browse your projects.', [location.pathname])}
         </p>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
@@ -33,7 +32,7 @@ export function NotFoundPage() {
           data-testid="not-found-home-link"
         >
           <Home size={14} aria-hidden="true" />
-          <span>{isZh ? '返回首页' : 'Back to Home'}</span>
+          <span>{tx('返回首页', 'Back to Home')}</span>
         </Link>
         <Link
           to="/projects"
@@ -41,7 +40,7 @@ export function NotFoundPage() {
           className={buttonClasses('secondary', buttonSizes.lg)}
         >
           <FolderKanban size={14} aria-hidden="true" />
-          <span>{isZh ? '全部项目' : 'All Projects'}</span>
+          <span>{tx('全部项目', 'All Projects')}</span>
         </Link>
       </div>
     </div>

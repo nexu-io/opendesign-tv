@@ -21,6 +21,7 @@ import type { ProviderConfig, ProviderKind } from '@shared/types';
 import { useAppStore, useI18n } from '../../store/useAppStore';
 import { LocalH3Card } from './LocalH3Card';
 import { SelectDropdown } from '../common/SelectDropdown';
+import { tx } from '@/i18n/runtime';
 
 export function ModelManagerPanel() {
   const t = useI18n();
@@ -71,7 +72,7 @@ export function ModelManagerPanel() {
       baseUrl: d.baseUrl || undefined,
       apiKey: d.apiKey || undefined,
     });
-    pushToast(locale === 'zh-CN' ? `已保存 ${p.name}` : `Saved ${p.name}`, 'success');
+    pushToast(tx('已保存 {0}', 'Saved {0}', [p.name]), 'success');
   };
 
   const handleTest = async (id: string) => {
@@ -113,7 +114,7 @@ export function ModelManagerPanel() {
     setNewName('');
     setNewApiKey('');
     setShowAddProvider(false);
-    pushToast(locale === 'zh-CN' ? '已添加供应商' : 'Provider added', 'success');
+    pushToast(tx('已添加供应商', 'Provider added'), 'success');
   };
 
   const filteredModels = models.filter((m) => {
@@ -139,14 +140,12 @@ export function ModelManagerPanel() {
         <div className="otv-form-row">
           <div>
             <div style={{ fontWeight: 600, fontSize: 14 }}>
-              OpenDesign Cloud {locale === 'zh-CN' ? '账号模式' : 'Account Mode'}
+              OpenDesign Cloud {tx('账号模式', 'Account Mode')}
             </div>
             <div className="otv-muted" style={{ fontSize: 12, marginTop: 2 }}>
               {accountStatus?.signedIn
                 ? `${t.app.signedIn}: ${accountStatus.email ?? accountStatus.userId ?? 'OpenDesign'}`
-                : locale === 'zh-CN'
-                  ? '未登录时自动使用下方 BYOK (AtlasCloud / 自定义供应商) 密钥运行'
-                  : 'Runs in BYOK mode below when signed out; sign in via vela CLI to unlock OpenDesign models'}
+                : tx('未登录时自动使用下方 BYOK (AtlasCloud / 自定义供应商) 密钥运行', 'Runs in BYOK mode below when signed out; sign in via vela CLI to unlock OpenDesign models')}
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -199,7 +198,7 @@ export function ModelManagerPanel() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div className="otv-form-row">
           <div style={{ fontWeight: 600, fontSize: 14 }}>
-            {locale === 'zh-CN' ? '模型供应商 (AtlasCloud & BYOK)' : 'Model Providers (AtlasCloud & BYOK)'}
+            {tx('模型供应商 (AtlasCloud & BYOK)', 'Model Providers (AtlasCloud & BYOK)')}
           </div>
           <Button
             type="button"
@@ -218,7 +217,7 @@ export function ModelManagerPanel() {
             <div className="otv-grid-2">
               <div className="otv-form-stack">
                 <label className="otv-muted" style={{ fontSize: 11 }}>
-                  {locale === 'zh-CN' ? '供应商名称' : 'Provider Name'}
+                  {tx('供应商名称', 'Provider Name')}
                 </label>
                 <input
                   className="otv-input"
@@ -229,13 +228,13 @@ export function ModelManagerPanel() {
               </div>
               <div className="otv-form-stack">
                 <label className="otv-muted" style={{ fontSize: 11 }}>
-                  {locale === 'zh-CN' ? '协议类型' : 'Protocol Kind'}
+                  {tx('协议类型', 'Protocol Kind')}
                 </label>
                 <SelectDropdown
                   size="lg"
                   style={{ width: '100%' }}
                   value={newKind}
-                  ariaLabel={locale === 'zh-CN' ? '协议类型' : 'Protocol Kind'}
+                  ariaLabel={tx('协议类型', 'Protocol Kind')}
                   onValueChange={(val) => setNewKind(val as ProviderKind)}
                   options={[
                     { value: 'openai-compatible', label: 'OpenAI-Compatible' },
@@ -340,9 +339,7 @@ export function ModelManagerPanel() {
 
               {p.kind === 'opendesign-account' ? (
                 <div className="otv-muted" style={{ fontSize: 12 }}>
-                  {locale === 'zh-CN'
-                    ? '通过上方 OpenDesign Cloud (Vela OAuth) 会话自动鉴权，无需手动填写 API Key。'
-                    : 'Authenticated automatically via OpenDesign Cloud (Vela OAuth) session above.'}
+                  {tx('通过上方 OpenDesign Cloud (Vela OAuth) 会话自动鉴权，无需手动填写 API Key。', 'Authenticated automatically via OpenDesign Cloud (Vela OAuth) session above.')}
                 </div>
               ) : (
                 <div className="otv-grid-2">
@@ -360,7 +357,7 @@ export function ModelManagerPanel() {
                         variant="ghost"
                         size="sm"
                         onClick={() => setRevealedKeys((prev) => ({ ...prev, [p.id]: !revealed }))}
-                        aria-label={revealed ? (locale === 'zh-CN' ? '隐藏密钥' : 'Hide API key') : (locale === 'zh-CN' ? '显示密钥' : 'Show API key')}
+                        aria-label={revealed ? (tx('隐藏密钥', 'Hide API key')) : (tx('显示密钥', 'Show API key'))}
                         icon={revealed ? <EyeOff size={13} aria-hidden="true" /> : <Eye size={13} aria-hidden="true" />}
                       />
                     </div>

@@ -106,7 +106,7 @@ describe('AgentPanel composer toolbar layout regressions (OPEND-7093)', () => {
       browser = await puppeteer.launch({
         executablePath: chromePath,
         headless: true,
-        args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'],
+        args: ['--no-sandbox', '--accept-lang=zh-CN,zh', '--disable-setuid-sandbox', '--disable-gpu'],
       });
 
       for (const locale of ['en-US', 'zh-CN'] as const) {

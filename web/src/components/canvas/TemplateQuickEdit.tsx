@@ -6,20 +6,22 @@ import { IconButton } from 'open-design-ui/icon-button';
 import type { CanvasNode } from '@shared/types';
 import { useAppStore } from '../../store/useAppStore';
 import { focusCanvasNode } from '../drawers/NodeListDrawer';
+import { tx } from '@/i18n/runtime';
 import './template-quick-edit.css';
 
 export function TemplateQuickEdit() {
   const [dismissed, setDismissed] = useState(false);
-  const zh = useAppStore(s => s.locale === 'zh-CN');
+  const locale = useAppStore((s) => s.locale);
+  const zh = locale === 'zh-CN';
   const nodes = useAppStore(s => s.getActiveCanvas()?.nodes);
   const selected = useAppStore(s => s.selectedNodeId);
   const select = useAppStore(s => s.selectNode);
   if (dismissed || !nodes?.length) return null;
 
   const groups = [
-    { type: 'script', label: zh ? '修改故事' : 'Story', Icon: FilePenLine },
-    { type: 'image', label: zh ? '角色与画面' : 'Visuals', Icon: Image },
-    { type: 'video', label: zh ? '调整运镜' : 'Motion', Icon: Clapperboard },
+    { type: 'script', label: tx('修改故事', 'Story'), Icon: FilePenLine },
+    { type: 'image', label: tx('角色与画面', 'Visuals'), Icon: Image },
+    { type: 'video', label: tx('调整运镜', 'Motion'), Icon: Clapperboard },
   ].map(group => ({ ...group, targets: nodes.filter(n => n.type === group.type) }))
     .filter(group => group.targets.length);
   if (!groups.length) return null;
@@ -30,11 +32,11 @@ export function TemplateQuickEdit() {
   }
 
   return (
-    <div className="otv-quick-edit" role="group" aria-label={zh ? '赛博长安快速修改' : "Quick edit Cyber Chang'an"}
+    <div className="otv-quick-edit" role="group" aria-label={tx('赛博长安快速修改', 'Quick edit Cyber Chang\'an')}
       data-testid="template-quick-edit">
       <span className="otv-quick-edit-title">
         <SlidersHorizontal size={14} aria-hidden="true" />
-        {zh ? '快速修改' : 'Quick edit'}
+        {tx('快速修改', 'Quick edit')}
       </span>
       {groups.map(({ type, label, targets, Icon }) => {
         const active = targets.some(n => n.id === selected);
@@ -64,7 +66,7 @@ export function TemplateQuickEdit() {
         );
       })}
       <IconButton type="button" variant="ghost" size="xs" icon={<X size={14} aria-hidden="true" />}
-        aria-label={zh ? '关闭快速修改' : 'Dismiss quick edit'} data-testid="dismiss-quick-edit"
+        aria-label={tx('关闭快速修改', 'Dismiss quick edit')} data-testid="dismiss-quick-edit"
         onClick={() => setDismissed(true)} />
     </div>
   );

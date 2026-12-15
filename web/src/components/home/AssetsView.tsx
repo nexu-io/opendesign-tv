@@ -14,6 +14,7 @@ import { useNavigate } from 'react-router';
 import { api } from '../../api/client';
 import { buildWorkspacePath } from '../../router/paths';
 import { useAppStore, useI18n } from '../../store/useAppStore';
+import { tx } from '@/i18n/runtime';
 
 const WAVE_HEIGHTS = [12, 22, 16, 30, 20, 34, 18, 28, 14, 26, 20, 32, 16, 24, 12];
 
@@ -67,9 +68,7 @@ export function AssetsView() {
         <div>
           <h1 className="otv-page-title">{t.app.assets}</h1>
           <div className="otv-page-subtitle">
-            {locale === 'zh-CN'
-              ? '跨项目浏览所有本地生成的图片、视频片段、配音与成片 MP4'
-              : 'Browse all locally generated images, clips, audio stems, and stitched finals'}
+            {tx('跨项目浏览所有本地生成的图片、视频片段、配音与成片 MP4', 'Browse all locally generated images, clips, audio stems, and stitched finals')}
           </div>
         </div>
         <Button
@@ -201,7 +200,7 @@ export function AssetsView() {
                         void navigate(buildWorkspacePath(asset.projectId, 'canvas', asset.canvasId))
                       }
                     >
-                      <span>{locale === 'zh-CN' ? '打开项目' : 'Open'}</span>
+                      <span>{tx('打开项目', 'Open')}</span>
                       <ArrowUpRight size={12} aria-hidden="true" />
                     </Button>
                   </div>

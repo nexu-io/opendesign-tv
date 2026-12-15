@@ -79,6 +79,7 @@ import {
   PromptMentionEditor,
   type PromptMentionEditorHandle,
 } from './PromptMentionEditor';
+import { tx, txLabel } from '@/i18n/runtime';
 
 type DockPopover =
   | null
@@ -472,7 +473,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
       return {
         ready: false as const,
         suggestedModel: odModelsForModality[0],
-        reason: isZh ? '此文本模型已不在账号目录中。' : 'This text model is no longer in your account catalog.',
+        reason: tx('此文本模型已不在账号目录中。', 'This text model is no longer in your account catalog.'),
       };
     }
     if (node.type === 'editor' || node.type === 'stage3d' || !modelId) {
@@ -488,18 +489,14 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
       return {
         ready: false as const,
         suggestedModel: suggested,
-        reason: isZh
-          ? `当前模型「${currentModel.displayName}」暂不可用${currentModel.disabledReason ? `（${currentModel.disabledReason}）` : ''}，请切换为其他可用模型。`
-          : `Model "${currentModel.displayName}" is currently unavailable${currentModel.disabledReason ? ` (${currentModel.disabledReason})` : ''}. Switch to an available model.`,
+        reason: tx('当前模型「{0}」暂不可用{2}，请切换为其他可用模型。', 'Model "{0}" is currently unavailable{1}. Switch to an available model.', [currentModel.displayName, currentModel.disabledReason ? ` (${currentModel.disabledReason})` : '', currentModel.disabledReason ? `（${currentModel.disabledReason}）` : '']),
       };
     }
     if (modelId.startsWith('opendesign:')) {
       if (accountStatus?.signedIn) return { ready: true as const };
       return {
         ready: false as const,
-        reason: isZh
-          ? `当前模型「${currentModel?.displayName ?? modelId}」需要登录 OpenDesign 账号后才能运行。`
-          : `Model "${currentModel?.displayName ?? modelId}" requires signing in to OpenDesign first.`,
+        reason: tx('当前模型「{0}」需要登录 OpenDesign 账号后才能运行。', 'Model "{0}" requires signing in to OpenDesign first.', [currentModel?.displayName ?? modelId]),
       };
     }
     const providerId = node.data.providerId || currentModel?.providerId || 'atlascloud';
@@ -526,9 +523,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
       return {
         ready: false as const,
         suggestedModel: suggested,
-        reason: isZh
-          ? `当前模型「${modelLabel}」不在已登录的 OpenDesign 目录中，且尚未配置 ${provider.name} API Key。`
-          : `Model "${modelLabel}" is not available in your OpenDesign catalog and ${provider.name} has no API key configured.`,
+        reason: tx('当前模型「{0}」不在已登录的 OpenDesign 目录中，且尚未配置 {1} API Key。', 'Model "{0}" is not available in your OpenDesign catalog and {1} has no API key configured.', [modelLabel, provider.name]),
       };
     }
     return { ready: true as const };
@@ -547,10 +542,10 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
     textModels,
     selectedModelId,
     mappedOpenDesignModel,
-    isZh,
+    locale,
   ]);
 
-  const shortModelLabel = formatShortModelName(modelId, models) || (isZh ? '选择模型' : 'Model');
+  const shortModelLabel = formatShortModelName(modelId, models) || (tx('选择模型', 'Model'));
 
   const filteredModels = useMemo(() => {
     const q = modelSearch.trim().toLowerCase();
@@ -578,34 +573,34 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
   const modeOptions = useMemo(() => {
     if (node.type === 'video') {
       return [
-        { id: 'text-to-video', label: isZh ? '文生视频' : 'Text to Video' },
-        { id: 'image-to-video', label: isZh ? '首帧生视频' : 'First Frame' },
-        { id: 'first-last-frame', label: isZh ? '首尾帧' : 'First & Last' },
-        { id: 'reference-to-video', label: isZh ? '全能参考' : 'Reference' },
-        { id: 'lipsync', label: isZh ? '唇形同步' : 'Lip-Sync' },
-        { id: 'video-extend', label: isZh ? '视频续写' : 'Extend' },
-        { id: 'upscale', label: isZh ? '高清放大' : 'Upscale' },
+        { id: 'text-to-video', label: tx('文生视频', 'Text to Video') },
+        { id: 'image-to-video', label: tx('首帧生视频', 'First Frame') },
+        { id: 'first-last-frame', label: tx('首尾帧', 'First & Last') },
+        { id: 'reference-to-video', label: tx('全能参考', 'Reference') },
+        { id: 'lipsync', label: tx('唇形同步', 'Lip-Sync') },
+        { id: 'video-extend', label: tx('视频续写', 'Extend') },
+        { id: 'upscale', label: tx('高清放大', 'Upscale') },
       ];
     }
     if (node.type === 'image') {
       return [
-        { id: 'text-to-image', label: isZh ? '文生图' : 'Text to Image' },
-        { id: 'image-to-image', label: isZh ? '参考编辑' : 'Image Edit' },
-        { id: 'upscale', label: isZh ? '高清放大' : 'Upscale' },
+        { id: 'text-to-image', label: tx('文生图', 'Text to Image') },
+        { id: 'image-to-image', label: tx('参考编辑', 'Image Edit') },
+        { id: 'upscale', label: tx('高清放大', 'Upscale') },
       ];
     }
     if (node.type === 'audio') {
       return [
-        { id: 'text-to-speech', label: isZh ? '语音配音' : 'Voiceover' },
-        { id: 'text-to-sfx', label: isZh ? '场景音效' : 'SFX' },
-        { id: 'text-to-music', label: isZh ? '背景音乐' : 'BGM' },
+        { id: 'text-to-speech', label: tx('语音配音', 'Voiceover') },
+        { id: 'text-to-sfx', label: tx('场景音效', 'SFX') },
+        { id: 'text-to-music', label: tx('背景音乐', 'BGM') },
       ];
     }
     return [
-      { id: 'chat', label: isZh ? '文本生成' : 'Text Gen' },
-      { id: 'director', label: isZh ? '分镜导演' : 'Director' },
+      { id: 'chat', label: tx('文本生成', 'Text Gen') },
+      { id: 'director', label: tx('分镜导演', 'Director') },
     ];
-  }, [node.type, isZh]);
+  }, [node.type, locale]);
 
   const handleSelectMode = (modeId: string) => {
     const patch: Partial<CanvasNode['data']> = { mode: modeId };
@@ -712,7 +707,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
       }
       const prevInputs = node.data.inputAssets ?? [];
       updateNode(node.id, { inputAssets: [...prevInputs, ...uploaded] });
-      pushToast(isZh ? `已添加 ${uploaded.length} 个参考素材` : `Attached ${uploaded.length} asset(s)`, 'success');
+      pushToast(tx('已添加 {0} 个参考素材', 'Attached {0} asset(s)', [uploaded.length]), 'success');
     } catch (err) {
       pushToast(err instanceof Error ? err.message : 'Upload failed', 'error');
     }
@@ -824,16 +819,10 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
   const audioTrackRoleLabel =
     (node.data.audioTrackKind ?? (audioMode === 'text-to-music' ? 'bgm' : audioMode === 'text-to-sfx' ? 'sfx' : 'voiceover')) ===
     'bgm'
-      ? isZh
-        ? '背景音乐轨'
-        : 'BGM Track'
+      ? tx('背景音乐轨', 'BGM Track')
       : (node.data.audioTrackKind ?? (audioMode === 'text-to-sfx' ? 'sfx' : 'voiceover')) === 'sfx'
-        ? isZh
-          ? '音效轨'
-          : 'SFX Track'
-        : isZh
-          ? '人声对白轨'
-          : 'Voiceover Track';
+        ? tx('音效轨', 'SFX Track')
+        : tx('人声对白轨', 'Voiceover Track');
 
   const otherNodes = useMemo(
     () => (canvas?.nodes ?? []).filter((n) => n.id !== node.id),
@@ -1150,9 +1139,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                 key={refItem.id}
                 className="otv-dock-ref-thumb otv-dock-ref-thumb-clickable"
                 title={
-                  isZh
-                    ? `点击插入「${refItem.slotLabel}」（${refItem.label}）`
-                    : `Click to insert "${refItem.slotLabel}" (${refItem.label})`
+                  tx('点击插入「{0}」（{1}）', 'Click to insert "{0}" ({1})', [refItem.slotLabel, refItem.label])
                 }
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => insertReference(refItem.token)}
@@ -1168,7 +1155,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                     type="button"
                     variant="plain"
                     className="otv-dock-ref-remove"
-                    aria-label={isZh ? '移除参考素材' : 'Remove reference'}
+                    aria-label={tx('移除参考素材', 'Remove reference')}
                     onClick={(e) => {
                       e.stopPropagation();
                       const next = (node.data.inputAssets ?? []).filter((_, i) => i !== refItem.removableIndex);
@@ -1190,14 +1177,14 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                 className="otv-dock-add-ref-btn"
                 aria-expanded={openPop?.kind === 'add-ref'}
                 data-testid="dock-add-ref-btn"
-                aria-label={isZh ? '添加参考图或连接画布节点' : 'Upload or link canvas reference'}
+                aria-label={tx('添加参考图或连接画布节点', 'Upload or link canvas reference')}
                 onClick={() =>
                   setOpenPop((prev) => (prev?.kind === 'add-ref' ? null : { kind: 'add-ref' }))
                 }
               >
                 <Plus size={13} aria-hidden="true" />
                 {upstreamThumbs.length === 0 && (
-                  <span>{isZh ? '参考素材' : 'Ref'}</span>
+                  <span>{tx('参考素材', 'Ref')}</span>
                 )}
               </Button>
 
@@ -1222,12 +1209,12 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                   >
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--od-space-6)' }}>
                       <Upload size={13} aria-hidden="true" />
-                      <span>{isZh ? '上传本地图片 / 音视频' : 'Upload local file'}</span>
+                      <span>{tx('上传本地图片 / 音视频', 'Upload local file')}</span>
                     </span>
                   </Button>
                   <div className="otv-divider" style={{ margin: 'var(--od-space-4) 0' }} />
                   <div className="otv-subtle" style={{ fontSize: 'var(--od-text-xs)', padding: 'var(--od-space-2) var(--od-space-6)' }}>
-                    {isZh ? '连接画布节点' : 'Link Canvas Node'}
+                    {tx('连接画布节点', 'Link Canvas Node')}
                   </div>
                   {linkableRefNodes.length > 0 ? (
                     linkableRefNodes.slice(0, 8).map((n) => {
@@ -1253,7 +1240,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                     })
                   ) : (
                     <div className="otv-dock-popover-empty">
-                      {isZh ? '画布暂无其他可连接节点' : 'No other canvas nodes to link'}
+                      {tx('画布暂无其他可连接节点', 'No other canvas nodes to link')}
                     </div>
                   )}
                 </DockPopoverPortal>
@@ -1277,7 +1264,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                   }
                 >
                   <Palette size={12} aria-hidden="true" />
-                  <span>{isZh ? '风格预设' : 'Presets'}</span>
+                  <span>{tx('风格预设', 'Presets')}</span>
                   {activePresetCount > 0 && <span className="otv-dock-count-dot">{activePresetCount}</span>}
                 </Button>
 
@@ -1302,7 +1289,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                           data-testid={`dock-preset-tab-${tab.id}`}
                           onClick={() => setOpenPop({ kind: 'presets', tab: tab.id })}
                         >
-                          {isZh ? tab.label : tab.labelEn}
+                          {tx(tab.label, tab.labelEn)}
                         </Button>
                       ))}
                       <Button
@@ -1312,7 +1299,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                         data-testid="dock-preset-tab-quick"
                         onClick={() => setOpenPop({ kind: 'presets', tab: 'quick' })}
                       >
-                        {isZh ? '提示词' : 'Prompts'}
+                        {tx('提示词', 'Prompts')}
                       </Button>
                     </div>
 
@@ -1338,7 +1325,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                           ))
                         ) : (
                           <div className="otv-dock-popover-empty">
-                            {isZh ? '暂无可用预设提示词' : 'No prompt templates available'}
+                            {tx('暂无可用预设提示词', 'No prompt templates available')}
                           </div>
                         )
                       ) : (() => {
@@ -1346,7 +1333,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                         if (tabPresets.length === 0) {
                           return (
                             <div className="otv-dock-popover-empty">
-                              {isZh ? '该分类暂无可用预设' : 'No presets available in this category'}
+                              {tx('该分类暂无可用预设', 'No presets available in this category')}
                             </div>
                           );
                         }
@@ -1361,7 +1348,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                               onClick={() => applyMaterialPreset(preset)}
                             >
                               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--od-space-2)', minWidth: 0 }}>
-                                <span style={{ fontWeight: 600 }}>{isZh ? preset.name : preset.nameEn}</span>
+                                <span style={{ fontWeight: 600 }}>{txLabel(preset)}</span>
                                 <span className="otv-subtle" style={{ fontSize: 'var(--od-text-xs)' }}>{preset.description}</span>
                               </div>
                               {selected && <Check size={13} aria-hidden="true" style={{ flexShrink: 0 }} />}
@@ -1388,7 +1375,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                   setAtQuery('');
                   setOpenPop((prev) => (prev?.kind === 'at-ref' ? null : { kind: 'at-ref' }));
                 }}
-                aria-label={isZh ? '插入 @ 引用' : 'Insert @ reference'}
+                aria-label={tx('插入 @ 引用', 'Insert @ reference')}
                 data-testid="dock-at-ref-btn"
               >
                 <AtSign size={12} aria-hidden="true" />
@@ -1415,13 +1402,13 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                     }}
                   >
                     <span className="otv-subtle" style={{ fontSize: 'var(--od-text-xs)', fontWeight: 600 }}>
-                      {isZh ? '画布节点 & 本地资产引用' : 'Canvas Nodes & Assets'}
+                      {tx('画布节点 & 本地资产引用', 'Canvas Nodes & Assets')}
                     </span>
                     <IconButton
                       type="button"
                       variant="ghost"
                       size="xs"
-                      aria-label={isZh ? '关闭引用浮层' : 'Close reference menu'}
+                      aria-label={tx('关闭引用浮层', 'Close reference menu')}
                       icon={<X size={12} aria-hidden="true" />}
                       onClick={() => {
                         atTriggerActiveRef.current = false;
@@ -1433,14 +1420,14 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                   filteredRefNodes.length === 0 &&
                   filteredUnattachedAssets.length === 0 ? (
                     <div className="otv-dock-popover-empty">
-                      {isZh ? '暂无可引用的节点或资产' : 'No nodes or assets available to reference'}
+                      {tx('暂无可引用的节点或资产', 'No nodes or assets available to reference')}
                     </div>
                   ) : (
                     <div className="otv-dock-popover-scroll-tight">
                       {filteredAttachedThumbs.length > 0 && (
                         <>
                           <div className="otv-mention-section-label">
-                            {isZh ? '当前参考素材' : 'Attached Refs'}
+                            {tx('当前参考素材', 'Attached Refs')}
                           </div>
                           {filteredAttachedThumbs.map((item) => (
                             <Button
@@ -1472,7 +1459,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                       {filteredRefNodes.length > 0 && (
                         <>
                           <div className="otv-mention-section-label">
-                            {isZh ? '画布节点' : 'Canvas Nodes'}
+                            {tx('画布节点', 'Canvas Nodes')}
                           </div>
                           {filteredRefNodes.map((n) => {
                             const out = n.data.outputAssets?.[0];
@@ -1511,7 +1498,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                       {filteredUnattachedAssets.length > 0 && (
                         <>
                           <div className="otv-mention-section-label">
-                            {isZh ? '项目素材库' : 'Project Assets'}
+                            {tx('项目素材库', 'Project Assets')}
                           </div>
                           {filteredUnattachedAssets.map((a) => {
                             const thumbUrl =
@@ -1570,7 +1557,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                 onClick={() =>
                   setOpenPop((prev) => (prev?.kind === 'more' ? null : { kind: 'more' }))
                 }
-                aria-label={isZh ? '负向词与随机种子' : 'Negative prompt & seed'}
+                aria-label={tx('负向词与随机种子', 'Negative prompt & seed')}
               >
                 <MoreHorizontal size={13} aria-hidden="true" />
               </Button>
@@ -1591,10 +1578,10 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                         checked={showNegative}
                         onChange={(e) => setShowNegative(e.target.checked)}
                       />
-                      <span>{isZh ? '显示负向提示词' : 'Show Negative Prompt'}</span>
+                      <span>{tx('显示负向提示词', 'Show Negative Prompt')}</span>
                     </label>
                     <div className="otv-form-row">
-                      <span className="otv-muted" style={{ fontSize: 'var(--od-text-xs)' }}>{isZh ? '随机种子' : 'Seed'}</span>
+                      <span className="otv-muted" style={{ fontSize: 'var(--od-text-xs)' }}>{tx('随机种子', 'Seed')}</span>
                       <input
                         type="number"
                         className="otv-input"
@@ -1620,7 +1607,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
             value={promptValue}
             refs={promptMentionRefs}
             isZh={isZh}
-            ariaLabel={isAudioNode ? (isZh ? '音频脚本与描述' : 'Audio prompt') : isZh ? '节点提示词' : 'Node prompt'}
+            ariaLabel={isAudioNode ? (tx('音频脚本与描述', 'Audio prompt')) : tx('节点提示词', 'Node prompt')}
             onChange={handlePromptChange}
             onAtTrigger={handleAtTrigger}
             onSubmit={handleRun}
@@ -1633,17 +1620,13 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
             }}
             placeholder={
               isAudioNode
-                ? isZh
-                  ? '输入角色对白、旁白台词，或描述场景音效 / 背景音乐（Cmd/Ctrl+Enter 运行）…'
-                  : 'Enter dialogue, voiceover script, or SFX/BGM description (Cmd/Ctrl+Enter to run)…'
-                : isZh
-                  ? '描述你想生成的画面、运镜或对白，输入 @ 引用画布节点或参考素材（Cmd/Ctrl+Enter 运行）…'
-                  : 'Describe frame, motion, or dialogue, type @ to reference nodes or assets (Cmd/Ctrl+Enter to run)…'
+                ? tx('输入角色对白、旁白台词，或描述场景音效 / 背景音乐（Cmd/Ctrl+Enter 运行）…', 'Enter dialogue, voiceover script, or SFX/BGM description (Cmd/Ctrl+Enter to run)…')
+                : tx('描述你想生成的画面、运镜或对白，输入 @ 引用画布节点或参考素材（Cmd/Ctrl+Enter 运行）…', 'Describe frame, motion, or dialogue, type @ to reference nodes or assets (Cmd/Ctrl+Enter to run)…')
             }
           />
           {promptLength > 0 && (
             <span className="otv-dock-char-count">
-              {isZh ? `字数 ${promptLength}` : `${promptLength} chars`}
+              {tx('字数 {0}', '{0} chars', [promptLength])}
             </span>
           )}
         </div>
@@ -1655,7 +1638,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
             style={{ height: 28, fontSize: 'var(--od-text-xs)' }}
             value={node.data.negativePrompt ?? ''}
             onChange={(e) => updateNode(node.id, { negativePrompt: e.target.value })}
-            placeholder={isZh ? '负向提示词（例如：低画质、畸形手指、水印）…' : 'Negative prompt (e.g. blurry, watermark)…'}
+            placeholder={tx('负向提示词（例如：低画质、畸形手指、水印）…', 'Negative prompt (e.g. blurry, watermark)…')}
           />
         )}
 
@@ -1691,9 +1674,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                     });
                   }}
                 >
-                  {isZh
-                    ? `切换为 ${nodeModelCheck.suggestedModel.displayName}`
-                    : `Switch to ${nodeModelCheck.suggestedModel.displayName}`}
+                  {tx('切换为 {0}', 'Switch to {0}', [nodeModelCheck.suggestedModel.displayName])}
                 </Button>
               ) : (
                 <Button
@@ -1705,7 +1686,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                     setOpenPop({ kind: 'models' });
                   }}
                 >
-                  {isZh ? '换一个可用模型' : 'Switch to an available model'}
+                  {tx('换一个可用模型', 'Switch to an available model')}
                 </Button>
               )}
               <Button
@@ -1714,7 +1695,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                 size="xs"
                 onClick={() => openSettings('providers')}
               >
-                {isZh ? '配置自带 Key' : 'Configure your own API key'}
+                {tx('配置自带 Key', 'Configure your own API key')}
               </Button>
             </div>
           </div>
@@ -1756,10 +1737,10 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                   <div className="otv-seg-tabs" style={{ marginBottom: 'var(--od-space-8)' }}>
                     {(
                       [
-                        { id: 'text', label: isZh ? '文本' : 'Text' },
-                        { id: 'image', label: isZh ? '图片' : 'Image' },
-                        { id: 'video', label: isZh ? '视频' : 'Video' },
-                        { id: 'audio', label: isZh ? '音频' : 'Audio' },
+                        { id: 'text', label: tx('文本', 'Text') },
+                        { id: 'image', label: tx('图片', 'Image') },
+                        { id: 'video', label: tx('视频', 'Video') },
+                        { id: 'audio', label: tx('音频', 'Audio') },
                       ] as const
                     ).map((m) => (
                       <Button
@@ -1780,7 +1761,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                       type="text"
                       value={modelSearch}
                       onChange={(e) => setModelSearch(e.target.value)}
-                      placeholder={isZh ? '搜索 H3 / HappyWan / Seedance…' : 'Search models…'}
+                      placeholder={tx('搜索 H3 / HappyWan / Seedance…', 'Search models…')}
                     />
                   </div>
 
@@ -1799,9 +1780,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                       data-testid="model-picker-signin-banner"
                     >
                       <span style={{ fontSize: 'var(--od-text-xs)', fontWeight: 500 }}>
-                        {isZh
-                          ? '免配 Key 一键直连多模态托管模型'
-                          : 'Zero-key hosted multimodal models'}
+                        {tx('免配 Key 一键直连多模态托管模型', 'Zero-key hosted multimodal models')}
                       </span>
                       <Button
                         type="button"
@@ -1813,7 +1792,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                           void loginOpenDesign({ hookId: 'model_manager_signin' });
                         }}
                       >
-                        <span>{isZh ? '登录 OpenDesign' : 'Sign in'}</span>
+                        <span>{tx('登录 OpenDesign', 'Sign in')}</span>
                       </Button>
                     </div>
                   )}
@@ -1846,9 +1825,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                         >
                           <Lock size={11} aria-hidden="true" />
                           <span>
-                            {isZh
-                              ? '托管图/视/音模型需 Go Plus 起解锁'
-                              : 'Hosted multimodal models require Go Plus+'}
+                            {tx('托管图/视/音模型需 Go Plus 起解锁', 'Hosted multimodal models require Go Plus+')}
                           </span>
                         </span>
                         <AttributedOutboundLink
@@ -1861,7 +1838,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                           size="sm"
                           icon={<ArrowUpRight size={11} aria-hidden="true" />}
                         >
-                          <span>{isZh ? '升级 Plus' : 'Upgrade'}</span>
+                          <span>{tx('升级 Plus', 'Upgrade')}</span>
                         </AttributedOutboundLink>
                       </div>
                     )}
@@ -1879,7 +1856,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                             variant="plain"
                             disabled={!available}
                             data-available={available ? 'true' : 'false'}
-                            title={!available ? (m.disabledReason || (isZh ? '当前不可用' : 'Unavailable')) : undefined}
+                            title={!available ? (m.disabledReason || (tx('当前不可用', 'Unavailable'))) : undefined}
                             className={cn(
                               'otv-mention-item',
                               active && 'active',
@@ -1936,7 +1913,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--od-space-4)', flexShrink: 0 }}>
                               {!available ? (
                                 <span className="otv-badge" style={{ height: 18, fontSize: 'var(--od-text-xs)' }}>
-                                  {isZh ? '不可用' : 'Unavailable'}
+                                  {tx('不可用', 'Unavailable')}
                                 </span>
                               ) : (
                                 <>
@@ -1959,12 +1936,8 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                     ) : (
                       <div className="otv-dock-popover-empty">
                         {modelSearch.trim()
-                          ? isZh
-                            ? `未找到匹配「${modelSearch.trim()}」的模型`
-                            : `No models matching "${modelSearch.trim()}"`
-                          : isZh
-                            ? '当前分类暂无可用模型'
-                            : 'No models available in this category'}
+                          ? tx('未找到匹配「{0}」的模型', 'No models matching "{0}"', [modelSearch.trim()])
+                          : tx('当前分类暂无可用模型', 'No models available in this category')}
                       </div>
                     )}
                   </div>
@@ -1987,10 +1960,10 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                         }}
                       >
                         <span>
-                          {isZh ? '本地免费 MiniMax H3 ($0/s)' : 'Local Free MiniMax H3 ($0/s)'}
+                          {tx('本地免费 MiniMax H3 ($0/s)', 'Local Free MiniMax H3 ($0/s)')}
                         </span>
                         <span style={{ opacity: 0.75 }}>
-                          {isZh ? '去启动 / 查看进度 →' : 'Setup / Status →'}
+                          {tx('去启动 / 查看进度 →', 'Setup / Status →')}
                         </span>
                       </Button>
                     </div>
@@ -2042,7 +2015,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                     ))
                   ) : (
                     <div className="otv-dock-popover-empty">
-                      {isZh ? '暂无可用模式' : 'No modes available'}
+                      {tx('暂无可用模式', 'No modes available')}
                     </div>
                   )}
                 </DockPopoverPortal>
@@ -2087,7 +2060,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                   <div className="otv-form-stack" style={{ gap: 'var(--od-space-10)' }}>
                     {takes.length > 1 && (
                       <div className="otv-form-row">
-                        <span>{isZh ? '生成版本' : 'Takes'}</span>
+                        <span>{tx('生成版本', 'Takes')}</span>
                         <div className="otv-node-takes">
                           {takes.map((take, index) => (
                             <Button
@@ -2107,14 +2080,14 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                     )}
                     {cost != null && cost > 0 && (
                       <div className="otv-form-row">
-                        <span>{isZh ? '当前版本费用' : 'Current take cost'}</span>
+                        <span>{tx('当前版本费用', 'Current take cost')}</span>
                         <span>${cost.toFixed(4)}</span>
                       </div>
                     )}
                     {!isAudioNode && (
                       <div>
                         <div className="otv-subtle" style={{ fontSize: 'var(--od-text-xs)', marginBottom: 'var(--od-space-4)' }}>
-                          {isZh ? '画幅比例' : 'Aspect Ratio'}
+                          {tx('画幅比例', 'Aspect Ratio')}
                         </div>
                         <div style={{ display: 'flex', gap: 'var(--od-space-4)', flexWrap: 'wrap' }}>
                           {followsFirstFrame ? (
@@ -2135,7 +2108,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                                 updateNode(node.id, { aspectRatio: nextAspect, ...reconciled });
                               }}
                             >
-                              {ar === 'auto' ? (isZh ? '自适应' : 'Auto') : ar}
+                              {ar === 'auto' ? (tx('自适应', 'Auto')) : ar}
                             </Button>
                           ))}
                         </div>
@@ -2145,7 +2118,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                     {(node.type === 'image' || node.type === 'video') && allowedResolutions.length > 0 && (
                       <div>
                         <div className="otv-subtle" style={{ fontSize: 'var(--od-text-xs)', marginBottom: 'var(--od-space-4)' }}>
-                          {isZh ? '输出分辨率' : 'Resolution'}
+                          {tx('输出分辨率', 'Resolution')}
                         </div>
                         <div style={{ display: 'flex', gap: 'var(--od-space-4)', flexWrap: 'wrap' }}>
                           {allowedResolutions.map((res) => (
@@ -2170,7 +2143,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                       <>
                         <div>
                           <div className="otv-subtle" style={{ fontSize: 'var(--od-text-xs)', marginBottom: 'var(--od-space-4)' }}>
-                            {isZh ? '片段时长' : 'Duration'}
+                            {tx('片段时长', 'Duration')}
                           </div>
                           {allowedDurations.length <= 8 ? (
                             <div style={{ display: 'flex', gap: 'var(--od-space-4)', flexWrap: 'wrap' }}>
@@ -2191,14 +2164,14 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                               size="xs"
                               value={String(node.data.durationSec ?? effectiveModel?.capabilities?.defaultDuration ?? allowedDurations[0])}
                               onValueChange={(val) => updateNode(node.id, { durationSec: Number(val) })}
-                              ariaLabel={isZh ? '片段时长' : 'Duration'}
+                              ariaLabel={tx('片段时长', 'Duration')}
                               options={allowedDurations.map((sec) => ({ value: String(sec), label: `${sec}s` }))}
                             />
                           )}
                         </div>
 
                         <div className="otv-form-row">
-                          <span style={{ fontSize: 12 }}>{isZh ? '生成原生声音' : 'Generate Audio'}</span>
+                          <span style={{ fontSize: 'var(--od-text-sm)' }}>{tx('生成原生声音', 'Generate Audio')}</span>
                           <Button
                             type="button"
                             variant="plain"
@@ -2210,7 +2183,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                             ) : (
                               <VolumeX size={12} aria-hidden="true" />
                             )}
-                            <span>{node.data.generateAudio ? (isZh ? '开启' : 'On') : isZh ? '关闭' : 'Off'}</span>
+                            <span>{node.data.generateAudio ? (tx('开启', 'On')) : tx('关闭', 'Off')}</span>
                           </Button>
                         </div>
                       </>
@@ -2221,7 +2194,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                         {supportsTtsVoice ? (
                           <div>
                             <div className="otv-subtle" style={{ fontSize: 'var(--od-text-xs)', marginBottom: 'var(--od-space-4)' }}>
-                              {isZh ? '配音音色' : 'Speaker Voice'}
+                              {tx('配音音色', 'Speaker Voice')}
                             </div>
                             <div style={{ display: 'flex', gap: 'var(--od-space-4)', flexWrap: 'wrap' }}>
                               {['Zephyr', 'Puck', 'Kore', 'Fenrir', 'Aoede'].map((v) => (
@@ -2240,7 +2213,7 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
                         ) : (
                           <div>
                             <div className="otv-subtle" style={{ fontSize: 'var(--od-text-xs)', marginBottom: 'var(--od-space-4)' }}>
-                              {isZh ? '音频时长' : 'Audio Duration'}
+                              {tx('音频时长', 'Audio Duration')}
                             </div>
                             <div style={{ display: 'flex', gap: 'var(--od-space-4)', flexWrap: 'wrap' }}>
                               {[3, 5, 10, 15].map((sec) => (
@@ -2260,19 +2233,17 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
 
                         <div>
                           <div className="otv-subtle" style={{ fontSize: 'var(--od-text-xs)', marginBottom: 'var(--od-space-2)' }}>
-                            {isZh ? '剪辑音轨用途' : 'Timeline Track Role'}
+                            {tx('剪辑音轨用途', 'Timeline Track Role')}
                           </div>
                           <div className="otv-muted" style={{ fontSize: 'var(--od-text-xs)', marginBottom: 'var(--od-space-6)' }}>
-                            {isZh
-                              ? '仅用于成片剪辑混音归类，切换生成能力请使用上方模式菜单'
-                              : 'Controls stitch track mixing only; use Mode above to switch TTS/SFX/BGM'}
+                            {tx('仅用于成片剪辑混音归类，切换生成能力请使用上方模式菜单', 'Controls stitch track mixing only; use Mode above to switch TTS/SFX/BGM')}
                           </div>
                           <div style={{ display: 'flex', gap: 'var(--od-space-4)', flexWrap: 'wrap' }}>
                             {(
                               [
-                                { id: 'voiceover', label: isZh ? '人声对白轨' : 'Voiceover' },
-                                { id: 'bgm', label: isZh ? '背景音乐轨' : 'BGM' },
-                                { id: 'sfx', label: isZh ? '场景音效轨' : 'SFX' },
+                                { id: 'voiceover', label: tx('人声对白轨', 'Voiceover') },
+                                { id: 'bgm', label: tx('背景音乐轨', 'BGM') },
+                                { id: 'sfx', label: tx('场景音效轨', 'SFX') },
                               ] as const
                             ).map((tk) => (
                               <Button
@@ -2308,12 +2279,8 @@ export const NodeParamDock: React.FC<NodeParamDockProps> = ({
             >
               <span>
                 {node.type === 'editor'
-                  ? isZh
-                    ? '合并导出'
-                    : 'Stitch'
-                  : isZh
-                    ? '生成'
-                    : 'Generate'}
+                  ? tx('合并导出', 'Stitch')
+                  : tx('生成', 'Generate')}
                 {estimatedCost > 0 ? ` ~$${estimatedCost.toFixed(3)}` : ''}
               </span>
             </Button>

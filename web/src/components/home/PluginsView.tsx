@@ -15,6 +15,7 @@ import { Button } from 'open-design-ui/button';
 import { useNavigate } from 'react-router';
 import { buildWorkspacePath } from '../../router/paths';
 import { useAppStore, useI18n } from '../../store/useAppStore';
+import { tx } from '@/i18n/runtime';
 import './plugins-view.css';
 
 interface BuiltInSkillItem {
@@ -132,7 +133,7 @@ export function PluginsView() {
       window.setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 1800);
     } else {
       pushToast(
-        isZh ? '自动复制失败，请手动复制' : 'Clipboard unavailable — please copy manually',
+        tx('自动复制失败，请手动复制', 'Clipboard unavailable — please copy manually'),
         'error',
       );
     }
@@ -143,7 +144,7 @@ export function PluginsView() {
     setImportingZip(true);
     try {
       const imported = await importProjectZip(file);
-      pushToast(isZh ? '项目包导入成功' : 'Project imported', 'success');
+      pushToast(tx('项目包导入成功', 'Project imported'), 'success');
       const cid =
         useAppStore.getState().activeCanvasId ??
         imported.activeCanvasId ??
@@ -169,27 +170,25 @@ export function PluginsView() {
         <div className="otv-plugins-section-head">
           <h2 className="otv-plugins-section-title">{t.plugins.builtInSkills}</h2>
           <span className="otv-plugins-section-hint">
-            {isZh
-              ? '已内置，连接 MCP 后自动同步到外部 Agent'
-              : 'Bundled — auto-synced when connected via MCP'}
+            {tx('已内置，连接 MCP 后自动同步到外部 Agent', 'Bundled — auto-synced when connected via MCP')}
           </span>
         </div>
 
         <div className="otv-grid-2">
           {BUILT_IN_SKILLS.map((skill) => {
             const Icon = skill.icon;
-            const promptText = isZh ? skill.promptZh : skill.promptEn;
+            const promptText = tx(skill.promptZh, skill.promptEn);
             return (
               <div key={skill.id} className="otv-card otv-plugins-skill-card">
                 <div className="otv-plugins-skill-body">
                   <div className="otv-plugins-skill-head">
                     <Icon size={15} className="otv-accent-text" aria-hidden="true" />
                     <strong className="otv-plugins-skill-title">
-                      {isZh ? skill.titleZh : skill.titleEn}
+                      {tx(skill.titleZh, skill.titleEn)}
                     </strong>
                   </div>
                   <div className="otv-plugins-skill-desc">
-                    {isZh ? skill.descZh : skill.descEn}
+                    {tx(skill.descZh, skill.descEn)}
                   </div>
                 </div>
 
@@ -205,9 +204,7 @@ export function PluginsView() {
                     <span>
                       {copiedId === skill.id
                         ? t.app.copied
-                        : isZh
-                          ? '复制调用指令'
-                          : 'Copy Prompt'}
+                        : tx('复制调用指令', 'Copy Prompt')}
                     </span>
                   </Button>
                 </div>
@@ -220,7 +217,7 @@ export function PluginsView() {
       {/* Actionable Workspace Extension + Subtle Upcoming Strip */}
       <section className="otv-plugins-section">
         <h2 className="otv-plugins-section-title">
-          {isZh ? '工作区与导入扩展' : 'Workspace & Importers'}
+          {tx('工作区与导入扩展', 'Workspace & Importers')}
         </h2>
 
         <div className="otv-card otv-plugins-ext-card">
@@ -229,16 +226,14 @@ export function PluginsView() {
             <div className="otv-plugins-ext-body">
               <div className="otv-plugins-ext-title-row">
                 <strong className="otv-plugins-ext-title">
-                  {isZh ? '本地文件夹同步 & .opentv.zip' : 'Local Folder Sync & .opentv.zip'}
+                  {tx('本地文件夹同步 & .opentv.zip', 'Local Folder Sync & .opentv.zip')}
                 </strong>
                 <span className="otv-badge otv-badge-success">
-                  {isZh ? '已启用' : 'Active'}
+                  {tx('已启用', 'Active')}
                 </span>
               </div>
               <div className="otv-plugins-ext-desc">
-                {isZh
-                  ? '挂载任意本地目录实时双向同步画布与素材，或导入单文件 .opentv.zip 项目包。'
-                  : 'Mount any local folder for live canvas/asset sync, or import a portable .opentv.zip archive.'}
+                {tx('挂载任意本地目录实时双向同步画布与素材，或导入单文件 .opentv.zip 项目包。', 'Mount any local folder for live canvas/asset sync, or import a portable .opentv.zip archive.')}
               </div>
             </div>
           </div>
@@ -280,7 +275,7 @@ export function PluginsView() {
 
         <div className="otv-plugins-upcoming">
           <span className="otv-plugins-upcoming-label">
-            {isZh ? '即将支持' : 'Coming soon'}
+            {tx('即将支持', 'Coming soon')}
           </span>
           {UPCOMING_IMPORTERS.map((item, idx) => {
             const Icon = item.icon;
@@ -288,7 +283,7 @@ export function PluginsView() {
               <span key={item.id} className="otv-plugins-upcoming-item">
                 {idx > 0 && <span className="otv-plugins-upcoming-dot" aria-hidden="true" />}
                 <Icon size={12} aria-hidden="true" />
-                <span>{isZh ? item.titleZh : item.titleEn}</span>
+                <span>{tx(item.titleZh, item.titleEn)}</span>
               </span>
             );
           })}

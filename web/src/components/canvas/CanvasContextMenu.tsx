@@ -15,6 +15,7 @@ import { Button } from 'open-design-ui/button';
 import { Divider } from 'open-design-ui/divider';
 import type { NodeType } from '@shared/types';
 import { getNodeTypeIcon } from '../drawers/NodeListDrawer';
+import { tx } from '@/i18n/runtime';
 
 export type CanvasContextMenuTarget =
   | { kind: 'pane'; screenX: number; screenY: number; flowX: number; flowY: number }
@@ -118,7 +119,7 @@ export const CanvasContextMenu: React.FC<CanvasContextMenuProps> = ({
     <div
       ref={menuRef}
       role="menu"
-      aria-label={isZh ? '画布上下文菜单' : 'Canvas context menu'}
+      aria-label={tx('画布上下文菜单', 'Canvas context menu')}
       className="otv-ctx-menu nowheel"
       style={{ left, top }}
       onContextMenu={(e) => e.preventDefault()}
@@ -126,7 +127,7 @@ export const CanvasContextMenu: React.FC<CanvasContextMenuProps> = ({
       {target.kind === 'pane' && (
         <>
           <div className="otv-ctx-header">
-            <span>{isZh ? '在此位置创建节点' : 'Add Node Here'}</span>
+            <span>{tx('在此位置创建节点', 'Add Node Here')}</span>
           </div>
 
           {PANE_CREATE_NODES.map((item) => (
@@ -142,7 +143,7 @@ export const CanvasContextMenu: React.FC<CanvasContextMenuProps> = ({
                 <span className="otv-ctx-item-icon" aria-hidden="true">
                   {getNodeTypeIcon(item.type)}
                 </span>
-                <span>{isZh ? item.labelZh : item.labelEn}</span>
+                <span>{tx(item.labelZh, item.labelEn)}</span>
               </span>
             </Button>
           ))}
@@ -159,7 +160,7 @@ export const CanvasContextMenu: React.FC<CanvasContextMenuProps> = ({
             >
               <span className="otv-ctx-item-main">
                 <ClipboardPaste size={13} className="otv-ctx-item-icon" aria-hidden="true" />
-                <span>{isZh ? '粘贴节点' : 'Paste'}</span>
+                <span>{tx('粘贴节点', 'Paste')}</span>
               </span>
               <span className="otv-ctx-shortcut">⌘V</span>
             </Button>
@@ -174,7 +175,7 @@ export const CanvasContextMenu: React.FC<CanvasContextMenuProps> = ({
           >
             <span className="otv-ctx-item-main">
               <LayoutGrid size={13} className="otv-ctx-item-icon" aria-hidden="true" />
-              <span>{isZh ? '自动整理布局' : 'Auto-Layout'}</span>
+              <span>{tx('自动整理布局', 'Auto-Layout')}</span>
             </span>
           </Button>
 
@@ -187,7 +188,7 @@ export const CanvasContextMenu: React.FC<CanvasContextMenuProps> = ({
           >
             <span className="otv-ctx-item-main">
               <Maximize2 size={13} className="otv-ctx-item-icon" aria-hidden="true" />
-              <span>{isZh ? '适应画布视图' : 'Fit View'}</span>
+              <span>{tx('适应画布视图', 'Fit View')}</span>
             </span>
             <span className="otv-ctx-shortcut">⌘0</span>
           </Button>
@@ -205,7 +206,7 @@ export const CanvasContextMenu: React.FC<CanvasContextMenuProps> = ({
                 <span className="otv-ctx-item-main">
                   <RefreshCw size={13} className="otv-ctx-item-icon" aria-hidden="true" />
                   <span>
-                    {isZh ? `刷新过期节点 (${staleCount})` : `Refresh Stale (${staleCount})`}
+                    {tx('刷新过期节点 ({0})', 'Refresh Stale ({0})', [staleCount])}
                   </span>
                 </span>
               </Button>
@@ -222,7 +223,7 @@ export const CanvasContextMenu: React.FC<CanvasContextMenuProps> = ({
             </span>
             {target.isStale && (
               <span className="otv-badge otv-badge-stale otv-ctx-stale-pill">
-                {isZh ? '需刷新' : 'Stale'}
+                {tx('需刷新', 'Stale')}
               </span>
             )}
           </div>
@@ -236,7 +237,7 @@ export const CanvasContextMenu: React.FC<CanvasContextMenuProps> = ({
           >
             <span className="otv-ctx-item-main">
               <Play size={13} className="otv-ctx-item-icon" aria-hidden="true" />
-              <span>{isZh ? '运行此节点' : 'Run This Node'}</span>
+              <span>{tx('运行此节点', 'Run This Node')}</span>
             </span>
           </Button>
 
@@ -249,7 +250,7 @@ export const CanvasContextMenu: React.FC<CanvasContextMenuProps> = ({
           >
             <span className="otv-ctx-item-main">
               <FastForward size={13} className="otv-ctx-item-icon" aria-hidden="true" />
-              <span>{isZh ? '运行此节点及下游' : 'Run Node & Downstream'}</span>
+              <span>{tx('运行此节点及下游', 'Run Node & Downstream')}</span>
             </span>
           </Button>
 
@@ -262,7 +263,7 @@ export const CanvasContextMenu: React.FC<CanvasContextMenuProps> = ({
           >
             <span className="otv-ctx-item-main">
               <GitBranch size={13} className="otv-ctx-item-icon" aria-hidden="true" />
-              <span>{isZh ? 'A/B 分支对比' : 'Branch A/B Compare'}</span>
+              <span>{tx('A/B 分支对比', 'Branch A/B Compare')}</span>
             </span>
           </Button>
 
@@ -277,7 +278,7 @@ export const CanvasContextMenu: React.FC<CanvasContextMenuProps> = ({
           >
             <span className="otv-ctx-item-main">
               <Copy size={13} className="otv-ctx-item-icon" aria-hidden="true" />
-              <span>{isZh ? '复制' : 'Copy'}</span>
+              <span>{tx('复制', 'Copy')}</span>
             </span>
             <span className="otv-ctx-shortcut">⌘C</span>
           </Button>
@@ -291,7 +292,7 @@ export const CanvasContextMenu: React.FC<CanvasContextMenuProps> = ({
           >
             <span className="otv-ctx-item-main">
               <Layers size={13} className="otv-ctx-item-icon" aria-hidden="true" />
-              <span>{isZh ? '创建副本' : 'Duplicate'}</span>
+              <span>{tx('创建副本', 'Duplicate')}</span>
             </span>
             <span className="otv-ctx-shortcut">⌘D</span>
           </Button>
@@ -307,7 +308,7 @@ export const CanvasContextMenu: React.FC<CanvasContextMenuProps> = ({
           >
             <span className="otv-ctx-item-main">
               <Trash2 size={13} className="otv-ctx-item-icon" aria-hidden="true" />
-              <span>{isZh ? '删除节点' : 'Delete'}</span>
+              <span>{tx('删除节点', 'Delete')}</span>
             </span>
             <span className="otv-ctx-shortcut">Del</span>
           </Button>
@@ -317,7 +318,7 @@ export const CanvasContextMenu: React.FC<CanvasContextMenuProps> = ({
       {target.kind === 'edge' && (
         <>
           <div className="otv-ctx-header">
-            <span>{isZh ? '连线操作' : 'Connection'}</span>
+            <span>{tx('连线操作', 'Connection')}</span>
           </div>
 
           <Button
@@ -329,7 +330,7 @@ export const CanvasContextMenu: React.FC<CanvasContextMenuProps> = ({
           >
             <span className="otv-ctx-item-main">
               <Trash2 size={13} className="otv-ctx-item-icon" aria-hidden="true" />
-              <span>{isZh ? '删除连线' : 'Delete Connection'}</span>
+              <span>{tx('删除连线', 'Delete Connection')}</span>
             </span>
             <span className="otv-ctx-shortcut">Del</span>
           </Button>

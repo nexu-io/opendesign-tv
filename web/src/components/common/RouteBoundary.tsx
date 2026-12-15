@@ -11,6 +11,7 @@ import {
   resetFailedLazyModules,
 } from '../../utils/lazyWithRetry';
 
+import { tx } from '@/i18n/runtime';
 export type BoundaryVariant = 'page' | 'panel' | 'modal';
 
 export interface RouteLoadingFallbackProps {
@@ -20,7 +21,7 @@ export interface RouteLoadingFallbackProps {
 
 export function RouteLoadingFallback({ variant = 'page', label }: RouteLoadingFallbackProps) {
   const locale = useAppStore((s) => s.locale);
-  const text = label ?? (locale === 'zh-CN' ? '正在加载模块…' : 'Loading module…');
+  const text = label ?? (tx('正在加载模块…', 'Loading module…'));
 
   if (variant === 'modal') {
     return (
@@ -168,12 +169,8 @@ export class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, Route
             <AlertTriangle size={18} style={{ color: 'var(--otv-warning)', flexShrink: 0 }} />
             <strong style={{ fontSize: 15 }}>
               {chunkError
-                ? isZh
-                  ? '页面模块加载失败'
-                  : 'Failed to load page module'
-                : isZh
-                  ? '页面渲染出现异常'
-                  : 'Something went wrong rendering this view'}
+                ? tx('页面模块加载失败', 'Failed to load page module')
+                : tx('页面渲染出现异常', 'Something went wrong rendering this view')}
             </strong>
           </div>
           {onClose && (
@@ -182,17 +179,15 @@ export class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, Route
               variant="ghost"
               size="md"
               onClick={this.handleClose}
-              aria-label={isZh ? '关闭' : 'Close'}
+              aria-label={tx('关闭', 'Close')}
               icon={<X size={15} aria-hidden="true" />}
             />
           )}
         </div>
         <p className="otv-muted" style={{ margin: 0, fontSize: 12.5 }}>
           {chunkError
-            ? isZh
-              ? '可能是前端资源已更新或网络连接中断，可先点击重试，或刷新页面获取最新资源。'
-              : 'A lazy-loaded bundle could not be fetched. Try retrying or reload the page to fetch the latest assets.'
-            : error.message || (isZh ? '发生了未预期的界面错误。' : 'An unexpected rendering error occurred.')}
+            ? tx('可能是前端资源已更新或网络连接中断，可先点击重试，或刷新页面获取最新资源。', 'A lazy-loaded bundle could not be fetched. Try retrying or reload the page to fetch the latest assets.')
+            : error.message || (tx('发生了未预期的界面错误。', 'An unexpected rendering error occurred.'))}
         </p>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <Button
@@ -203,7 +198,7 @@ export class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, Route
             data-testid="route-error-retry"
           >
             <RefreshCw size={13} aria-hidden="true" />
-            <span>{isZh ? '重试' : 'Retry'}</span>
+            <span>{tx('重试', 'Retry')}</span>
           </Button>
           <Button
             type="button"
@@ -212,16 +207,16 @@ export class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, Route
             onClick={this.handleReload}
             data-testid="route-error-reload"
           >
-            <span>{isZh ? '刷新页面' : 'Reload Page'}</span>
+            <span>{tx('刷新页面', 'Reload Page')}</span>
           </Button>
           {onClose ? (
             <Button type="button" variant="ghost" size="lg" onClick={this.handleClose}>
-              <span>{isZh ? '关闭' : 'Close'}</span>
+              <span>{tx('关闭', 'Close')}</span>
             </Button>
           ) : (
             <Button type="button" variant="ghost" size="lg" onClick={this.handleGoHome}>
               <Home size={13} aria-hidden="true" />
-              <span>{isZh ? '返回首页' : 'Back to Home'}</span>
+              <span>{tx('返回首页', 'Back to Home')}</span>
             </Button>
           )}
         </div>

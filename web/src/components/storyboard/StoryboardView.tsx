@@ -28,6 +28,7 @@ import { api } from '@/api/client';
 import { buildWorkspacePath } from '@/router/paths';
 import { useAppStore } from '@/store/useAppStore';
 import { SelectDropdown } from '../common/SelectDropdown';
+import { tx, txLabel } from '@/i18n/runtime';
 import '../canvas/workspace-panels.css';
 
 interface StoryboardRow {
@@ -307,7 +308,7 @@ export const StoryboardView: React.FC = () => {
     const audioPaths = [...voicePaths, ...bgmPaths];
 
     if (clipPaths.length === 0) {
-      pushToast(isZh ? '暂无已生成的分镜视频片段，请先运行视频节点' : 'No video clips ready to stitch', 'warning');
+      pushToast(tx('暂无已生成的分镜视频片段，请先运行视频节点', 'No video clips ready to stitch'), 'warning');
       return;
     }
 
@@ -349,7 +350,7 @@ export const StoryboardView: React.FC = () => {
       {/* Left Project Materials Panel */}
       <aside className="otv-storyboard-sidebar">
         <div className="otv-drawer-header">
-          <h3 className="otv-drawer-title">{isZh ? '项目素材' : 'Project Media'}</h3>
+          <h3 className="otv-drawer-title">{tx('项目素材', 'Project Media')}</h3>
           <Badge count={assets.length} showZero variant="neutral" size="sm" />
         </div>
 
@@ -360,13 +361,13 @@ export const StoryboardView: React.FC = () => {
             value={assetTab}
             onValueChange={(value) => setAssetTab(value as 'image' | 'video' | 'audio')}
           >
-            <TabsList className="w-full" aria-label={isZh ? '项目素材分类' : 'Project media categories'}>
+            <TabsList className="w-full" aria-label={tx('项目素材分类', 'Project media categories')}>
               <TabsIndicator />
               {(
                 [
-                  { id: 'image', label: isZh ? '图片' : 'Images' },
-                  { id: 'video', label: isZh ? '视频' : 'Videos' },
-                  { id: 'audio', label: isZh ? '音频' : 'Audio' },
+                  { id: 'image', label: tx('图片', 'Images') },
+                  { id: 'video', label: tx('视频', 'Videos') },
+                  { id: 'audio', label: tx('音频', 'Audio') },
                 ] as const
               ).map((t) => (
                 <TabsTrigger key={t.id} value={t.id} className="flex-1">
@@ -380,10 +381,10 @@ export const StoryboardView: React.FC = () => {
             <div className="otv-chip-rail">
               {(
                 [
-                  { id: 'all', label: isZh ? '全部' : 'All' },
-                  { id: 'character', label: isZh ? '角色' : 'Character' },
-                  { id: 'scene', label: isZh ? '场景' : 'Scene' },
-                  { id: 'item', label: isZh ? '物品' : 'Item' },
+                  { id: 'all', label: tx('全部', 'All') },
+                  { id: 'character', label: tx('角色', 'Character') },
+                  { id: 'scene', label: tx('场景', 'Scene') },
+                  { id: 'item', label: tx('物品', 'Item') },
                 ] as const
               ).map((s) => (
                 <Button
@@ -403,9 +404,9 @@ export const StoryboardView: React.FC = () => {
             <div className="otv-chip-rail">
               {(
                 [
-                  { id: 'all', label: isZh ? '全部' : 'All' },
-                  { id: 'clip', label: isZh ? '视频片段' : 'Clips' },
-                  { id: 'final', label: isZh ? '成片' : 'Final' },
+                  { id: 'all', label: tx('全部', 'All') },
+                  { id: 'clip', label: tx('视频片段', 'Clips') },
+                  { id: 'final', label: tx('成片', 'Final') },
                 ] as const
               ).map((s) => (
                 <Button
@@ -423,7 +424,7 @@ export const StoryboardView: React.FC = () => {
 
           {filteredAssets.length === 0 ? (
             <div className="otv-muted" style={{ fontSize: 12, textAlign: 'center', padding: '16px 4px' }}>
-              {isZh ? '该分类暂无本地素材' : 'No media in this category'}
+              {tx('该分类暂无本地素材', 'No media in this category')}
             </div>
           ) : (
             <div className="otv-asset-grid-2">
@@ -455,7 +456,7 @@ export const StoryboardView: React.FC = () => {
             icon={<ArrowLeft size={14} aria-hidden="true" />}
             onClick={returnToCanvas}
           >
-            <span>{isZh ? '返回节点画布' : 'Back to Node Canvas'}</span>
+            <span>{tx('返回节点画布', 'Back to Node Canvas')}</span>
           </Button>
         </div>
       </aside>
@@ -466,10 +467,10 @@ export const StoryboardView: React.FC = () => {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>
-              {isZh ? '分镜故事板' : 'Storyboard'} · {canvas?.name ?? project?.name ?? 'Canvas'}
+              {tx('分镜故事板', 'Storyboard')} · {canvas?.name ?? project?.name ?? 'Canvas'}
             </h2>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <span className="otv-badge">{shots.length} {isZh ? '个镜头' : 'shots'}</span>
+              <span className="otv-badge">{shots.length} {tx('个镜头', 'shots')}</span>
               <span className="otv-badge">{totalDuration}s</span>
               <span className="otv-badge otv-badge-accent">{project?.aspectRatio ?? '9:16'}</span>
             </div>
@@ -481,10 +482,10 @@ export const StoryboardView: React.FC = () => {
               variant="plain"
               className={cn('otv-chip', generateSrt && 'active')}
               onClick={() => setGenerateSrt((v) => !v)}
-              title={isZh ? '合成时自动生成并封装 SRT 字幕轨' : 'Generate & mux SRT subtitles'}
+              title={tx('合成时自动生成并封装 SRT 字幕轨', 'Generate & mux SRT subtitles')}
             >
               <Captions size={13} aria-hidden="true" />
-              <span>{isZh ? '生成并内嵌 SRT 字幕' : 'Embed SRT Subtitles'}</span>
+              <span>{tx('生成并内嵌 SRT 字幕', 'Embed SRT Subtitles')}</span>
               {generateSrt && <Check size={12} aria-hidden="true" />}
             </Button>
 
@@ -496,7 +497,7 @@ export const StoryboardView: React.FC = () => {
               icon={stitching ? undefined : <Scissors size={14} aria-hidden="true" />}
               onClick={() => void handleStitchAll()}
             >
-              <span>{isZh ? '一键合成成片 (FFmpeg)' : 'Stitch Final MP4 (FFmpeg)'}</span>
+              <span>{tx('一键合成成片 (FFmpeg)', 'Stitch Final MP4 (FFmpeg)')}</span>
             </Button>
           </div>
         </div>
@@ -506,10 +507,10 @@ export const StoryboardView: React.FC = () => {
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span style={{ fontSize: 12.5, fontWeight: 600 }}>
-                {isZh ? '角色与画风一致性锁定' : 'Character & Style Consistency Lock'}
+                {tx('角色与画风一致性锁定', 'Character & Style Consistency Lock')}
               </span>
               <span className={`otv-badge ${consistencyLock?.locked ? 'otv-badge-success' : ''}`}>
-                {consistencyLock?.locked ? (isZh ? '已锁定注入下游节点' : 'Locked') : isZh ? '未锁定' : 'Unlocked'}
+                {consistencyLock?.locked ? (tx('已锁定注入下游节点', 'Locked')) : tx('未锁定', 'Unlocked')}
               </span>
             </div>
 
@@ -518,7 +519,7 @@ export const StoryboardView: React.FC = () => {
                 size="sm"
                 style={{ minWidth: 148, maxWidth: 200 }}
                 value={consistencyLock?.styleId ?? ''}
-                ariaLabel={isZh ? '锁定画风' : 'Lock Style'}
+                ariaLabel={tx('锁定画风', 'Lock Style')}
                 onValueChange={(val) => {
                   const styleId = val || undefined;
                   const styleObj = stylePresets.find((s) => s.id === styleId);
@@ -529,10 +530,10 @@ export const StoryboardView: React.FC = () => {
                   });
                 }}
                 options={[
-                  { value: '', label: isZh ? '选择锁定画风...' : 'Lock Style...' },
+                  { value: '', label: tx('选择锁定画风...', 'Lock Style...') },
                   ...stylePresets.map((s) => ({
                     value: s.id,
-                    label: isZh ? s.name : s.nameEn,
+                    label: txLabel(s),
                   })),
                 ]}
               />
@@ -541,7 +542,7 @@ export const StoryboardView: React.FC = () => {
                 size="sm"
                 style={{ minWidth: 148, maxWidth: 200 }}
                 value={consistencyLock?.paletteId ?? ''}
-                ariaLabel={isZh ? '锁定配色' : 'Lock Palette'}
+                ariaLabel={tx('锁定配色', 'Lock Palette')}
                 onValueChange={(val) => {
                   const paletteId = val || undefined;
                   const styleObj = stylePresets.find((s) => s.id === consistencyLock?.styleId);
@@ -552,10 +553,10 @@ export const StoryboardView: React.FC = () => {
                   });
                 }}
                 options={[
-                  { value: '', label: isZh ? '选择锁定配色...' : 'Lock Palette...' },
+                  { value: '', label: tx('选择锁定配色...', 'Lock Palette...') },
                   ...palettePresets.map((p) => ({
                     value: p.id,
-                    label: isZh ? p.name : p.nameEn,
+                    label: txLabel(p),
                   })),
                 ]}
               />
@@ -569,7 +570,7 @@ export const StoryboardView: React.FC = () => {
                   icon={extracting ? undefined : <Users size={13} aria-hidden="true" />}
                   onClick={() => void handleExtractFromCanvas()}
                 >
-                  <span>{isZh ? '提取角色与场景' : 'Extract Entities'}</span>
+                  <span>{tx('提取角色与场景', 'Extract Entities')}</span>
                 </Button>
               )}
 
@@ -586,7 +587,7 @@ export const StoryboardView: React.FC = () => {
                 }
                 onClick={handleToggleLock}
               >
-                <span>{isZh ? '锁定一致性' : 'Lock Consistency'}</span>
+                <span>{tx('锁定一致性', 'Lock Consistency')}</span>
               </Button>
             </div>
           </div>
@@ -621,15 +622,15 @@ export const StoryboardView: React.FC = () => {
           <div className="otv-timeline-panel">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <span style={{ fontSize: 12, fontWeight: 600 }}>
-                {isZh ? '多轨时间线预览' : 'Multi-Track Timeline'}
+                {tx('多轨时间线预览', 'Multi-Track Timeline')}
               </span>
               <span className="otv-subtle" style={{ fontSize: 11 }}>
-                {totalDuration}s {isZh ? '总时长' : 'total'}
+                {totalDuration}s {tx('总时长', 'total')}
               </span>
             </div>
 
             <div className="otv-timeline-track">
-              <span className="otv-subtle" style={{ fontSize: 11 }}>{isZh ? '视频片段' : 'Video Clips'}</span>
+              <span className="otv-subtle" style={{ fontSize: 'var(--od-text-xs)' }}>{tx('视频片段', 'Video Clips')}</span>
               <div className="otv-timeline-lane">
                 {shots.map((s) => (
                   <div
@@ -646,7 +647,7 @@ export const StoryboardView: React.FC = () => {
             </div>
 
             <div className="otv-timeline-track">
-              <span className="otv-subtle" style={{ fontSize: 11 }}>{isZh ? '对白 TTS' : 'Dialogue'}</span>
+              <span className="otv-subtle" style={{ fontSize: 'var(--od-text-xs)' }}>{tx('对白 TTS', 'Dialogue')}</span>
               <div className="otv-timeline-lane">
                 {shots.map((s) => (
                   <div
@@ -667,7 +668,7 @@ export const StoryboardView: React.FC = () => {
               <div className="otv-timeline-lane">
                 {audioBgmNodes.length === 0 ? (
                   <span className="otv-subtle" style={{ fontSize: 11, padding: '0 6px' }}>
-                    {isZh ? '暂无独立 BGM/SFX 节点（可在画布添加音频节点并设为 BGM/SFX）' : 'No BGM/SFX nodes'}
+                    {tx('暂无独立 BGM/SFX 节点（可在画布添加音频节点并设为 BGM/SFX）', 'No BGM/SFX nodes')}
                   </span>
                 ) : (
                   audioBgmNodes.map((n) => (
@@ -687,7 +688,7 @@ export const StoryboardView: React.FC = () => {
           <div className="otv-card otv-card-pad" style={{ gap: 10 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span className="otv-badge otv-badge-success">{isZh ? '成片已导出' : 'Final Ready'}</span>
+                <span className="otv-badge otv-badge-success">{tx('成片已导出', 'Final Ready')}</span>
                 <span style={{ fontWeight: 600 }}>{editorOutput?.name ?? 'final.mp4'}</span>
               </div>
               <a
@@ -697,7 +698,7 @@ export const StoryboardView: React.FC = () => {
                 className={buttonClasses('secondary', buttonSizes.sm)}
               >
                 <Download size={13} aria-hidden="true" />
-                <span>{isZh ? '下载 MP4' : 'Download MP4'}</span>
+                <span>{tx('下载 MP4', 'Download MP4')}</span>
               </a>
             </div>
             <video
@@ -714,12 +715,10 @@ export const StoryboardView: React.FC = () => {
           <div className="otv-card otv-card-pad" style={{ alignItems: 'center', textAlign: 'center', padding: 36, gap: 12 }}>
             <Sparkles size={28} className="otv-subtle" />
             <div style={{ fontSize: 14, fontWeight: 600 }}>
-              {isZh ? '当前画布暂无分镜镜头' : 'No storyboard shots yet'}
+              {tx('当前画布暂无分镜镜头', 'No storyboard shots yet')}
             </div>
             <div className="otv-muted" style={{ fontSize: 12.5, maxWidth: 420 }}>
-              {isZh
-                ? '返回节点画布，使用「导演台」或「短剧/漫剧一键成片」创建镜头节点后，此处将自动呈现分镜卡片与成片剪辑线。'
-                : 'Return to Node Canvas and add Director, Image, or Video nodes to populate this storyboard.'}
+              {tx('返回节点画布，使用「导演台」或「短剧/漫剧一键成片」创建镜头节点后，此处将自动呈现分镜卡片与成片剪辑线。', 'Return to Node Canvas and add Director, Image, or Video nodes to populate this storyboard.')}
             </div>
             <Button
               type="button"
@@ -728,7 +727,7 @@ export const StoryboardView: React.FC = () => {
               icon={<ArrowLeft size={14} aria-hidden="true" />}
               onClick={returnToCanvas}
             >
-              <span>{isZh ? '返回节点画布' : 'Return to Node Canvas'}</span>
+              <span>{tx('返回节点画布', 'Return to Node Canvas')}</span>
             </Button>
           </div>
         ) : (
@@ -749,7 +748,7 @@ export const StoryboardView: React.FC = () => {
                       ) : (
                         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
                           <ImageIcon size={20} className="otv-subtle" />
-                          <span className="otv-subtle" style={{ fontSize: 11 }}>{isZh ? '待生成关键帧' : 'No keyframe'}</span>
+                          <span className="otv-subtle" style={{ fontSize: 'var(--od-text-xs)' }}>{tx('待生成关键帧', 'No keyframe')}</span>
                         </div>
                       )}
                     </div>
@@ -782,7 +781,7 @@ export const StoryboardView: React.FC = () => {
                       ) : (
                         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
                           <Film size={20} className="otv-subtle" />
-                          <span className="otv-subtle" style={{ fontSize: 11 }}>{isZh ? '待生成视频片段' : 'No video clip'}</span>
+                          <span className="otv-subtle" style={{ fontSize: 'var(--od-text-xs)' }}>{tx('待生成视频片段', 'No video clip')}</span>
                         </div>
                       )}
                     </div>
@@ -825,8 +824,8 @@ export const StoryboardView: React.FC = () => {
                               variant="ghost"
                               size="xs"
                               disabled={idx === 0}
-                              title={isZh ? '上移镜头' : 'Move Up'}
-                              aria-label={isZh ? '上移镜头' : 'Move Up'}
+                              title={tx('上移镜头', 'Move Up')}
+                              aria-label={tx('上移镜头', 'Move Up')}
                               icon={<ArrowUp size={13} aria-hidden="true" />}
                               onClick={() => moveShot(shot, -1)}
                             />
@@ -835,8 +834,8 @@ export const StoryboardView: React.FC = () => {
                               variant="ghost"
                               size="xs"
                               disabled={idx === shots.length - 1}
-                              title={isZh ? '下移镜头' : 'Move Down'}
-                              aria-label={isZh ? '下移镜头' : 'Move Down'}
+                              title={tx('下移镜头', 'Move Down')}
+                              aria-label={tx('下移镜头', 'Move Down')}
                               icon={<ArrowDown size={13} aria-hidden="true" />}
                               onClick={() => moveShot(shot, 1)}
                             />
@@ -847,7 +846,7 @@ export const StoryboardView: React.FC = () => {
 
                     {shot.camera && (
                       <div className="otv-shot-camera">
-                        {isZh ? '运镜：' : 'Camera: '}
+                        {tx('运镜：', 'Camera: ')}
                         {shot.camera}
                       </div>
                     )}
@@ -857,7 +856,7 @@ export const StoryboardView: React.FC = () => {
                       rows={2}
                       value={shot.scene}
                       onChange={(e) => updateShotField(shot, { scene: e.target.value })}
-                      placeholder={isZh ? '编辑镜头画面提示词...' : 'Edit shot visual prompt...'}
+                      placeholder={tx('编辑镜头画面提示词...', 'Edit shot visual prompt...')}
                       style={{ fontSize: 12, padding: '6px 9px', minHeight: 46 }}
                     />
 
@@ -868,7 +867,7 @@ export const StoryboardView: React.FC = () => {
                         style={{ flex: '1 1 200px' }}
                         value={shot.dialogue ?? ''}
                         onChange={(e) => updateShotField(shot, { dialogue: e.target.value })}
-                        placeholder={isZh ? '台词 / 旁白（自动生成 TTS & SRT 字幕）...' : 'Dialogue / voiceover...'}
+                        placeholder={tx('台词 / 旁白（自动生成 TTS & SRT 字幕）...', 'Dialogue / voiceover...')}
                       />
                       {shot.audioNode && (
                         <SelectDropdown
@@ -879,7 +878,7 @@ export const StoryboardView: React.FC = () => {
                           onValueChange={(val) =>
                             updateNode(shot.audioNode!.id, { voiceId: val, speakerVoice: val })
                           }
-                          ariaLabel={isZh ? '选择音色' : 'Speaker Voice'}
+                          ariaLabel={tx('选择音色', 'Speaker Voice')}
                           options={SPEAKER_VOICES.map((v) => ({ value: v, label: v }))}
                         />
                       )}
@@ -896,7 +895,7 @@ export const StoryboardView: React.FC = () => {
                           icon={<Play size={12} aria-hidden="true" />}
                           onClick={() => void runNode(shot.imageNode!.id)}
                         >
-                          <span>{isZh ? '重新生成分镜图' : 'Regen Frame'}</span>
+                          <span>{tx('重新生成分镜图', 'Regen Frame')}</span>
                         </Button>
                       )}
                       {shot.videoNode && (
@@ -907,7 +906,7 @@ export const StoryboardView: React.FC = () => {
                           icon={<Play size={12} aria-hidden="true" />}
                           onClick={() => void runNode(shot.videoNode!.id)}
                         >
-                          <span>{isZh ? '重新生成视频' : 'Regen Video'}</span>
+                          <span>{tx('重新生成视频', 'Regen Video')}</span>
                         </Button>
                       )}
                       {shot.audioNode && (
@@ -918,7 +917,7 @@ export const StoryboardView: React.FC = () => {
                           icon={<Play size={12} aria-hidden="true" />}
                           onClick={() => void runNode(shot.audioNode!.id)}
                         >
-                          <span>{isZh ? '重新生成配音' : 'Regen Audio'}</span>
+                          <span>{tx('重新生成配音', 'Regen Audio')}</span>
                         </Button>
                       )}
                       {(shot.videoNode || shot.imageNode) && (
@@ -931,7 +930,7 @@ export const StoryboardView: React.FC = () => {
                             returnToCanvas();
                           }}
                         >
-                          <span>{isZh ? '定位节点' : 'Locate'}</span>
+                          <span>{tx('定位节点', 'Locate')}</span>
                         </Button>
                       )}
                     </div>

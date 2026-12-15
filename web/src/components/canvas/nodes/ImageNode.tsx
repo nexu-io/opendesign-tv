@@ -6,6 +6,7 @@ import { api } from '@/api/client';
 import { useAppStore } from '@/store/useAppStore';
 import { formatShortModelName, getMediaNodeDimensions, openMediaLightbox } from '@/utils/nodeVisuals';
 import { NodeFrame } from './NodeFrame';
+import { tx } from '@/i18n/runtime';
 
 export const ImageNode: React.FC<NodeProps> = ({ id, data, selected }) => {
   const nodeData = data as CanvasNodeData;
@@ -56,9 +57,7 @@ export const ImageNode: React.FC<NodeProps> = ({ id, data, selected }) => {
           <div className="otv-media-empty-prompt" data-has-prompt={!!nodeData.prompt}>
             {nodeData.prompt
               ? nodeData.prompt
-              : isZh
-                ? '选中后在下方输入画面描述'
-                : 'Select and describe the frame below'}
+              : tx('选中后在下方输入画面描述', 'Select and describe the frame below')}
           </div>
         </div>
       )}

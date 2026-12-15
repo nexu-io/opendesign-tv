@@ -7,6 +7,7 @@ import { api } from '@/api/client';
 import { useAppStore } from '@/store/useAppStore';
 import { getMediaNodeDimensions, openMediaLightbox } from '@/utils/nodeVisuals';
 import { NodeFrame } from './NodeFrame';
+import { tx } from '@/i18n/runtime';
 
 export const EditorNode: React.FC<NodeProps> = ({ id, data, selected }) => {
   const nodeData = data as CanvasNodeData;
@@ -38,9 +39,7 @@ export const EditorNode: React.FC<NodeProps> = ({ id, data, selected }) => {
     : '';
 
   const { width, cssAspect } = getMediaNodeDimensions(nodeData.aspectRatio);
-  const trackSummary = isZh
-    ? `${clipAssets.length} 片段 · ${audioAssets.length} 音轨`
-    : `${clipAssets.length} clips · ${audioAssets.length} audio`;
+  const trackSummary = tx('{0} 片段 · {1} 音轨', '{0} clips · {1} audio', [clipAssets.length, audioAssets.length]);
 
   const handleStitch = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -105,12 +104,12 @@ export const EditorNode: React.FC<NodeProps> = ({ id, data, selected }) => {
                 if (v.paused) void v.play().catch(() => {});
                 else v.pause();
               }}
-              aria-label={playing ? (isZh ? '暂停' : 'Pause') : (isZh ? '播放' : 'Play')}
+              aria-label={playing ? (tx('暂停', 'Pause')) : (tx('播放', 'Play'))}
             >
               {playing ? <Pause size={12} aria-hidden="true" /> : <Play size={12} aria-hidden="true" />}
             </Button>
             <span className="otv-video-hud-time" style={{ flex: 1 }}>
-              {isZh ? '成片已合成' : 'Final Cut Ready'}
+              {tx('成片已合成', 'Final Cut Ready')}
             </span>
             <Button
               type="button"
@@ -120,7 +119,7 @@ export const EditorNode: React.FC<NodeProps> = ({ id, data, selected }) => {
               onClick={handleStitch}
             >
               {isRunning ? <Loader2 size={11} className="otv-spin" /> : <Scissors size={11} aria-hidden="true" />}
-              <span>{isZh ? '重新合成' : 'Re-stitch'}</span>
+              <span>{tx('重新合成', 'Re-stitch')}</span>
             </Button>
           </div>
         </div>
@@ -137,7 +136,7 @@ export const EditorNode: React.FC<NodeProps> = ({ id, data, selected }) => {
             icon={isRunning ? undefined : <Scissors size={13} aria-hidden="true" />}
             onClick={handleStitch}
           >
-            <span>{isZh ? 'FFmpeg 合成成片' : 'Stitch Final MP4'}</span>
+            <span>{tx('FFmpeg 合成成片', 'Stitch Final MP4')}</span>
           </Button>
         </div>
       )}

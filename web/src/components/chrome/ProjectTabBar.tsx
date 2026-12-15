@@ -15,6 +15,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { buildWorkspacePath, parseWorkspacePath, pathToHomeTab } from '../../router/paths';
 import { confirmCanvasLeave, useAppStore, useI18n } from '../../store/useAppStore';
 import { ProjectSwitcher, useProjectActions } from './ProjectSwitcher';
+import { tx } from '@/i18n/runtime';
 
 // Private builds can provide a count without exposing a GitHub token.
 const starSnapshot = import.meta.env.VITE_OPENTV_GITHUB_STARS;
@@ -49,7 +50,7 @@ function GitHubStarLink() {
     return () => { active = false; };
   }, []);
 
-  const action = locale === 'zh-CN' ? '在 GitHub 上为 OpenTV 点 Star' : 'Star OpenTV on GitHub';
+  const action = tx('在 GitHub 上为 OpenTV 点 Star', 'Star OpenTV on GitHub');
   const label = stars === undefined ? action : `${action} · ${stars.toLocaleString(locale)}`;
   return (
     <a

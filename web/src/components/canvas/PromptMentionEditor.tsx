@@ -15,6 +15,7 @@ import {
   type PromptMentionKind,
   type PromptMentionRef,
 } from '@shared/prompt-mentions';
+import { tx } from '@/i18n/runtime';
 
 export interface PromptMentionEditorHandle {
   focus: () => void;
@@ -319,7 +320,7 @@ export const PromptMentionEditor = forwardRef<PromptMentionEditorHandle, PromptM
           .join('||'),
       [refs],
     );
-    const metaSignature = `${isZh ? '1' : '0'}::${refsSignature}`;
+    const metaSignature = `${tx('1', '0')}::${refsSignature}`;
 
     const saveSelectionIfInside = useCallback(() => {
       const el = editorRef.current;

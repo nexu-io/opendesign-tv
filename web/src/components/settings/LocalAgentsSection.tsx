@@ -21,6 +21,7 @@ import type { LocalAgentInfo } from '@shared/types';
 import { useAppStore } from '../../store/useAppStore';
 import type { AgentModelsStatus } from '@shared/agent-models';
 import { AgentModelsPanel } from './AgentModelsPanel';
+import { tx } from '@/i18n/runtime';
 
 function getAgentBadge(agent: LocalAgentInfo): string {
   const words = agent.label.split(/\s+/).filter(Boolean);
@@ -123,9 +124,7 @@ export function LocalAgentsSection() {
       const updated = await inspectLocalAgent(activeAgent.id);
       if (updated) {
         pushToast(
-          isZh
-            ? `已探测 ${updated.label}（识别 ${getAgentModelItems(updated).length} 个模型）`
-            : `Inspected ${updated.label} (${getAgentModelItems(updated).length} models)`,
+          tx('已探测 {0}（识别 {1} 个模型）', 'Inspected {0} ({1} models)', [updated.label, getAgentModelItems(updated).length]),
           'success',
         );
       }
@@ -138,7 +137,7 @@ export function LocalAgentsSection() {
     setRefreshing(true);
     try {
       await refreshAgents(true);
-      pushToast(isZh ? '已重新扫描本机 Agent' : 'Local Agents rescanned', 'success');
+      pushToast(tx('已重新扫描本机 Agent', 'Local Agents rescanned'), 'success');
     } finally {
       setRefreshing(false);
     }
@@ -146,7 +145,7 @@ export function LocalAgentsSection() {
 
   const handleAddCustomAgent = async () => {
     if (!customId.trim() || !customBin.trim()) {
-      pushToast(isZh ? '请填写 Agent ID 和命令路径' : 'Agent ID and binary are required', 'warning');
+      pushToast(tx('请填写 Agent ID 和命令路径', 'Agent ID and binary are required'), 'warning');
       return;
     }
     try {
@@ -169,7 +168,7 @@ export function LocalAgentsSection() {
       setCustomLabel('');
       setCustomBin('');
       setCustomModels('');
-      pushToast(isZh ? '已添加自定义 Agent' : 'Custom Agent added', 'success');
+      pushToast(tx('已添加自定义 Agent', 'Custom Agent added'), 'success');
     } catch (err) {
       pushToast(err instanceof Error ? err.message : 'Failed to save custom Agent', 'error');
     }
@@ -181,7 +180,7 @@ export function LocalAgentsSection() {
     setSelectedModelByAgent((prev) => ({ ...prev, [activeAgent.id]: newModelId.trim() }));
     setNewModelId('');
     setAddingModel(false);
-    pushToast(isZh ? '已添加模型' : 'Model added', 'success');
+    pushToast(tx('已添加模型', 'Model added'), 'success');
   };
 
   const handleSetDefault = async () => {
@@ -192,7 +191,7 @@ export function LocalAgentsSection() {
       activeAgentSelectedReasoning || undefined,
     );
     pushToast(
-      isZh ? `已设 ${activeAgent.label} 为默认 Agent` : `Set ${activeAgent.label} as default Agent`,
+      tx('已设 {0} 为默认 Agent', 'Set {0} as default Agent', [activeAgent.label]),
       'success',
     );
   };
@@ -211,7 +210,7 @@ export function LocalAgentsSection() {
     });
     closeSettings();
     pushToast(
-      isZh ? `已在当前项目启用 ${activeAgent.label}` : `Switched project to ${activeAgent.label}`,
+      tx('已在当前项目启用 {0}', 'Switched project to {0}', [activeAgent.label]),
       'success',
     );
   };
@@ -226,7 +225,7 @@ export function LocalAgentsSection() {
           <div className="otv-sc-connected-row">
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
               <Monitor size={14} />
-              <span>{isZh ? '已连接电脑' : 'Connected Computers'}</span>
+              <span>{tx('已连接电脑', 'Connected Computers')}</span>
             </span>
             <span className="otv-sc-pill otv-sc-pill--success">1</span>
           </div>
@@ -254,15 +253,15 @@ export function LocalAgentsSection() {
                 className="otv-sc-search-input"
                 value={agentQuery}
                 onChange={(e) => setAgentQuery(e.target.value)}
-                placeholder={isZh ? '搜索 Agent...' : 'Search Agents...'}
+                placeholder={tx('搜索 Agent...', 'Search Agents...')}
               />
             </div>
             <IconButton
               type="button"
               variant={onlyInstalled ? 'primary' : 'secondary'}
               size="sm"
-              title={isZh ? '仅显示已安装' : 'Show installed only'}
-              aria-label={isZh ? '仅显示已安装' : 'Show installed only'}
+              title={tx('仅显示已安装', 'Show installed only')}
+              aria-label={tx('仅显示已安装', 'Show installed only')}
               icon={<Filter size={13} aria-hidden="true" />}
               onClick={() => setOnlyInstalled((v) => !v)}
             />
@@ -270,14 +269,14 @@ export function LocalAgentsSection() {
 
           <div className="otv-sc-list-meta">
             <span>
-              {isZh ? '本机 Agent' : 'Local Agents'} · {filteredAgents.length}
+              {tx('本机 Agent', 'Local Agents')} · {filteredAgents.length}
             </span>
             <IconButton
               type="button"
               variant="ghost"
               size="xs"
-              title={isZh ? '重新扫描' : 'Rescan'}
-              aria-label={isZh ? '重新扫描' : 'Rescan'}
+              title={tx('重新扫描', 'Rescan')}
+              aria-label={tx('重新扫描', 'Rescan')}
               icon={<RefreshCw size={12} aria-hidden="true" />}
               onClick={() => void handleRefresh()}
             />
@@ -303,7 +302,7 @@ export function LocalAgentsSection() {
               >
                 <span className="otv-sc-list-badge">{getAgentBadge(agent)}</span>
                 <span className="otv-sc-list-item-name">{agent.label}</span>
-                {agent.installed && <span className="otv-sc-dot" title={isZh ? '已安装' : 'Installed'} />}
+                {agent.installed && <span className="otv-sc-dot" title={tx('已安装', 'Installed')} />}
               </Button>
             );
           })}
@@ -318,12 +317,10 @@ export function LocalAgentsSection() {
             icon={<Plus size={14} aria-hidden="true" />}
             onClick={() => setCreating(true)}
           >
-            <span>{isZh ? '添加自定义 Agent' : 'Add custom Agent'}</span>
+            <span>{tx('添加自定义 Agent', 'Add custom Agent')}</span>
           </Button>
           <div className="otv-sc-list-footer-hint">
-            {isZh
-              ? '直接使用本机已安装的编码与导演 Agent，复用其已有登录态。'
-              : 'Use the Agents installed on this computer with their own accounts.'}
+            {tx('直接使用本机已安装的编码与导演 Agent，复用其已有登录态。', 'Use the Agents installed on this computer with their own accounts.')}
           </div>
         </div>
       </div>
@@ -337,11 +334,9 @@ export function LocalAgentsSection() {
           {creating ? (
             <>
               <div className="otv-sc-page-header">
-                <h2 className="otv-sc-page-title">{isZh ? '添加自定义本机 Agent' : 'Add custom Local Agent'}</h2>
+                <h2 className="otv-sc-page-title">{tx('添加自定义本机 Agent', 'Add custom Local Agent')}</h2>
                 <p className="otv-sc-page-desc">
-                  {isZh
-                    ? '绑定本机任意支持命令行的 AI Agent，OpenTV 会通过本地进程和 MCP 与其协作。'
-                    : 'Register any CLI-based Agent installed on this computer to drive OpenTV canvases via MCP.'}
+                  {tx('绑定本机任意支持命令行的 AI Agent，OpenTV 会通过本地进程和 MCP 与其协作。', 'Register any CLI-based Agent installed on this computer to drive OpenTV canvases via MCP.')}
                 </p>
               </div>
               <div className="otv-sc-card">
@@ -357,7 +352,7 @@ export function LocalAgentsSection() {
                       />
                     </label>
                     <label className="otv-sc-field">
-                      <span className="otv-sc-field-label">{isZh ? '显示名称' : 'Display name'}</span>
+                      <span className="otv-sc-field-label">{tx('显示名称', 'Display name')}</span>
                       <input
                         className="otv-sc-input"
                         value={customLabel}
@@ -366,7 +361,7 @@ export function LocalAgentsSection() {
                       />
                     </label>
                     <label className="otv-sc-field">
-                      <span className="otv-sc-field-label">{isZh ? '命令行可执行文件' : 'CLI binary'}</span>
+                      <span className="otv-sc-field-label">{tx('命令行可执行文件', 'CLI binary')}</span>
                       <input
                         className="otv-sc-input"
                         value={customBin}
@@ -375,7 +370,7 @@ export function LocalAgentsSection() {
                       />
                     </label>
                     <label className="otv-sc-field">
-                      <span className="otv-sc-field-label">{isZh ? '模型列表（逗号分隔）' : 'Models (comma-separated)'}</span>
+                      <span className="otv-sc-field-label">{tx('模型列表（逗号分隔）', 'Models (comma-separated)')}</span>
                       <input
                         className="otv-sc-input"
                         value={customModels}
@@ -386,7 +381,7 @@ export function LocalAgentsSection() {
                   </div>
                   <div className="otv-sc-row-actions" style={{ justifyContent: 'flex-end' }}>
                     <Button type="button" variant="secondary" size="sm" onClick={() => setCreating(false)}>
-                      {isZh ? '取消' : 'Cancel'}
+                      {tx('取消', 'Cancel')}
                     </Button>
                     <Button
                       type="button"
@@ -394,7 +389,7 @@ export function LocalAgentsSection() {
                       size="sm"
                       onClick={() => void handleAddCustomAgent()}
                     >
-                      {isZh ? '保存 Agent' : 'Save Agent'}
+                      {tx('保存 Agent', 'Save Agent')}
                     </Button>
                   </div>
                 </div>
@@ -413,12 +408,12 @@ export function LocalAgentsSection() {
                       <h2 className="otv-sc-detail-title">{activeAgent.label}</h2>
                       {isDefaultAgent && (
                         <span className="otv-sc-pill otv-sc-pill--accent">
-                          {isZh ? '默认' : 'Default'}
+                          {tx('默认', 'Default')}
                         </span>
                       )}
                     </div>
                     <p className="otv-sc-detail-sub">
-                      {isZh ? '本机 Agent' : 'Local Agent'}
+                      {tx('本机 Agent', 'Local Agent')}
                       {activeAgent.version ? ` · v${activeAgent.version}` : ''}
                     </p>
                   </div>
@@ -432,12 +427,8 @@ export function LocalAgentsSection() {
                   }
                 >
                   {activeAgent.installed
-                    ? isZh
-                      ? '已安装'
-                      : 'Installed'
-                    : isZh
-                      ? '未安装'
-                      : 'Not installed'}
+                    ? tx('已安装', 'Installed')
+                    : tx('未安装', 'Not installed')}
                 </span>
               </div>
 
@@ -451,7 +442,7 @@ export function LocalAgentsSection() {
                   onClick={() => setInstallOpen((v) => !v)}
                 >
                   <span className="otv-sc-card-title">
-                    {isZh ? '1 · 安装 Agent' : '1 · Install Agent'}
+                    {tx('1 · 安装 Agent', '1 · Install Agent')}
                   </span>
                   {installOpen ? <ChevronUp size={15} aria-hidden="true" /> : <ChevronDown size={15} aria-hidden="true" />}
                 </Button>
@@ -459,13 +450,9 @@ export function LocalAgentsSection() {
                   <div className="otv-sc-card-pad" style={{ borderTop: '1px solid var(--otv-border-subtle)' }}>
                     <div className="otv-sc-row-desc">
                       {activeAgent.installed
-                        ? isZh
-                          ? `已在本机检测到 ${activeAgent.label}。更新由该 Agent 自行管理。`
-                          : `Agent found on this computer. Updates are managed by the Agent.`
+                        ? tx('已在本机检测到 {0}。更新由该 Agent 自行管理。', 'Agent found on this computer. Updates are managed by the Agent.', [activeAgent.label])
                         : activeAgent.description ||
-                          (isZh
-                            ? `未在当前系统 PATH 中检测到 ${activeAgent.bin}，请先按官方指南安装。`
-                            : `${activeAgent.bin} was not found on PATH. Follow the official guide to install it.`)}
+                          (tx('未在当前系统 PATH 中检测到 {0}，请先按官方指南安装。', '{0} was not found on PATH. Follow the official guide to install it.', [activeAgent.bin]))}
                     </div>
                     <div className="otv-sc-row-actions">
                       {activeAgent.website && (
@@ -477,7 +464,7 @@ export function LocalAgentsSection() {
                           className={buttonClasses('secondary', buttonSizes.sm)}
                         >
                           <ExternalLink size={13} aria-hidden="true" />
-                          <span>{isZh ? '官方指南' : 'Official guide'}</span>
+                          <span>{tx('官方指南', 'Official guide')}</span>
                         </a>
                       )}
                       <Button
@@ -488,7 +475,7 @@ export function LocalAgentsSection() {
                         icon={refreshing ? undefined : <RefreshCw size={13} aria-hidden="true" />}
                         onClick={() => void handleRefresh()}
                       >
-                        <span>{isZh ? '重新检测' : 'Check again'}</span>
+                        <span>{tx('重新检测', 'Check again')}</span>
                       </Button>
                     </div>
                   </div>
@@ -499,7 +486,7 @@ export function LocalAgentsSection() {
               <div className="otv-sc-card">
                 <div className="otv-sc-card-pad">
                   <div className="otv-sc-section-bar">
-                    <span className="otv-sc-card-title">{isZh ? '2 · 登录态' : '2 · Sign in'}</span>
+                    <span className="otv-sc-card-title">{tx('2 · 登录态', '2 · Sign in')}</span>
                     <span
                       className={
                         activeAgent.auth === 'ready'
@@ -508,18 +495,12 @@ export function LocalAgentsSection() {
                       }
                     >
                       {activeAgent.auth === 'ready'
-                        ? isZh
-                          ? '已登录'
-                          : 'Signed in'
-                        : isZh
-                          ? '由 Agent 自行管理登录'
-                          : 'Sign-in managed by Agent'}
+                        ? tx('已登录', 'Signed in')
+                        : tx('由 Agent 自行管理登录', 'Sign-in managed by Agent')}
                     </span>
                   </div>
                   <div className="otv-sc-row-desc">
-                    {isZh
-                      ? '在 Agent 自己的终端或客户端完成登录。OpenTV 不会复制或保存你的登录凭据。'
-                      : "Sign in inside the Agent's own terminal. OpenTV never copies your login credentials."}
+                    {tx('在 Agent 自己的终端或客户端完成登录。OpenTV 不会复制或保存你的登录凭据。', 'Sign in inside the Agent\'s own terminal. OpenTV never copies your login credentials.')}
                   </div>
                   {activeAgent.loginHint && (
                     <div className="otv-sc-row-actions">
@@ -536,7 +517,7 @@ export function LocalAgentsSection() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <div className="otv-sc-section-bar">
                   <h3 className="otv-sc-section-title">
-                    {isZh ? '3 · Agent 模型' : '3 · Agent model'}
+                    {tx('3 · Agent 模型', '3 · Agent model')}
                   </h3>
                   <div className="otv-sc-row-actions">
                     <Button
@@ -548,7 +529,7 @@ export function LocalAgentsSection() {
                       icon={inspecting ? undefined : <RefreshCw size={13} aria-hidden="true" />}
                       onClick={() => void handleInspectActive()}
                     >
-                      <span>{isZh ? '探测当前' : 'Inspect'}</span>
+                      <span>{tx('探测当前', 'Inspect')}</span>
                     </Button>
                     <Button
                       type="button"
@@ -558,14 +539,14 @@ export function LocalAgentsSection() {
                       icon={refreshing ? undefined : <RefreshCw size={13} aria-hidden="true" />}
                       onClick={() => void handleRefresh()}
                     >
-                      <span>{isZh ? '扫描全部' : 'Rescan all'}</span>
+                      <span>{tx('扫描全部', 'Rescan all')}</span>
                     </Button>
                     <IconButton
                       type="button"
                       variant="secondary"
                       size="sm"
-                      title={isZh ? '添加自定义模型 ID' : 'Add custom model ID'}
-                      aria-label={isZh ? '添加自定义模型 ID' : 'Add custom model ID'}
+                      title={tx('添加自定义模型 ID', 'Add custom model ID')}
+                      aria-label={tx('添加自定义模型 ID', 'Add custom model ID')}
                       icon={<Plus size={14} aria-hidden="true" />}
                       onClick={() => setAddingModel((v) => !v)}
                     />
@@ -574,7 +555,7 @@ export function LocalAgentsSection() {
 
                 {followsGo && (
                   <div className="otv-sc-row-desc">
-                    {isZh ? '已切到 OpenDesign GO，模型跟随 GO 设置' : 'Using OpenDesign GO. The model follows your GO settings.'}
+                    {tx('已切到 OpenDesign GO，模型跟随 GO 设置', 'Using OpenDesign GO. The model follows your GO settings.')}
                   </div>
                 )}
                 {addingModel && (
@@ -584,7 +565,7 @@ export function LocalAgentsSection() {
                       style={{ flex: 1 }}
                       value={newModelId}
                       onChange={(e) => setNewModelId(e.target.value)}
-                      placeholder={isZh ? '输入自定义模型 ID，例如 gpt-5.4' : 'Enter model ID, e.g. gpt-5.4'}
+                      placeholder={tx('输入自定义模型 ID，例如 gpt-5.4', 'Enter model ID, e.g. gpt-5.4')}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') void handleAddCustomModel();
                       }}
@@ -595,7 +576,7 @@ export function LocalAgentsSection() {
                       size="sm"
                       onClick={() => void handleAddCustomModel()}
                     >
-                      {isZh ? '添加' : 'Add'}
+                      {tx('添加', 'Add')}
                     </Button>
                   </div>
                 )}
@@ -606,7 +587,7 @@ export function LocalAgentsSection() {
                     className="otv-sc-search-input"
                     value={modelQuery}
                     onChange={(e) => setModelQuery(e.target.value)}
-                    placeholder={isZh ? '搜索模型...' : 'Search models...'}
+                    placeholder={tx('搜索模型...', 'Search models...')}
                   />
                 </div>
 
@@ -622,10 +603,10 @@ export function LocalAgentsSection() {
                   >
                     <div className="otv-sc-model-main">
                       <div className="otv-sc-model-name">
-                        {isZh ? '跟随 Agent 默认模型' : 'Follow Agent default'}
+                        {tx('跟随 Agent 默认模型', 'Follow Agent default')}
                       </div>
                       <div className="otv-sc-model-meta">
-                        {isZh ? '使用该 Agent 自身配置的默认模型' : "Use the Agent's own default model"}
+                        {tx('使用该 Agent 自身配置的默认模型', 'Use the Agent\'s own default model')}
                       </div>
                     </div>
                     {activeAgentSelectedModel === '' && <Check size={15} aria-hidden="true" />}
@@ -648,7 +629,7 @@ export function LocalAgentsSection() {
                         <div className="otv-sc-model-main">
                           <div className="otv-sc-model-name">{item.label}</div>
                           <div className="otv-sc-model-meta">
-                            {modelId} · {item.source === 'custom' ? (isZh ? '自定义' : 'Custom') : isZh ? '已识别' : 'Discovered'}
+                            {modelId} · {item.source === 'custom' ? (tx('自定义', 'Custom')) : tx('已识别', 'Discovered')}
                             {item.reasoning?.length
                               ? ` · ${item.reasoning.map((r) => formatReasoningLabel(r, isZh)).join('/')}`
                               : ''}
@@ -667,7 +648,7 @@ export function LocalAgentsSection() {
                   return (
                     <div className="otv-sc-row-actions" style={{ flexWrap: 'wrap', paddingTop: 'var(--od-space-4)' }}>
                       <span className="otv-muted" style={{ fontSize: 'var(--od-text-sm)' }}>
-                        {isZh ? '默认思考深度:' : 'Default thinking:'}
+                        {tx('默认思考深度:', 'Default thinking:')}
                       </span>
                       {levels.map((lvl) => {
                         const isSel = (activeAgentSelectedReasoning || levels[0]) === lvl;
@@ -700,7 +681,7 @@ export function LocalAgentsSection() {
                     disabled={!activeAgent.installed || activeAgent.isCustom}
                     onClick={() => void handleSetDefault()}
                   >
-                    {isZh ? '设为默认 Agent' : 'Set as default Agent'}
+                    {tx('设为默认 Agent', 'Set as default Agent')}
                   </Button>
                   <Button
                     type="button"
@@ -710,7 +691,7 @@ export function LocalAgentsSection() {
                     disabled={!activeAgent.installed || activeAgent.isCustom}
                     onClick={() => void handleUseInProject()}
                   >
-                    <span>{isZh ? '在当前项目中使用' : 'Use in this project'}</span>
+                    <span>{tx('在当前项目中使用', 'Use in this project')}</span>
                   </Button>
                 </div>
 
@@ -723,10 +704,10 @@ export function LocalAgentsSection() {
                     onClick={async () => {
                       await deleteCustomAgent(activeAgent.id);
                       setSelectedId(localAgents.find((a) => a.id !== activeAgent.id)?.id ?? 'agy');
-                      pushToast(isZh ? '已移除自定义 Agent' : 'Custom Agent removed', 'info');
+                      pushToast(tx('已移除自定义 Agent', 'Custom Agent removed'), 'info');
                     }}
                   >
-                    <span>{isZh ? '移除' : 'Remove'}</span>
+                    <span>{tx('移除', 'Remove')}</span>
                   </Button>
                 )}
               </div>
