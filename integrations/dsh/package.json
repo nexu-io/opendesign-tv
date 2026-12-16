@@ -6,7 +6,7 @@
   "description": "DeepSeek Harness (DSH) Cordis plugin builder, launcher, and packager for OpenDesign TV",
   "license": "Apache-2.0",
   "engines": {
-    "node": ">=22.18.0"
+    "node": ">=24"
   },
   "scripts": {
     "build": "node --experimental-strip-types build.ts",

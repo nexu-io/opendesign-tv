@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="package.json"><img src="docs/assets/readme/badges/node.svg" alt="Node.js 22.19+"></a>
+  <a href="package.json"><img src="docs/assets/readme/badges/node.svg" alt="Node.js 24+"></a>
   <a href="LICENSE"><img src="docs/assets/readme/badges/license.zh-CN.svg" alt="Apache 2.0 许可证"></a>
   <a href="https://github.com/nexu-io/open-design"><img src="docs/assets/readme/badges/built-by-opendesign.zh-CN.svg" alt="OpenDesign 出品"></a>
 </p>
@@ -95,7 +95,7 @@
 
 [查看全部版本、更新说明和备用下载](https://github.com/nexu-io/opendesign-tv/releases)
 
-从源码运行需先安装 **Node.js `>= 22.19.0`** 与 **FFmpeg / FFprobe**（macOS：`brew install ffmpeg`）。
+从源码运行需先安装 **Node.js `>= 24`** 与 **FFmpeg / FFprobe**（macOS：`brew install ffmpeg`）。
 
 ```sh
 git clone https://github.com/nexu-io/opendesign-tv.git
@@ -407,7 +407,7 @@ OpenDesign TV 内置 **210+ 套一键复刻视频模板**（覆盖短剧、国�
 | 层级 | 核心技术 | 入口 |
 | --- | --- | --- |
 | **Studio 界面** | React 19, TypeScript 5.9, Vite 6, `@xyflow/react`, Zustand | [`web/src/App.tsx`](web/src/App.tsx) · [`CanvasWorkspace.tsx`](web/src/components/canvas/CanvasWorkspace.tsx) |
-| **后端与 FFmpeg** | Node.js 22.19+, Hono 5, SSE, FFmpeg / FFprobe | [`server/index.ts`](server/index.ts) · [`server/media/ffmpeg.ts`](server/media/ffmpeg.ts) |
+| **后端与 FFmpeg** | Node.js 24+, Hono 5, SSE, FFmpeg / FFprobe | [`server/index.ts`](server/index.ts) · [`server/media/ffmpeg.ts`](server/media/ffmpeg.ts) |
 | **多模态网关** | OpenDesign Go (`vela`) + AtlasCloud / Fal / WaveSpeed | [`server/providers/`](server/providers/) · [`shared/model-presets.ts`](shared/model-presets.ts) |
 | **MCP 与桌面端** | `@modelcontextprotocol/sdk` + Electron Sidecar | [`mcp/index.ts`](mcp/index.ts) · [`desktop/src/main.ts`](desktop/src/main.ts) |
 

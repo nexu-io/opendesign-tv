@@ -11,7 +11,7 @@ Before opening an issue or pull request:
 
 ## Prerequisites
 
-- **Node.js `>= 22.19.0`** (CI runs Node 24) and **npm**
+- **Node.js `>= 24`** (CI runs Node 24) and **npm**
 - **FFmpeg** & **ffprobe** on `PATH` (for offline media fixture tests, include standard audio encoders: `libmp3lame`, `libopus`, `aac`, `vorbis`, `flac`)
 - **Google Chrome / Chromium** (optional locally; required for headless browser E2E tests — set `CHROME_PATH` if not installed in a default system location)
 

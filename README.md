@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="package.json"><img src="docs/assets/readme/badges/node.svg" alt="Node.js 22.19+"></a>
+  <a href="package.json"><img src="docs/assets/readme/badges/node.svg" alt="Node.js 24+"></a>
   <a href="LICENSE"><img src="docs/assets/readme/badges/license.svg" alt="Apache 2.0 license"></a>
   <a href="https://github.com/nexu-io/open-design"><img src="docs/assets/readme/badges/built-by-opendesign.svg" alt="Built by OpenDesign"></a>
 </p>
@@ -95,7 +95,7 @@ Includes a bundled local engine, native folder picker, and automatic local CLI a
 
 [All versions, release notes, and backup downloads](https://github.com/nexu-io/opendesign-tv/releases)
 
-To run from source, install **Node.js `>= 22.19.0`** and **FFmpeg / FFprobe** (`brew install ffmpeg` on macOS).
+To run from source, install **Node.js `>= 24`** and **FFmpeg / FFprobe** (`brew install ffmpeg` on macOS).
 
 ```sh
 git clone https://github.com/nexu-io/opendesign-tv.git
@@ -407,7 +407,7 @@ Exposes full headless control via managed Stdio (`~/.opentv/run-mcp.mjs`) or Str
 | Layer | Core Stack | Entry Points |
 | --- | --- | --- |
 | **Studio UI** | React 19, TypeScript 5.9, Vite 6, `@xyflow/react`, Zustand | [`web/src/App.tsx`](web/src/App.tsx) · [`CanvasWorkspace.tsx`](web/src/components/canvas/CanvasWorkspace.tsx) |
-| **Backend & FFmpeg** | Node.js 22.19+, Hono 5, SSE, FFmpeg / FFprobe | [`server/index.ts`](server/index.ts) · [`server/media/ffmpeg.ts`](server/media/ffmpeg.ts) |
+| **Backend & FFmpeg** | Node.js 24+, Hono 5, SSE, FFmpeg / FFprobe | [`server/index.ts`](server/index.ts) · [`server/media/ffmpeg.ts`](server/media/ffmpeg.ts) |
 | **Model Gateway** | OpenDesign Go (`vela`) + AtlasCloud / Fal / WaveSpeed | [`server/providers/`](server/providers/) · [`shared/model-presets.ts`](shared/model-presets.ts) |
 | **MCP & Desktop** | `@modelcontextprotocol/sdk` + Electron Sidecar | [`mcp/index.ts`](mcp/index.ts) · [`desktop/src/main.ts`](desktop/src/main.ts) |
 

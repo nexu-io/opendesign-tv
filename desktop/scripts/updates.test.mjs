@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { EventEmitter, once } from 'node:events';
 import { createHash } from 'node:crypto';
 import { createServer, request } from 'node:http';
+import { AppUpdater } from 'electron-updater/out/AppUpdater.js';
 import { NsisUpdater } from 'electron-updater/out/NsisUpdater.js';
 import { ElectronHttpExecutor } from 'electron-updater/out/electronHttpExecutor.js';
 import { statSync } from 'node:fs';
@@ -56,6 +57,42 @@ test('the packaged provider checks stable R2 feeds and resolves both Mac blockma
       const maps = await provider.getBlockMapFiles(file.url, '0.0.9', info.version);
       assert.deepEqual(maps.map(url => url.href), ['0.0.9', '0.1.0'].map(v => stable + zip(v) + '.blockmap'));
     }
+  }
+});
+
+test('signed Mac updates enforce the Darwin minimum before downloading either ZIP', async t => {
+  const version = '0.1.3';
+  const sha512 = createHash('sha512').update('offline Mac ZIP').digest('base64');
+  const files = ['x64', 'arm64'].map(arch => ({
+    url: `${version}/OpenDesign-TV-${version}-mac-${arch}.zip`, sha512,
+  }));
+  const info = { version, minimumSystemVersion: '22.0.0', files };
+  for (const [darwin, supported] of [['21.6.0', false], ['22.0.0', true], ['25.1.0', true]]) {
+    await t.test(`Darwin ${darwin}`, async t => {
+      t.mock.method(os, 'release', () => darwin);
+      // MacUpdater inherits the version check from AppUpdater. Keep it and the
+      // desktop metadata guard, replacing network and Squirrel with local fakes.
+      const updater = new AppUpdater(null, { isPackaged: true, version: '0.1.1' });
+      updater.logger = null;
+      const nativeMacUpdater = new EventEmitter();
+      t.mock.method(updater, 'getUpdateInfoAndProvider', async () => ({ info }));
+      const download = t.mock.method(updater, 'downloadUpdate', async () => {
+        updater.emit('update-downloaded');
+        nativeMacUpdater.emit('update-downloaded');
+        return ['update.zip'];
+      });
+      const notices = [];
+      const updates = createDesktopUpdates({
+        packaged: true, platform: 'darwin', signed: async () => true, nativeMacUpdater,
+        load: async () => updater,
+        notify: async notice => { notices.push(notice); },
+        confirmRestart: async target => { notices.push(target); return false; },
+      });
+      await updates.check('manual');
+      assert.deepEqual(notices, [supported ? version : 'current']);
+      assert.equal(download.mock.callCount(), supported ? 1 : 0);
+      assert.throws(() => updater.isUpdateSupported({ ...info, files: [] }), /Invalid desktop update metadata/);
+    });
   }
 });
 

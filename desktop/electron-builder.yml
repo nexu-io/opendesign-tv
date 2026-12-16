@@ -55,6 +55,7 @@ extraResources:
 asar: true
 
 mac:
+  minimumSystemVersion: "13.0"
   # ShipIt relaunches from the installed path. Keep its executable identity
   # independent of the display name and the DMG's OpenDesign TV.app filename.
   extendInfo:

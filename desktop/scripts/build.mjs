@@ -17,7 +17,7 @@ const candidate = apiEnv === 'test';
 const environment = candidate
   ? { inject: ['src/candidate.ts'] }
   : { define: { __OPENTV_DESKTOP_ENV__: JSON.stringify({ environment: 'prod' }) } };
-const common = { platform: 'node', target: 'node22', bundle: true };
+const common = { platform: 'node', target: 'node24', bundle: true };
 for (const [name, format, ext] of [['main', 'esm', 'mjs'], ['preload', 'cjs', 'cjs']]) {
   await build({
     ...common,

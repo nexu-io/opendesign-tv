@@ -96,6 +96,8 @@ export async function assemble(source: string, output: string, { tag, prerelease
   }
   const merged = {
     version,
+    // electron-updater compares os.release() (Darwin 22 on macOS 13) before downloading.
+    minimumSystemVersion: '22.0.0',
     files: [x64.primary, arm64.primary],
     path: x64.primary.url,
     sha512: x64.primary.sha512,

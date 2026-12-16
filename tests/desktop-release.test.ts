@@ -7,6 +7,7 @@ import { basename, join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { parse, stringify } from 'yaml';
 import { assemble } from '../scripts/release/assemble.ts';
+import { channelFeed } from '../scripts/release/channel.ts';
 import { plan, sha256, sums, verify } from '../scripts/release/manifest.ts';
 import { candidateCommit, checkPublication } from '../scripts/release/prepare-draft.ts';
 import { replaceLatest } from '../scripts/release/replace.ts';
@@ -156,14 +157,20 @@ for (const prerelease of [false, true]) {
     await build();
     const files = readdirSync(output).sort();
     assert.deepEqual(files, expected.sort());
-    const mac = parse(readFileSync(join(output, 'latest-mac.yml'), 'utf8'));
-    assert.deepEqual(mac, { ...intel.update, files: [intel.primary, arm.primary] });
+    const macYaml = readFileSync(join(output, 'latest-mac.yml'), 'utf8');
+    const mac = parse(macYaml);
+    assert.deepEqual(mac, { ...intel.update, minimumSystemVersion: '22.0.0', files: [intel.primary, arm.primary] });
     assert.deepEqual(readFileSync(join(output, 'latest.yml')), readFileSync(win.yaml));
     const assets = await Promise.all(files.map(async name => ({
       name, size: readFileSync(join(output, name)).length, digest: 'sha256:' + await sha256(join(output, name)),
     })));
     const manifest = plan({ tag_name: options.tag, draft: false, published_at: date, prerelease, assets });
     await verify(manifest, output);
+    for (const percentage of [undefined, 10]) {
+      const feed = parse(channelFeed(macYaml, manifest, percentage));
+      assert.equal(feed.path, `${manifest.version}/${mac.path}`);
+      assert.equal(feed.minimumSystemVersion, '22.0.0');
+    }
   });
 }
 

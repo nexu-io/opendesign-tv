@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import desktop from '../desktop/package.json' with { type: 'json' };
 import type { AcpMcpServerEntry } from '../server/agents/adapters.ts';
 import { clearAgentDiscoveryCache, waitForAgentDiscoveryIdle } from '../server/agents/discovery.ts';
 import { buildAcpMcpServers } from '../server/agents/runtime.ts';
@@ -309,7 +310,7 @@ test('buildAcpMcpServers reuses the current runtime instead of PATH node, resolv
     delete envWithoutFlag.ELECTRON_RUN_AS_NODE;
     process.env = envWithoutFlag;
     process.execPath = fakeMacHelper;
-    (process.versions as Record<string, string | undefined>).electron = '43.9.2';
+    (process.versions as Record<string, string | undefined>).electron = desktop.devDependencies.electron;
 
     const [bundledViaVersions] = buildAcpMcpServers({
       repoRoot: bundleRoot,

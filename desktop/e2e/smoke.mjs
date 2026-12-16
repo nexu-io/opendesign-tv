@@ -88,6 +88,7 @@ async function smoke(attempt) {
     assert.ok(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isVisible()));
     const info = await page.evaluate(() => window.__OPENTV_DESKTOP__.getAppInfo());
     assert.equal(info.isPackaged, true);
+    assert.equal(info.electronVersion, pkg.devDependencies.electron);
     assert.equal(info.projectsDir, projects);
     const origin = new URL(page.url());
     assert.equal(origin.hostname, '127.0.0.1');

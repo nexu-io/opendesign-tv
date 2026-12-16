@@ -27,7 +27,7 @@
 
 ## 2. 前置准备 / Prerequisites
 
-1. 从源码运行 OpenDesign TV 需要 **Node.js >= 22.19.0**
+1. 从源码运行 OpenDesign TV 需要 **Node.js >= 24**
 2. **DeepSeek Harness CLI (`dsh`)** 已安装并在 `PATH` 中可用（验证：`dsh --version`）
 3. 在 OpenDesign TV 仓库根目录完成依赖安装与前端构建：
 

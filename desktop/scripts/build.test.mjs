@@ -58,6 +58,9 @@ test('Mac DMG and updater preserve both installed paths and the pre-launch MCP c
   assert.equal(info.CFBundleName, 'OpenDesign TV');
   assert.equal(info.CFBundleDisplayName, 'OpenDesign TV');
   assert.equal(info.CFBundleExecutable, 'OpenTV');
+  assert.equal(info.LSMinimumSystemVersion, '13.0');
+  const media = await readFile(new URL('./media.sh', import.meta.url), 'utf8');
+  assert.equal(media.match(/export MACOSX_DEPLOYMENT_TARGET=([\d.]+)/)?.[1], info.LSMinimumSystemVersion);
   assert.equal(await readFile(path.join(contents, 'MacOS', 'OpenTV'), 'utf8'), 'Electron');
 
   // SQRLUpdater only permits renaming when the installed filename matches its

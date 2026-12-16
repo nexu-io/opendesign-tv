@@ -4,7 +4,7 @@ Repository guidance for coding agents working in `nexu-io/opendesign-tv`.
 
 ## Architecture & Verification
 
-- **Runtime**: Node `>= 22.19.0` running TypeScript directly via `--experimental-strip-types`. Keep `shared/`, `server/`, `mcp/`, and `tests/` strictly `erasableSyntaxOnly`-compatible (no TS `enum` or constructor parameter properties).
+- **Runtime**: Node `>= 24` running TypeScript directly via `--experimental-strip-types`. Keep `shared/`, `server/`, `mcp/`, and `tests/` strictly `erasableSyntaxOnly`-compatible (no TS `enum` or constructor parameter properties).
 - **Layers**:
   - `shared/` — pure TS types, model/material presets, and tracking config/sanitization helpers (zero Node-only imports).
   - `server/` — Hono local API server, project store, workflow executor, media/FFmpeg wrapper, providers, and Streamable HTTP MCP (`/mcp`).

@@ -10,7 +10,7 @@
   "author": "OpenTV Contributors",
   "license": "Apache-2.0",
   "engines": {
-    "node": ">=22.19.0"
+    "node": ">=24"
   },
   "scripts": {
     "test:updates": "node --experimental-strip-types --test scripts/updates.test.mjs",
@@ -30,7 +30,7 @@
     "electron-updater": "^6.6.2"
   },
   "devDependencies": {
-    "electron": "43.9.2",
+    "electron": "45.7.0",
     "electron-builder": "26.18.1",
     "esbuild": "0.25.12",
     "playwright": "1.66.0"

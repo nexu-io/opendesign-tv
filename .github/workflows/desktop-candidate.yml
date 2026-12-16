@@ -492,6 +492,7 @@ jobs:
           apps=(release/mac*/"OpenDesign TV.app")
           app="${apps[0]}"
           plist="$app/Contents/Info.plist"
+          [[ "$(plutil -extract LSMinimumSystemVersion raw "$plist")" == "13.0" ]]
           [[ "$(plutil -extract CFBundleExecutable raw "$plist")" == OpenTV ]]
           [[ "$(plutil -extract CFBundleName raw "$plist")" == "OpenDesign TV" ]]
           [[ "$(plutil -extract CFBundleDisplayName raw "$plist")" == "OpenDesign TV" ]]
@@ -502,7 +503,7 @@ jobs:
             lipo "$binary" -verify_arch "$(uname -m)"
           done
           for binary in "$server/media/ffmpeg" "$server/media/ffprobe"; do
-            xcrun vtool -show-build "$binary" | grep -E '^[[:space:]]*minos[[:space:]]+12\.0$'
+            xcrun vtool -show-build "$binary" | grep -E '^[[:space:]]*minos[[:space:]]+13\.0$'
           done
           node scripts/smoke-sidecar.cjs "$app"
           codesign --verify --deep --strict -R='anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists' "$app"

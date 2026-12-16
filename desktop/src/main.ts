@@ -39,7 +39,7 @@ app.setPath('sessionData', profile);
 app.setPath('crashDumps', crashDumps);
 app.setPath('logs', logs);
 
-// Electron 43 takes the macOS Keychain service and Linux password store name
+// Electron takes the macOS Keychain service and Linux password store name
 // from app.name during PostCreateMainMessageLoop, before ready.
 if (platform !== 'win32') app.setName('OpenTV');
 if (platform === 'win32' && app.isPackaged) app.setAppUserModelId('io.opentv.desktop');
@@ -719,7 +719,7 @@ function createUpdates() {
         ...(platform === 'darwin' ? { actions: [{ type: 'button' as const, text: zh ? '立即重启' : 'Restart now' }] } : {}),
       });
       if (platform === 'win32') {
-        // Electron 43's default toast has no launch arguments. A click in
+        // Electron's default toast has no launch arguments. A click in
         // Action Center can arrive via COM after the live banner times out.
         const xml = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
         notification.toastXml = `<toast launch="type=click&amp;tag=${notification.id}">` +

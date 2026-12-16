@@ -90,11 +90,11 @@ On x86-64, install `patch` for the [FFmpeg vertical scaling fix](https://github.
 The build script verifies the patched file and ships the patch with the sources.
 Set MEDIA_JOBS for compiler parallelism (default 4). Build macOS with
 Xcode command-line tools and pkg-config. Both Mac builds set
-`MACOSX_DEPLOYMENT_TARGET=12.0` for all media dependencies, ffmpeg and
-ffprobe. [Electron's platform changes](https://www.electronjs.org/docs/latest/breaking-changes/)
-put the minimum at macOS 12 starting with Electron 38 and raise it to
-macOS 13 in Electron 44. This project pins Electron 43. Verify both binaries
-with `xcrun vtool -show-build` on each Mac architecture before distribution.
+`MACOSX_DEPLOYMENT_TARGET=13.0` for all media dependencies, ffmpeg and
+ffprobe. [Electron dropped macOS 12 support in version 44](https://www.electronjs.org/docs/latest/breaking-changes/#removed-macos-12-support).
+Electron 45 requires macOS 13 (Ventura) or later on both architectures.
+Verify `LSMinimumSystemVersion` in the app's Info.plist and check both media
+binaries with `xcrun vtool -show-build` before distribution.
 
 On Windows use MSYS2 UCRT64,
 GNU make, GCC, pkgconf and the archive utilities above. Build from
@@ -206,7 +206,10 @@ even if previously skipped.
 Run `npm --prefix desktop run test:updates` for offline simulations.
 The candidate builds never publish. For future release testing, retain the
 matching installers, block maps, signed Mac ZIPs and latest*.yml metadata.
-Combine both Mac ZIP entries in one latest-mac.yml before distribution.
+The release script combines both Mac ZIP entries in one latest-mac.yml.
+Keep `minimumSystemVersion: 22.0.0` in that feed. The updater checks the
+Darwin kernel version from `os.release()`, so macOS 12 (Darwin 21) skips
+the download and macOS 13 (Darwin 22) qualifies.
 Validate an upgrade from an older installed version on each OS with a
 controlled feed before enabling public distribution.
 
@@ -277,7 +280,7 @@ Without notarization, Gatekeeper may reject the download. The workflow
 logs the `spctl` assessment without failing the build. With notarization,
 the app must pass `xcrun stapler validate` and Gatekeeper must report
 `Notarized Developer ID`. Signed builds also verify the packaged binaries'
-architecture and check that FFmpeg and ffprobe target macOS 12.0.
+architecture and check that FFmpeg and ffprobe target macOS 13.0.
 Check Gatekeeper on a fresh Mac
 and test the actual downloaded DMG and extracted ZIP on both chips.
 
