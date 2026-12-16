@@ -3,8 +3,8 @@ import RiArrowRightLine from 'open-design-ui/icons/arrow-right-line';
 import RiArrowRightSLine from 'open-design-ui/icons/arrow-right-s-line';
 import RiBuilding2Line from 'open-design-ui/icons/building-2-line';
 import RiRefreshLine from 'open-design-ui/icons/refresh-line';
-import RiVipCrown2Line from 'open-design-ui/icons/vip-crown-2-line';
-import RiVipDiamondLine from 'open-design-ui/icons/vip-diamond-line';
+import RiBarChartLine from 'open-design-ui/icons/bar-chart-line';
+import RiPriceTagLine from 'open-design-ui/icons/price-tag-line';
 import RiWallet3Line from 'open-design-ui/icons/wallet-3-line';
 import { useNavigate } from 'react-router';
 import type { UsageAnalyticsSummary, UsageCostSources } from '@shared/types';
@@ -167,7 +167,7 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
       : accountStatus.signedIn
         ? `${planLabel ? `OpenDesign ${planLabel}` : pendingPlanLabel(isZh)} · ${scope.shortBadge}`
         : isZh
-          ? '开源本地版'
+          ? '本地模式'
           : 'Local Studio';
 
   const handleRefreshAll = async () => {
@@ -193,7 +193,7 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
               className="otv-btn otv-btn-gold"
               onClick={() => openModal('pricing')}
             >
-              <RiVipDiamondLine size={13} />
+              <RiPriceTagLine size={13} />
               <span>{t.app.memberCenter}</span>
             </Button>)}
             <Button variant="plain"
@@ -307,21 +307,21 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
               <span className="otv-kpi-sub">
                 {billing
                   ? isZh
-                    ? 'OpenDesign 云端实时可用余额（独立于本地估算）'
+                    ? '余额以云端账单为准'
                     : 'Live OpenDesign cloud balance (separate from local estimates)'
                   : accountStatus.billingSyncWarning
                     ? isZh
                       ? '云端余额暂未同步，请点击「刷新余额」重试'
                       : 'Balance sync failed — click Refresh balance'
                     : isZh
-                      ? '点击「刷新余额」拉取实时额度'
+                      ? '点击「刷新余额」查看最新余额'
                       : 'Click Refresh balance to sync live quota'}
               </span>
             </div>
 
             <div className="otv-kpi-cell">
               <span className="otv-kpi-label">
-                {isZh ? '当前计费主体' : 'Active Billing Scope'}
+                {isZh ? '费用计入' : 'Billed to'}
               </span>
               <div className="otv-kpi-value" style={{ fontSize: 'var(--od-text-lg)' }}>
                 {scope.displayName}
@@ -339,7 +339,7 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
 
             <div className="otv-kpi-cell">
               <span className="otv-kpi-label">
-                {isZh ? '套餐与积分构成' : 'Plan & Credit Breakdown'}
+                {isZh ? '云端额度明细' : 'Cloud balance breakdown'}
               </span>
               <div className="otv-kpi-value" style={{ fontSize: 'var(--od-text-lg)' }}>
                 {planLabel ?? pendingPlanLabel(isZh)}
@@ -349,14 +349,14 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
                 (billing.subscriptionCreditsUsd !== undefined ||
                   billing.rechargeCreditsUsd !== undefined)
                   ? isZh
-                    ? `套餐 ${formatUsd(billing.subscriptionCreditsUsd ?? 0)} · 非订阅/充值 ${formatUsd(billing.rechargeCreditsUsd ?? 0)}`
-                    : `Plan ${formatUsd(billing.subscriptionCreditsUsd ?? 0)} · Credits ${formatUsd(billing.rechargeCreditsUsd ?? 0)}`
+                    ? `套餐 ${formatUsd(billing.subscriptionCreditsUsd ?? 0)} · 充值及其他余额 ${formatUsd(billing.rechargeCreditsUsd ?? 0)}`
+                    : `Plan ${formatUsd(billing.subscriptionCreditsUsd ?? 0)} · Other balance ${formatUsd(billing.rechargeCreditsUsd ?? 0)}`
                   : billing?.planStatus
                     ? isZh
-                      ? `订阅状态：${billing.planStatus}${billing.billingInterval ? ` (${billing.billingInterval})` : ''}`
+                      ? `云端状态：${billing.planStatus}${billing.billingInterval ? ` (${billing.billingInterval})` : ''}`
                       : `Status: ${billing.planStatus}${billing.billingInterval ? ` (${billing.billingInterval})` : ''}`
                     : isZh
-                      ? '按当前所选工作区权限计费'
+                      ? '费用计入当前工作区'
                       : 'Billed under active workspace permissions'}
               </span>
             </div>
@@ -373,7 +373,7 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
               {localCost(summary.totalCostUsd, summary)}
             </div>
             <span className="otv-kpi-sub">
-              {usageAnalytics && (costDetails(summary, summary.totalCostUsd, isZh) || (isZh ? '暂无结算回执' : 'No settlement receipts'))}
+              {usageAnalytics && (costDetails(summary, summary.totalCostUsd, isZh) || (isZh ? '暂无已结算费用' : 'No settled charges yet'))}
             </span>
           </div>
 
@@ -381,7 +381,7 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
             <span className="otv-kpi-label">{t.usage.totalGenerations}</span>
             <div className="otv-kpi-value">{summary.totalGenerations}</div>
             <span className="otv-kpi-sub">
-              {isZh ? '多模态生成调用' : 'Total generation runs'}
+              {isZh ? '按生成记录统计' : 'Total generation runs'}
             </span>
           </div>
 
@@ -391,7 +391,7 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
               {localUsd.format(summary.estimatedSeedanceBaselineUsd)}
             </div>
             <span className="otv-kpi-sub">
-              {isZh ? '旗舰基准同等用量' : 'Equivalent flagship cost'}
+              {isZh ? '视频按 Seedance 2.5 估算' : 'Video priced at Seedance 2.5 rates, other costs unchanged'}
             </span>
           </div>
         </div>
@@ -399,7 +399,7 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
         <div className="otv-savings-pass">
           <div className="otv-savings-pass-top">
             <span className="otv-member-eyebrow">
-              <RiVipCrown2Line size={12} />
+              <RiBarChartLine size={12} />
               <span>{t.usage.totalSavings}</span>
             </span>
             <span className="otv-savings-pass-pct">
@@ -420,7 +420,7 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
               className="otv-savings-pass-link"
               onClick={() => openModal('pricing')}
             >
-              <span>{isZh ? '查看会员权益' : 'View privileges'}</span>
+              <span>{isZh ? '查看定价方案' : 'View pricing'}</span>
               <RiArrowRightLine size={12} />
             </Button>)}
           </div>
@@ -434,7 +434,7 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
           {modalityEntries.length > 0 && (
             <span className="otv-section-meta">
               {isZh
-                ? `共 ${modalityEntries.length} 类创作模态`
+                ? `共 ${modalityEntries.length} 种创作类型`
                 : `${modalityEntries.length} creative modalities`}
             </span>
           )}
@@ -561,7 +561,7 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
           <div className="otv-section-head">
             <h2 className="otv-section-title">{t.usage.byModel}</h2>
             <span className="otv-section-meta">
-              {isZh ? '按预估成本排序' : 'Ranked by estimated cost'}
+              {isZh ? '按预计费用从高到低排列' : 'Ranked by estimated cost'}
             </span>
           </div>
 

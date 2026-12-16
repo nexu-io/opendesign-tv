@@ -985,21 +985,6 @@ select optgroup {
   flex-shrink: 0;
 }
 
-.otv-member-micro-pill {
-  display: inline-flex;
-  align-items: center;
-  height: 18px;
-  padding: 0 var(--od-space-6);
-  border-radius: var(--otv-radius-pill);
-  background: var(--otv-member-pill-bg);
-  border: 1px solid var(--otv-member-pill-border);
-  color: var(--otv-member-ink);
-  font-size: var(--od-text-xs);
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  flex-shrink: 0;
-}
-
 .otv-nav-group {
   display: flex;
   flex-direction: column;
@@ -1055,7 +1040,12 @@ select optgroup {
   grid-row: 1 / -1;
 }
 
-/* Bring the two text lines together without shrinking either click target. */
+.otv-sidebar-account:not(:has(.otv-sidebar-usage)) .otv-sidebar-identity {
+  grid-row: 1 / -1;
+  align-self: center;
+}
+
+
 .otv-sidebar-identity {
   display: flex;
   align-self: end;
@@ -1086,6 +1076,7 @@ select optgroup {
 }
 
 .otv-sidebar-usage {
+  pointer-events: none;
   grid-area: 2 / 2 / 3 / -1;
   z-index: 1;
   display: flex;
@@ -1096,13 +1087,6 @@ select optgroup {
   color: var(--otv-text-3);
   font-size: var(--od-text-xs);
   font-variant-numeric: tabular-nums;
-}
-
-.otv-sidebar-usage:hover,
-.otv-sidebar-usage:focus-visible,
-.otv-sidebar-usage[aria-current='page'] {
-  color: var(--otv-text-1);
-  text-decoration: none;
 }
 
 .otv-nav-item:hover {
@@ -2907,7 +2891,7 @@ svg.otv-subtle {
 
 .otv-editorial-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
   gap: var(--od-space-12);
   padding: var(--od-space-8) var(--od-space-4);

@@ -4,7 +4,7 @@ import RiLoginBoxLine from 'open-design-ui/icons/login-box-line';
 import RiLogoutBoxRLine from 'open-design-ui/icons/logout-box-r-line';
 import RiRefreshLine from 'open-design-ui/icons/refresh-line';
 import RiSettings3Line from 'open-design-ui/icons/settings-3-line';
-import RiVipDiamondLine from 'open-design-ui/icons/vip-diamond-line';
+import RiPriceTagLine from 'open-design-ui/icons/price-tag-line';
 import { Avatar } from 'open-design-ui/avatar';
 import { Button } from 'open-design-ui/button';
 import { Divider } from 'open-design-ui/divider';
@@ -96,7 +96,7 @@ export function GlobalAccountMenu() {
         variant="ghost"
         size="xs"
         className="otv-row1-membership-btn"
-        icon={<RiVipDiamondLine size={13} aria-hidden="true" />}
+        icon={<RiPriceTagLine size={13} aria-hidden="true" />}
         onClick={openMembership}
         disabled={!pricing}
         title={pricing ? t.workspace.openMembership : t.app.hostBillingUnavailable}

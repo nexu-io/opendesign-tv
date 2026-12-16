@@ -82,7 +82,7 @@ const NAV_GROUPS: NavGroupDef[] = [
     titleEn: 'Personal',
     items: [
       { id: 'account', labelZh: '账号', labelEn: 'Account', keywords: 'account login opendesign oauth profile 账号 登录', icon: RiUserLine },
-      { id: 'usage', labelZh: '订阅与用量', labelEn: 'Subscription & usage', keywords: 'billing plan credits usage cost 订阅 用量 积分', icon: RiBankCardLine },
+      { id: 'usage', labelZh: '用量情况', labelEn: 'Usage', keywords: 'billing plan credits usage cost 订阅 用量 积分', icon: RiBankCardLine },
     ],
   },
   {
@@ -530,7 +530,7 @@ export function SettingsCenter() {
                             : undefined,
                           billing.rechargeCreditsUsd !== undefined
                             ? isZh
-                              ? `非订阅/充值额度 ${formatUsd(billing.rechargeCreditsUsd)}`
+                              ? `充值及其他余额 ${formatUsd(billing.rechargeCreditsUsd)}`
                               : `Non-subscription ${formatUsd(billing.rechargeCreditsUsd)}`
                             : undefined,
                           billing.planStatus
@@ -594,8 +594,8 @@ export function SettingsCenter() {
                   </div>
                   <div className="otv-sc-row-desc">
                     {isZh
-                      ? '前往官网查看账号额度、云端积分与会员套餐方案'
-                      : 'Open OpenDesign Go to view account quotas, cloud credits, and subscription plans.'}
+                      ? '查看云端余额和模型价格'
+                      : 'Check your cloud balance and model pricing.'}
                   </div>
                 </div>
                 <AttributedOutboundLink
@@ -611,7 +611,7 @@ export function SettingsCenter() {
                   <span>
                     {accountStatus?.signedIn
                       ? isZh
-                        ? '管理套餐与积分'
+                        ? '管理云端账单'
                         : 'Manage billing'
                       : isZh
                         ? '访问 OpenDesign Go'
@@ -663,15 +663,15 @@ export function SettingsCenter() {
             ? `已连接 ${accountStatus.email ?? 'OpenDesign'}（${scope.kindLabel}），点击下方刷新同步最新云端余额。`
             : `Connected as ${accountStatus.email ?? 'OpenDesign'} (${scope.kindLabel}). Refresh below to sync cloud balance.`
         : isZh
-          ? '本地无限画布、MCP 与 BYOK 永久免费；升级 OpenDesign 会员可享 365 天无限额度与高速队列。'
-          : 'Local canvas, MCP, and BYOK are free forever. Upgrade to OpenDesign for unlimited flagship quotas.';
+          ? '使用自己的密钥时，费用由对应的服务商收取。登录 OpenDesign 后可查看云端余额。'
+          : 'Your provider bills you when you use your own key. Sign in to OpenDesign to check your cloud balance.';
 
       return (
         <div className="otv-sc-page">
           <div className="otv-sc-page-inner otv-sc-page-inner--wide">
             <div className="otv-sc-page-header">
               <h1 className="otv-sc-page-title">
-                {isZh ? '订阅与用量' : 'Subscription & usage'}
+                {isZh ? '用量情况' : 'Usage'}
               </h1>
               <p className="otv-sc-page-desc">
                 {t.usage.subtitle}
@@ -694,7 +694,7 @@ export function SettingsCenter() {
                     size="sm"
                     onClick={() => openModal('pricing', undefined, 'settings_usage_pricing')}
                   >
-                    <span>{isZh ? '查看会员方案' : 'View plans'}</span>
+                    <span>{isZh ? '查看定价方案' : 'View pricing'}</span>
                   </Button>
                 </div>
                 {standalone && (
@@ -712,10 +712,10 @@ export function SettingsCenter() {
                     <span>
                       {accountStatus?.signedIn
                         ? isZh
-                          ? '管理订阅'
-                          : 'Manage subscription'
+                          ? '管理云端账单'
+                          : 'Manage cloud billing'
                         : isZh
-                          ? '官网套餐详情'
+                          ? '查看官网定价'
                           : 'Official pricing'}
                     </span>
                   </AttributedOutboundLink>
@@ -730,7 +730,7 @@ export function SettingsCenter() {
                       testId="settings-subscription-recharge-link"
                       icon={<RiArrowRightUpLine size={13} aria-hidden="true" />}
                     >
-                      <span>{isZh ? '充值积分' : 'Top up credits'}</span>
+                      <span>{isZh ? '充值余额' : 'Top up balance'}</span>
                     </AttributedOutboundLink>
                   )}
                 </div>

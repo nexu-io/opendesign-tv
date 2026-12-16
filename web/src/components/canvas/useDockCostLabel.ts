@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useMediaQuote } from '../common/useMediaQuote';
 import { computeEstimatedCostUsd, isLiteModelId, quoteModelGenerationCostUsd } from '@shared/model-presets';
 import { normalizeImageMode, resolveCanvasVideoMode } from '@shared/node-validation';
 import type { CanvasDocument, CanvasNode, ModelDescriptor } from '@shared/types';
-import { apiFetch } from '@/api/transport';
 import { useAppStore } from '@/store/useAppStore';
 import { canQuoteAudioModel } from './nodeModelAvailability';
 
@@ -24,30 +23,7 @@ function useMediaEstimate(node: CanvasNode, model: ModelDescriptor | undefined, 
   const scope = useAppStore(state => state.accountStatus?.accountScope);
   const ratio = useAppStore(state => state.getActiveProject()?.aspectRatio);
   const body = model && estimateBody(node, model, canvas, ratio);
-  const [quote, setQuote] = useState<{ scope: string; body: string; costUsd: number }>();
-  useEffect(() => {
-    setQuote(undefined);
-    if (!scope || !body) return;
-    const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
-      try {
-        const response = await apiFetch('/models/estimate', {
-          method: 'POST', body, signal: controller.signal,
-          headers: { 'Content-Type': 'application/json', 'X-OpenTV-Account-Scope': scope },
-        });
-        if (response.status !== 200) return;
-        const { costUsd } = await response.json();
-        if (!controller.signal.aborted && Number.isFinite(costUsd) && costUsd > 0) setQuote({ scope, body, costUsd });
-      } catch {
-        if (!controller.signal.aborted) setQuote(undefined);
-      }
-    }, 150);
-    return () => {
-      window.clearTimeout(timer);
-      controller.abort();
-    };
-  }, [scope, body]);
-  return quote && quote.scope === scope && quote.body === body ? quote.costUsd : undefined;
+  return useMediaQuote(scope, body);
 }
 
 interface DockQuote {

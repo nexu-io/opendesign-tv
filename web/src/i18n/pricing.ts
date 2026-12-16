@@ -1,5 +1,5 @@
 export const pricingUnavailable = {
-  'zh-CN': '无法打开套餐页面',
+  'zh-CN': '无法打开定价方案',
   'en-US': 'Cannot open pricing',
 };
 

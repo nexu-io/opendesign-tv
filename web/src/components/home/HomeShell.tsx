@@ -5,7 +5,6 @@ import RiAwardLine from 'open-design-ui/icons/award-line';
 import RiBookOpenLine from 'open-design-ui/icons/book-open-line';
 import RiChat3Line from 'open-design-ui/icons/chat-3-line';
 import RiCloudLine from 'open-design-ui/icons/cloud-line';
-import RiCoinsLine from 'open-design-ui/icons/coins-line';
 import RiEditBoxLine from 'open-design-ui/icons/edit-box-line';
 import RiKeyboardBoxLine from 'open-design-ui/icons/keyboard-box-line';
 import RiLoginBoxLine from 'open-design-ui/icons/login-box-line';
@@ -19,7 +18,7 @@ import RiSettings3Line from 'open-design-ui/icons/settings-3-line';
 import RiSparkling2Line from 'open-design-ui/icons/sparkling-2-line';
 import RiStackLine from 'open-design-ui/icons/stack-line';
 import RiTranslate2 from 'open-design-ui/icons/translate-2';
-import RiVipDiamondLine from 'open-design-ui/icons/vip-diamond-line';
+import RiPriceTagLine from 'open-design-ui/icons/price-tag-line';
 import RiFilmLine from 'open-design-ui/icons/film-line';
 import { Avatar } from 'open-design-ui/avatar';
 import { Button } from 'open-design-ui/button';
@@ -45,7 +44,7 @@ function sidebarPlanLabel(plan: string | undefined, isZh: boolean) {
   return isZh ? `${name} 套餐` : `${name} plan`;
 }
 
-function SidebarUsage({ balance }: { balance?: number }) {
+function SidebarBalance({ balance }: { balance?: number }) {
   const standalone = useAppStore(s => s.standalone);
   const hostBalance = useAppStore(s => s.billing.available ? s.billing.balance : null);
   const t = useI18n();
@@ -54,23 +53,16 @@ function SidebarUsage({ balance }: { balance?: number }) {
     minimumFractionDigits: 2,
     maximumFractionDigits: 4,
   });
-  const description = amount
-    ? `${t.app.cloudBalance} ${amount} · ${t.app.usageDetails}`
-    : t.app.usageDetails;
-
+  if (!amount) return null;
   return (
-    <NavLink
-      to={homeTabToPath('usage')}
+    <span
       className="otv-sidebar-usage"
       data-testid="account-usage"
-      title={description}
-      aria-label={description}
-      data-long-amount={(amount && amount.length > 6) || undefined}
-      onMouseEnter={() => void preloadHomeTab('usage')}
-      onFocus={() => void preloadHomeTab('usage')}
+      title={`${t.app.cloudBalance} ${amount}`}
+      data-long-amount={amount.length > 6 || undefined}
     >
-      {amount ? <><span>{t.app.sidebarBalance} </span>{amount}</> : t.app.usageDetails}
-    </NavLink>
+      <span>{t.app.sidebarBalance} </span>{amount}
+    </span>
   );
 }
 
@@ -178,16 +170,6 @@ export function HomeShell({ hostChrome: hostChromeProp }: { hostChrome?: boolean
         </div>
 
         <div className="otv-sidebar-footer" style={{ position: 'relative' }}>
-          <NavLink
-            to={homeTabToPath('usage')}
-            className={({ isActive }) => `otv-nav-item ${isActive ? 'active' : ''}`}
-            data-testid="nav-usage"
-            onMouseEnter={() => void preloadHomeTab('usage')}
-            onFocus={() => void preloadHomeTab('usage')}
-          >
-            <RiCoinsLine size={15} />
-            <span>{t.app.creditsCost}</span>
-          </NavLink>
           <Button
             type="button"
             variant="plain"
@@ -198,12 +180,9 @@ export function HomeShell({ hostChrome: hostChromeProp }: { hostChrome?: boolean
             onClick={() => openModal('pricing', undefined, 'sidebar_pricing')}
           >
             <span className="otv-nav-item--member-left">
-              <RiVipDiamondLine size={15} />
+              <RiPriceTagLine size={15} />
               <span>{t.app.memberCenter}</span>
             </span>
-            {!accountPlan && standalone && (
-              <span className="otv-member-micro-pill">{accountStatus?.signedIn ? 'CLOUD' : '1/10'}</span>
-            )}
           </Button>
 
           {!accountStatus?.signedIn && (
@@ -244,7 +223,7 @@ export function HomeShell({ hostChrome: hostChromeProp }: { hostChrome?: boolean
                   </Button>
                 }
               />
-              <SidebarUsage balance={accountStatus?.signedIn ? accountStatus.billing?.balanceUsd : undefined} />
+              <SidebarBalance balance={accountStatus?.signedIn ? accountStatus.billing?.balanceUsd : undefined} />
             </div>
 
             <PopoverContent
@@ -326,7 +305,7 @@ export function HomeShell({ hostChrome: hostChromeProp }: { hostChrome?: boolean
                     openModal('pricing');
                   }}
                 >
-                  <RiVipDiamondLine size={14} style={{ color: 'var(--otv-member-ink)' }} aria-hidden="true" />
+                  <RiPriceTagLine size={14} style={{ color: 'var(--otv-member-ink)' }} aria-hidden="true" />
                   <span>{t.app.memberCenter}</span>
                 </Button>
               )}
