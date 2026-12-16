@@ -16,6 +16,7 @@ import RiStackLine from 'open-design-ui/icons/stack-line';
 import RiUserLine from 'open-design-ui/icons/user-line';
 import { Button } from 'open-design-ui/button';
 import { Menu } from 'open-design-ui/menu';
+import { SearchField } from '../common/SearchField';
 import { settingsNavFor } from '../../i18n/settings-nav';
 import { useAppStore, type SettingsSection } from '../../store/useAppStore';
 
@@ -118,14 +119,10 @@ export function SettingsNavRail({ windowsUpdates, section, onSelectSection, onCl
         <span>{t.nav.goBack}</span>
       </Button>
 
-      <div
-        className={`otv-sc-search-wrap${navSearch.length > 0 ? ' otv-sc-search-wrap--has-value' : ''}`}
-      >
-        <RiSearchLine size={13} className="otv-sc-search-icon" aria-hidden="true" />
+      <SearchField className="otv-sc-search-wrap">
         <input
           ref={navSearchInputRef}
           type="text"
-          className="otv-sc-search-input"
           data-testid="settings-nav-search-input"
           aria-label={t.searchPlaceholder}
           value={navSearch}
@@ -144,7 +141,6 @@ export function SettingsNavRail({ windowsUpdates, section, onSelectSection, onCl
             type="button"
             variant="ghost"
             size="xs"
-            className="otv-sc-search-clear"
             data-testid="settings-nav-search-clear"
             aria-label={t.clearSearch}
             title={t.clearSearch}
@@ -152,7 +148,7 @@ export function SettingsNavRail({ windowsUpdates, section, onSelectSection, onCl
             onClick={clearNavSearch}
           />
         )}
-      </div>
+      </SearchField>
 
       {filteredGroups.length > 0 ? (
         <Menu

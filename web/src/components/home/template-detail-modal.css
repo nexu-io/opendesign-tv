@@ -21,16 +21,6 @@
   background: var(--otv-overlay);
 }
 
-.otv-tpl-dialog-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--od-space-12);
-  padding: var(--od-space-12) var(--od-space-20);
-  background: var(--otv-surface-1);
-  flex-shrink: 0;
-}
-
 .otv-tpl-breadcrumb {
   display: flex;
   align-items: center;

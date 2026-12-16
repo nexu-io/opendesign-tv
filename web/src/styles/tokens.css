@@ -12,6 +12,9 @@
   --otv-surface-3: var(--od-hover);
   --otv-composer-bg: var(--od-bg);
   --otv-inset: color-mix(in srgb, var(--od-bg) 25%, var(--od-inset));
+  --otv-search-bg: var(--otv-inset);
+  --otv-select-hover: color-mix(in srgb, var(--otv-text-1) 8%, transparent);
+  --otv-select-selected: color-mix(in srgb, var(--otv-text-1) 12%, transparent);
   --otv-elevated: var(--od-card, var(--od-panel));
   --otv-hover: var(--od-hover);
   --otv-active: var(--od-chrome-active);
@@ -200,6 +203,7 @@
   --otv-control-h-sm: var(--od-space-24);
   --otv-control-h-md: var(--od-control-sm);
   --otv-control-h: var(--od-control);
+  --otv-modal-close-inset: var(--od-space-12);
   --otv-row-1-h: 36px;
   --otv-row-1-home-h: 46px;
   --otv-row-2-h: 42px;
@@ -269,6 +273,7 @@
 
 :root[data-theme='dark'] {
   --otv-shell-bg: var(--od-bg);
+  --otv-search-bg: color-mix(in srgb, var(--od-neutral-n0) 10%, transparent);
   --otv-canvas-bg: color-mix(in srgb, var(--od-bg) 72%, var(--od-card));
   --otv-surface-1: color-mix(in srgb, var(--od-bg) 56%, var(--od-card));
   --otv-surface-2: color-mix(in srgb, var(--od-card) 66%, var(--od-hover));

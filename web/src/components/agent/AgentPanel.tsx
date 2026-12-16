@@ -14,7 +14,6 @@ import RiCollapseDiagonalLine from 'open-design-ui/icons/collapse-diagonal-line'
 import RiCompass3Line from 'open-design-ui/icons/compass-3-line';
 import RiCpuLine from 'open-design-ui/icons/cpu-line';
 import RiDeleteBinLine from 'open-design-ui/icons/delete-bin-line';
-import RiDownload2Line from 'open-design-ui/icons/download-2-line';
 import RiEqualizerLine from 'open-design-ui/icons/equalizer-line';
 import RiFileUploadLine from 'open-design-ui/icons/file-upload-line';
 import RiFilmLine from 'open-design-ui/icons/film-line';
@@ -35,6 +34,7 @@ import RiStopFill from 'open-design-ui/icons/stop-fill';
 import RiSubtractLine from 'open-design-ui/icons/subtract-line';
 import RiUpload2Line from 'open-design-ui/icons/upload-2-line';
 import RiUserLine from 'open-design-ui/icons/user-line';
+import { ExportIcon } from '../common/TransferIcons';
 import type {
   AgentChoiceCardResponse,
   AgentFollowUpMode,
@@ -593,8 +593,8 @@ export const AgentPanel: React.FC<{ dock: 'sidebar' | 'floating' }> = ({ dock })
       },
       {
         cmd: '/export',
-        icon: <RiDownload2Line size={13} aria-hidden="true" />,
-        label: isZh ? '导出 Markdown 剧本与记录' : 'Download Markdown transcript',
+        icon: <ExportIcon size={13} aria-hidden="true" />,
+        label: isZh ? '导出 Markdown 剧本与记录' : 'Export Markdown transcript',
         action: 'export',
       },
       {
@@ -1467,7 +1467,7 @@ export const AgentPanel: React.FC<{ dock: 'sidebar' | 'floating' }> = ({ dock })
                   }}
                   title={isZh ? '导出 Markdown' : 'Export Markdown'}
                 >
-                  <RiDownload2Line size={13} />
+                  <ExportIcon size={13} />
                 </a>
               </>
             )}
@@ -2069,7 +2069,6 @@ export const AgentPanel: React.FC<{ dock: 'sidebar' | 'floating' }> = ({ dock })
                 {isZh ? '本轮运行范围' : 'Execution scope'}
               </div>
               <SelectDropdown
-                size="sm"
                 placement="top-start"
                 testId="agent-scope"
                 value={choices.executionScope ?? ''}
@@ -2098,7 +2097,6 @@ export const AgentPanel: React.FC<{ dock: 'sidebar' | 'floating' }> = ({ dock })
                 {isZh ? '本轮媒体来源' : 'Media provider'}
               </div>
               <SelectDropdown
-                size="sm"
                 placement="top-end"
                 testId="agent-media-source"
                 value={choices.requiredProviderId ?? ''}

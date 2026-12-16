@@ -1,9 +1,8 @@
 import { folder, getHost } from '../../host';
 import { useState } from 'react';
-import RiCloseLine from 'open-design-ui/icons/close-line';
 import RiFolderOpenLine from 'open-design-ui/icons/folder-open-line';
 import { Button } from 'open-design-ui/button';
-import { IconButton } from 'open-design-ui/icon-button';
+import { ModalCloseButton } from '../common/ModalCloseButton';
 import { useNavigate } from 'react-router';
 import { buildWorkspacePath } from '../../router/paths';
 import { confirmCanvasLeave, useAppStore } from '../../store/useAppStore';
@@ -65,14 +64,7 @@ export function LinkFolderModal() {
             <RiFolderOpenLine size={16} />
             <h2 className="otv-modal-title">{t.modals.linkFolderTitle}</h2>
           </div>
-          <IconButton
-            type="button"
-            variant="ghost"
-            size="xs"
-            aria-label={locale === 'zh-CN' ? '关闭' : 'Close'}
-            icon={<RiCloseLine size={16} aria-hidden="true" />}
-            onClick={closeModal}
-          />
+          <ModalCloseButton aria-label={locale === 'zh-CN' ? '关闭' : 'Close'} onClick={closeModal} />
         </div>
 
         <form onSubmit={(e) => void handleSubmit(e)}>

@@ -470,7 +470,7 @@ describe('OPEND-7383: Featured templates refresh feedback, cache bypass, and err
             toastRect: rect(sel),
             headerRect: rect('.otv-featured-page-header'),
             titleRect: rect('.otv-featured-page-header .otv-page-title'),
-            subtitleRect: rect('.otv-featured-page-subtitle'),
+            subtitleRect: rect('.otv-featured-page-header .otv-page-subtitle'),
             btnRect: rect('[data-testid="featured-refresh-btn"]'),
             topBarRect: rect('.otv-row1'),
             helpFabRect: rect('.otv-home-help-fab'),

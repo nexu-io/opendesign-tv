@@ -175,6 +175,9 @@ export function HomeShell({ hostChrome: hostChromeProp }: { hostChrome?: boolean
               >
                 <Icon size={15} />
                 <span>{item.label}</span>
+                {item.id === 'remake' && (
+                  <span className="otv-badge otv-badge-accent otv-nav-new" aria-hidden="true">NEW</span>
+                )}
               </NavLink>
             );
           })}

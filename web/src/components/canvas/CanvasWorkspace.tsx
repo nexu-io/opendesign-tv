@@ -33,10 +33,11 @@ import RiFolderAddLine from 'open-design-ui/icons/folder-add-line';
 import RiHistoryLine from 'open-design-ui/icons/history-line';
 import RiImageAddLine from 'open-design-ui/icons/image-add-line';
 import RiRhythmLine from 'open-design-ui/icons/rhythm-line';
-import RiSearchLine from 'open-design-ui/icons/search-line';
 import RiUpload2Line from 'open-design-ui/icons/upload-2-line';
+import { ImportIcon } from '../common/TransferIcons';
 import { Alert } from 'open-design-ui/alert';
 import { Button } from 'open-design-ui/button';
+import { SearchField } from '../common/SearchField';
 import {
   ASSET_UPLOAD_ACCEPT,
   buildTextNodeDataFromContent,
@@ -2364,7 +2365,7 @@ const CanvasInner: React.FC = () => {
               maxHeight: spawnPickerPos.maxHeight,
             }}
           >
-            <div className="otv-spawn-picker-search">
+            <SearchField className="otv-spawn-picker-search">
               <input
                 ref={spawnSearchInputRef}
                 type="text"
@@ -2383,8 +2384,7 @@ const CanvasInner: React.FC = () => {
                 aria-label={isZh ? '搜索节点' : 'Search nodes'}
                 data-testid="canvas-spawn-search"
               />
-              <RiSearchLine size={14} className="otv-subtle" aria-hidden="true" />
-            </div>
+            </SearchField>
 
             <div className="otv-spawn-picker-list">
               {filteredSpawnNodes.length > 0 ? (
@@ -2487,7 +2487,7 @@ const CanvasInner: React.FC = () => {
         {isDragOver && (
           <div className="otv-canvas-drop-overlay" data-testid="canvas-drop-overlay" aria-hidden="true">
             <div className="otv-canvas-drop-pill">
-              <RiUpload2Line size={16} />
+              <ImportIcon size={16} aria-hidden="true" />
               <span>
                 {isZh
                   ? '松开即可添加到画布（支持图片、视频、音频、文本、3D 模型）'

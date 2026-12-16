@@ -6,12 +6,6 @@
   gap: var(--od-space-20);
 }
 
-.otv-plugins-header {
-  display: flex;
-  flex-direction: column;
-  gap: var(--od-space-4);
-}
-
 .otv-plugins-section {
   display: flex;
   flex-direction: column;

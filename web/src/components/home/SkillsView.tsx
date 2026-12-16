@@ -7,10 +7,11 @@ import RiFileCopyLine from 'open-design-ui/icons/file-copy-line';
 import RiLoader4Line from 'open-design-ui/icons/loader-4-line';
 import RiMoreLine from 'open-design-ui/icons/more-line';
 import RiRefreshLine from 'open-design-ui/icons/refresh-line';
-import RiSearchLine from 'open-design-ui/icons/search-line';
 import { Button, buttonClasses, buttonSizes } from 'open-design-ui/button';
 import { Dropdown, DropdownContent, DropdownItem, DropdownTrigger } from 'open-design-ui/dropdown';
 import { IconButton } from 'open-design-ui/icon-button';
+import { ModalCloseButton } from '../common/ModalCloseButton';
+import { SearchField } from '../common/SearchField';
 import { useNavigate } from 'react-router';
 import {
   isSkillTextFilePath,
@@ -30,6 +31,7 @@ import { useI18n } from '../../store/useI18n';
 import { SelectDropdown } from '../common/SelectDropdown';
 import { SkillMarkdownView } from '../common/SkillMarkdownView';
 import skillsViewCss from './skills-view.css?inline';
+import { PageHeader, PageHeaderButton } from './PageHeader';
 
 type FilterGroupId = 'all' | 'film' | 'short-drama' | 'comic' | 'commercial' | 'game-mv' | 'ops';
 
@@ -332,88 +334,79 @@ export function SkillsView() {
     <div className="otv-skills-page" data-testid="skills-view">
       <LazyStyle id="otv-skills-view" css={skillsViewCss} />
 
-      <header className="otv-skills-header">
-        <h1 className="otv-skills-title">{t.app.skills}</h1>
-        <div className="otv-skills-actions">
-          <div className="otv-skills-search">
-            <RiSearchLine size={14} aria-hidden="true" />
-            <input
-              type="text"
-              className="otv-skills-search-input"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={isZh ? '搜索技能' : 'Search skills'}
-              aria-label={isZh ? '搜索技能' : 'Search skills'}
-              data-testid="skills-search-input"
-            />
-            {search && (
-              <IconButton
-                type="button"
-                variant="ghost"
-                size="xs"
-                aria-label={isZh ? '清除搜索' : 'Clear search'}
-                icon={<RiCloseLine size={12} aria-hidden="true" />}
-                onClick={() => setSearch('')}
-              />
-            )}
-          </div>
-
-          {standalone ? (
-            <>
-              <Button
-                type="button"
-                variant="secondary"
-                size="md"
-                onClick={() => setImportOpen(true)}
-                data-testid="skills-import-btn"
-              >
-                {isZh ? '导入' : 'Import'}
-              </Button>
-              <Dropdown>
-                <DropdownTrigger
-                  render={
-                    <IconButton
-                      type="button"
-                      variant="ghost"
-                      size="md"
-                      aria-label={isZh ? '更多操作' : 'More actions'}
-                      data-testid="skills-more-menu"
-                      icon={<RiMoreLine size={16} aria-hidden="true" />}
-                    />
-                  }
-                />
-                <DropdownContent
-                  container={portalContainer}
-                  placement="bottom-end"
-                  positionerClassName="otv-od-positioner"
-                >
-                  <DropdownItem onClick={() => void installAllSkills('agents')}>
-                    <RiDownload2Line size={14} aria-hidden="true" />
-                    {isZh ? '同步全部到本机 Agent' : 'Sync all to local Agent'}
-                  </DropdownItem>
-                  <DropdownItem onClick={() => void installAllSkills('claude')}>
-                    <RiDownload2Line size={14} aria-hidden="true" />
-                    {isZh ? '同步全部到 Claude Code' : 'Sync all to Claude Code'}
-                  </DropdownItem>
-                  <DropdownItem onClick={() => void syncSkills()}>
-                    <RiRefreshLine size={14} aria-hidden="true" />
-                    {isZh ? '刷新技能目录' : 'Refresh catalog'}
-                  </DropdownItem>
-                </DropdownContent>
-              </Dropdown>
-            </>
-          ) : (
+      <PageHeader title={t.app.skills}>
+        <SearchField className="otv-list-search">
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={isZh ? '搜索技能' : 'Search skills'}
+            aria-label={isZh ? '搜索技能' : 'Search skills'}
+            data-testid="skills-search-input"
+          />
+          {search && (
             <IconButton
               type="button"
               variant="ghost"
-              size="md"
-              aria-label={t.app.refresh}
-              icon={<RiRefreshLine size={15} aria-hidden="true" />}
-              onClick={() => void refreshSkills()}
+              size="xs"
+              aria-label={isZh ? '清除搜索' : 'Clear search'}
+              icon={<RiCloseLine size={12} aria-hidden="true" />}
+              onClick={() => setSearch('')}
             />
           )}
-        </div>
-      </header>
+        </SearchField>
+
+        {standalone ? (
+          <>
+            <PageHeaderButton
+              kind="import"
+              onClick={() => setImportOpen(true)}
+              data-testid="skills-import-btn"
+            >
+              {isZh ? '导入' : 'Import'}
+            </PageHeaderButton>
+            <Dropdown>
+              <DropdownTrigger
+                render={
+                  <IconButton
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-label={isZh ? '更多操作' : 'More actions'}
+                    data-testid="skills-more-menu"
+                    icon={<RiMoreLine size={16} aria-hidden="true" />}
+                  />
+                }
+              />
+              <DropdownContent
+                container={portalContainer}
+                placement="bottom-end"
+                positionerClassName="otv-od-positioner"
+              >
+                <DropdownItem onClick={() => void installAllSkills('agents')}>
+                  <RiDownload2Line size={14} aria-hidden="true" />
+                  {isZh ? '同步全部到本机 Agent' : 'Sync all to local Agent'}
+                </DropdownItem>
+                <DropdownItem onClick={() => void installAllSkills('claude')}>
+                  <RiDownload2Line size={14} aria-hidden="true" />
+                  {isZh ? '同步全部到 Claude Code' : 'Sync all to Claude Code'}
+                </DropdownItem>
+                <DropdownItem onClick={() => void syncSkills()}>
+                  <RiRefreshLine size={14} aria-hidden="true" />
+                  {isZh ? '刷新技能目录' : 'Refresh catalog'}
+                </DropdownItem>
+              </DropdownContent>
+            </Dropdown>
+          </>
+        ) : (
+          <PageHeaderButton
+            kind="refresh"
+            onClick={() => void refreshSkills()}
+          >
+            {t.app.refresh}
+          </PageHeaderButton>
+        )}
+      </PageHeader>
 
       <div className="otv-featured-tabs" role="group" aria-label={isZh ? '技能分类' : 'Skill categories'}>
         {FILTER_GROUPS.map((item) => (
@@ -562,15 +555,7 @@ export function SkillsView() {
           if (e.target === e.currentTarget) closeDetail();
         }}
       >
-        <IconButton
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="otv-skills-dialog-close"
-          aria-label={isZh ? '关闭' : 'Close'}
-          icon={<RiCloseLine size={16} aria-hidden="true" />}
-          onClick={closeDetail}
-        />
+        <ModalCloseButton aria-label={isZh ? '关闭' : 'Close'} onClick={closeDetail} />
 
         {detailLoading && !detailSkill ? (
           <div className="otv-skills-loading" id="skill-detail-dialog-title">
@@ -936,6 +921,7 @@ export function SkillsView() {
             <div className="otv-skills-field">
               <span className="otv-skills-field-label">{isZh ? '分类' : 'Category'}</span>
               <SelectDropdown
+                menuContainer={importDialogRef}
                 value={importCategory}
                 options={categoryOptions}
                 ariaLabel={isZh ? '分类' : 'Category'}

@@ -279,7 +279,6 @@ export function GlobalAccountMenu() {
 
               {workspaces.length > 1 && (
                 <SelectDropdown
-                  size="md"
                   placement="bottom-start"
                   disabled={billingBusy}
                   value={activeWorkspaceId}

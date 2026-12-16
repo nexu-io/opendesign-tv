@@ -1072,7 +1072,8 @@ describe('OpenDesign TV History Router & SPA Fallback Tests', () => {
     t.after(() => browser.close());
     const page = await browser.newPage();
     page.setDefaultTimeout(8000);
-    await page.setViewport({ width: 928, height: 500 });
+    const viewport = { width: 928, height: 500 };
+    await page.setViewport(viewport);
     await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
     await page.evaluateOnNewDocument(() => localStorage.setItem('opentv.locale', 'en-US'));
     await page.goto(url, { waitUntil: 'domcontentloaded' });
@@ -1087,6 +1088,8 @@ describe('OpenDesign TV History Router & SPA Fallback Tests', () => {
     });
     assert.deepEqual(layout, { divider: true, logo: true, animation: 'none' });
     const rail = '.otv-composer-rail-track';
+    // The five prompt starters fit at desktop width. Exercise overflow above the 720px sidebar breakpoint.
+    await page.setViewport({ ...viewport, width: 744 });
     await page.waitForSelector(rail + '[data-fade-right]');
     assert.equal(await page.$('[data-testid^="home-query-rail-"]'), null);
     await page.hover(rail);
@@ -1095,6 +1098,8 @@ describe('OpenDesign TV History Router & SPA Fallback Tests', () => {
     assert.ok(await page.$eval(rail, el => el.scrollLeft > 0));
     await page.mouse.wheel({ deltaX: -480 });
     await page.waitForFunction(selector => document.querySelector(selector)?.scrollLeft === 0, {}, rail);
+    await page.setViewport(viewport);
+    await page.waitForSelector(rail + ':not([data-fade-left]):not([data-fade-right])');
     await page.$eval('.otv-home-main', el => { el.scrollTop = 180; });
     assert.ok(await page.$eval('.otv-home-main', el => el.scrollTop > 0));
     await page.click('[data-testid="nav-projects"]');

@@ -14,6 +14,7 @@ import RiMusic2Line from 'open-design-ui/icons/music-2-line';
 import RiPlayLine from 'open-design-ui/icons/play-line';
 import RiStackLine from 'open-design-ui/icons/stack-line';
 import RiUpload2Line from 'open-design-ui/icons/upload-2-line';
+import { ImportIcon } from '../../common/TransferIcons';
 import { Button } from 'open-design-ui/button';
 import { IconButton } from 'open-design-ui/icon-button';
 import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTrigger } from 'open-design-ui/tabs';
@@ -1213,7 +1214,7 @@ export const VideoEditorWorkbench: React.FC<VideoEditorWorkbenchProps> = ({ node
                   type="button"
                   variant="secondary"
                   size="xs"
-                  icon={<RiClosedCaptioningLine size={12} aria-hidden="true" />}
+                  icon={<ImportIcon size={12} aria-hidden="true" />}
                   onClick={handleImportScriptSubtitles}
                 >
                   {isZh ? '导入脚本' : 'From Script'}

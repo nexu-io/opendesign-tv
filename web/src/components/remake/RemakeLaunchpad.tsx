@@ -986,7 +986,6 @@ export function RemakeLaunchpad({ onCreated, onOpenSession }: RemakeLaunchpadPro
                 <div className="rmk-model-row">
                   <span className="rmk-label">{l.modelsImage}</span>
                   <SelectDropdown
-                    size="sm"
                     className="rmk-model-select"
                     value={imageModel}
                     onValueChange={setImageModel}
@@ -1007,7 +1006,6 @@ export function RemakeLaunchpad({ onCreated, onOpenSession }: RemakeLaunchpadPro
                 <div className="rmk-model-row">
                   <span className="rmk-label">{l.modelsVideo}</span>
                   <SelectDropdown
-                    size="sm"
                     className="rmk-model-select"
                     value={videoModel}
                     onValueChange={setVideoModel}
@@ -1029,7 +1027,6 @@ export function RemakeLaunchpad({ onCreated, onOpenSession }: RemakeLaunchpadPro
                   <div className="rmk-model-row">
                     <span className="rmk-label">{l.modelsAudio}</span>
                     <SelectDropdown
-                      size="sm"
                       className="rmk-model-select"
                       value={audioModel}
                       onValueChange={setAudioModel}

@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import RiArrowRightUpLine from 'open-design-ui/icons/arrow-right-up-line';
-import RiCloseLine from 'open-design-ui/icons/close-line';
 import { Button } from 'open-design-ui/button';
-import { IconButton } from 'open-design-ui/icon-button';
+import { ModalCloseButton } from '../common/ModalCloseButton';
 import type {
   AgentExecutionMode,
   AgentPermissionMode,
@@ -405,15 +404,7 @@ export function ProviderSetupModal({ pendingAction }: ProviderSetupModalProps) {
                   : loadingModels ? t.app.loading : t.app.modelSelectionUnavailable
                 : modalSubtitle}</p>
           </div>
-          <IconButton
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={resuming}
-            aria-label={t.app.close}
-            icon={<RiCloseLine size={16} aria-hidden="true" />}
-            onClick={dismissWithTracking}
-          />
+          <ModalCloseButton disabled={resuming} aria-label={t.app.close} onClick={dismissWithTracking} />
         </div>
 
         <div className="otv-modal-body otv-setup-body">

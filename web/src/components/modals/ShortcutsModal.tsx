@@ -1,6 +1,5 @@
-import RiCloseLine from 'open-design-ui/icons/close-line';
 import RiKeyboardBoxLine from 'open-design-ui/icons/keyboard-box-line';
-import { IconButton } from 'open-design-ui/icon-button';
+import { ModalCloseButton } from '../common/ModalCloseButton';
 import { useAppStore } from '../../store/useAppStore';
 import { useI18n } from '../../store/useI18n';
 import { detectClientPlatform, getModKeyLabel } from '../../utils/canvasInput';
@@ -51,14 +50,7 @@ export function ShortcutsModal() {
             <RiKeyboardBoxLine size={16} />
             <h2 className="otv-modal-title">{t.modals.shortcutsTitle}</h2>
           </div>
-          <IconButton
-            type="button"
-            variant="ghost"
-            size="md"
-            aria-label={isZh ? '关闭' : 'Close'}
-            icon={<RiCloseLine size={16} aria-hidden="true" />}
-            onClick={closeModal}
-          />
+          <ModalCloseButton aria-label={isZh ? '关闭' : 'Close'} onClick={closeModal} />
         </div>
         <div className="otv-modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--od-space-8)' }}>
           {items.map((item) => (

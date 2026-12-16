@@ -14,12 +14,12 @@ import RiErrorWarningLine from 'open-design-ui/icons/error-warning-line';
 import RiExternalLinkLine from 'open-design-ui/icons/external-link-line';
 import RiFileCopyLine from 'open-design-ui/icons/file-copy-line';
 import RiRefreshLine from 'open-design-ui/icons/refresh-line';
-import RiSearchLine from 'open-design-ui/icons/search-line';
 import RiShieldCheckLine from 'open-design-ui/icons/shield-check-line';
 import RiSparkling2Line from 'open-design-ui/icons/sparkling-2-line';
 import { Alert } from 'open-design-ui/alert';
 import { Button } from 'open-design-ui/button';
 import { Tabs, TabsIndicator, TabsList, TabsTrigger } from 'open-design-ui/tabs';
+import { SearchField } from '../common/SearchField';
 import {
   ApiError,
   api,
@@ -34,6 +34,7 @@ import { trackUiClick } from '../../tracking/tracert';
 import { McpClientAvatar } from '../common/BrandIcons';
 import { LazyStyle } from '../common/LazyStyle';
 import mcpHubCss from './mcp-hub.css?inline';
+import { PageHeader } from './PageHeader';
 
 type ToolFilterCategory = 'all' | McpToolCategory;
 
@@ -756,17 +757,14 @@ export function McpView() {
   return (
     <div className="otv-mcp-page" data-testid="mcp-hub-view">
       <LazyStyle id="mcp-hub" css={mcpHubCss} />
-      {/* Minimal Header */}
-      <div className="otv-mcp-header">
-        <h1 className="otv-page-title">
-          {isZh ? 'MCP · 外部 Agent 接入' : 'MCP · External Agents'}
-        </h1>
-        <div className="otv-page-subtitle">
-          {isZh
+      <PageHeader
+        title={isZh ? 'MCP · 外部 Agent 接入' : 'MCP · External Agents'}
+        subtitle={
+          isZh
             ? '让外部编码 Agent 本地直连操控 OpenDesign TV 画布。'
-            : 'Let external coding Agents control OpenDesign TV locally via MCP.'}
-        </div>
-      </div>
+            : 'Let external coding Agents control OpenDesign TV locally via MCP.'
+        }
+      />
 
       {/* macOS App Translocation Guard */}
       {mcpConfig?.translocated && (
@@ -1533,11 +1531,9 @@ export function McpView() {
                 </TabsList>
               </Tabs>
 
-              <div className="otv-mcp-search-box">
-                <RiSearchLine size={13} className="otv-mcp-search-icon" aria-hidden="true" />
+              <SearchField className="otv-mcp-search-box">
                 <input
                   type="text"
-                  className="otv-input otv-mcp-search-input"
                   value={toolSearch}
                   onChange={(e) => setToolSearch(e.target.value)}
                   placeholder={
@@ -1547,7 +1543,7 @@ export function McpView() {
                   }
                   data-testid="mcp-tool-search"
                 />
-              </div>
+              </SearchField>
             </div>
 
             {filteredTools.length === 0 ? (

@@ -9,7 +9,6 @@ import RiFilmLine from 'open-design-ui/icons/film-line';
 import RiMagicLine from 'open-design-ui/icons/magic-line';
 import RiMicLine from 'open-design-ui/icons/mic-line';
 import RiScissorsCutLine from 'open-design-ui/icons/scissors-cut-line';
-import RiSearchLine from 'open-design-ui/icons/search-line';
 import RiSparkling2Line from 'open-design-ui/icons/sparkling-2-line';
 import RiStackLine from 'open-design-ui/icons/stack-line';
 import RiVidiconLine from 'open-design-ui/icons/vidicon-line';
@@ -17,6 +16,7 @@ import { Badge } from 'open-design-ui/badge';
 import { Button } from 'open-design-ui/button';
 import { Divider } from 'open-design-ui/divider';
 import { IconButton } from 'open-design-ui/icon-button';
+import { SearchField } from '../common/SearchField';
 import { useNavigate } from 'react-router';
 import type { WorkflowTemplate } from '@shared/types';
 import { buildWorkspacePath } from '@/router/paths';
@@ -529,8 +529,7 @@ export const AllToolsDrawer: React.FC = () => {
       title={isZh ? '全部功能' : 'All Tools'}
       expandable
     >
-      <div className="otv-search-wrap">
-        <RiSearchLine size={14} className="otv-subtle" aria-hidden="true" />
+      <SearchField>
         <input
           type="text"
           value={query}
@@ -538,7 +537,7 @@ export const AllToolsDrawer: React.FC = () => {
           placeholder={isZh ? '搜索工具、3D 能力或工作流模板...' : 'Search tools, 3D ops, or templates...'}
           aria-label={isZh ? '搜索功能' : 'Search tools'}
         />
-      </div>
+      </SearchField>
 
       {filteredSections.length === 0 && filteredTemplates.length === 0 ? (
         <div className="otv-muted otv-drawer-empty">

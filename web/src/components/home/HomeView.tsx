@@ -6,7 +6,6 @@ import RiCompass3Line from 'open-design-ui/icons/compass-3-line';
 import RiCpuLine from 'open-design-ui/icons/cpu-line';
 import RiEqualizerLine from 'open-design-ui/icons/equalizer-line';
 import RiFileUploadLine from 'open-design-ui/icons/file-upload-line';
-import RiFileZipLine from 'open-design-ui/icons/file-zip-line';
 import RiFilmLine from 'open-design-ui/icons/film-line';
 import RiFlashlightLine from 'open-design-ui/icons/flashlight-line';
 import RiFlowChart from 'open-design-ui/icons/flow-chart';
@@ -15,8 +14,8 @@ import RiFolderOpenLine from 'open-design-ui/icons/folder-open-line';
 import RiFolderUploadLine from 'open-design-ui/icons/folder-upload-line';
 import RiMagicLine from 'open-design-ui/icons/magic-line';
 import RiShieldCheckLine from 'open-design-ui/icons/shield-check-line';
-import RiStackLine from 'open-design-ui/icons/stack-line';
 import RiUpload2Line from 'open-design-ui/icons/upload-2-line';
+import { ImportIcon } from '../common/TransferIcons';
 import { Button } from 'open-design-ui/button';
 import { PortalContainer } from '../../productRoot';
 import { IconButton } from 'open-design-ui/icon-button';
@@ -1050,7 +1049,7 @@ export function HomeView() {
                         filesInputRef.current?.click();
                       }}
                     >
-                      <RiStackLine size={15} aria-hidden="true" />
+                      <ImportIcon size={15} aria-hidden="true" />
                       {t.home.importFilesMenuItem}
                     </DropdownItem>
                     <DropdownItem
@@ -1070,7 +1069,7 @@ export function HomeView() {
                         zipInputRef.current?.click();
                       }}
                     >
-                      <RiFileZipLine size={15} aria-hidden="true" />
+                      <ImportIcon size={15} aria-hidden="true" />
                       {t.home.importZip}
                     </DropdownItem>
                   </DropdownContent>
@@ -1404,17 +1403,6 @@ export function HomeView() {
           </div>
 
           <PillRail>
-            <Button
-              type="button"
-              variant="plain"
-              className="otv-composer-query-pill"
-              data-testid="home-adapt-drama-btn"
-              disabled={busy}
-              onClick={() => void navigate('/remake')}
-            >
-              <RiFilmLine size={13} aria-hidden="true" className="otv-composer-query-pill-icon" />
-              <span>{t.home.quickPills.remake}</span>
-            </Button>
             {quickStarters.map((item, idx) => {
               const isSelected = prompt.trim() === item.prompt.trim();
               return (

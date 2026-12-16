@@ -8,11 +8,11 @@ import RiFlashlightLine from 'open-design-ui/icons/flashlight-line';
 import RiLoginBoxLine from 'open-design-ui/icons/login-box-line';
 import RiLogoutBoxRLine from 'open-design-ui/icons/logout-box-r-line';
 import RiRefreshLine from 'open-design-ui/icons/refresh-line';
-import RiSearchLine from 'open-design-ui/icons/search-line';
 import RiSparkling2Line from 'open-design-ui/icons/sparkling-2-line';
 import { Button } from 'open-design-ui/button';
 import { cn } from 'open-design-ui/cn';
 import { IconButton } from 'open-design-ui/icon-button';
+import { SearchField } from '../common/SearchField';
 import { getCostSavingsBadge } from '@shared/model-presets';
 import { formatLocalApiError, formatProviderTestFailureMessage } from '@shared/provider-errors';
 import type { ProviderConfig, ProviderEndpointExpectation, ProviderKind } from '@shared/types';
@@ -322,7 +322,6 @@ export function ModelManagerPanel() {
                   {locale === 'zh-CN' ? '协议类型' : 'Protocol Kind'}
                 </label>
                 <SelectDropdown
-                  size="lg"
                   style={{ width: '100%' }}
                   value={newKind}
                   disabled={creatingSubmitting}
@@ -460,7 +459,7 @@ export function ModelManagerPanel() {
                 <div className="otv-grid-2">
                   <div className="otv-form-stack">
                     <label className="otv-muted" style={{ fontSize: 'var(--od-text-xs)' }}>API Key</label>
-                    <div className="otv-search-wrap" style={{ background: 'var(--otv-panel, var(--otv-inset))' }}>
+                    <div className="otv-key-wrap" style={{ background: 'var(--otv-panel, var(--otv-inset))' }}>
                       <input
                         type={revealed ? 'text' : 'password'}
                         value={d.apiKey}
@@ -541,15 +540,14 @@ export function ModelManagerPanel() {
             )}
           </div>
 
-          <div className="otv-search-wrap" style={{ width: 240 }}>
-            <RiSearchLine size={14} className="otv-subtle" />
+          <SearchField className="otv-list-search">
             <input
               type="text"
               placeholder={t.settings.searchModels}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
-          </div>
+          </SearchField>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--od-space-6)', maxHeight: 280, overflowY: 'auto' }}>

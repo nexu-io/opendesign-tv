@@ -4,11 +4,10 @@ import RiCheckLine from 'open-design-ui/icons/check-line';
 import RiCloseLine from 'open-design-ui/icons/close-line';
 import RiCollapseDiagonalLine from 'open-design-ui/icons/collapse-diagonal-line';
 import RiDeleteBinLine from 'open-design-ui/icons/delete-bin-line';
-import RiDownload2Line from 'open-design-ui/icons/download-2-line';
 import RiLoader4Line from 'open-design-ui/icons/loader-4-line';
 import RiPencilLine from 'open-design-ui/icons/pencil-line';
 import RiPushpinLine from 'open-design-ui/icons/pushpin-line';
-import RiSearchLine from 'open-design-ui/icons/search-line';
+import { ExportIcon } from '../common/TransferIcons';
 import type { AgentSession, AgentTaskSummary } from '@shared/types';
 
 const EMPTY_SESSIONS: AgentSession[] = [];
@@ -20,6 +19,7 @@ import {
 import { api } from '@/api/client';
 import { useAppStore } from '@/store/useAppStore';
 import { Button } from 'open-design-ui/button';
+import { SearchField } from '../common/SearchField';
 
 export interface SessionDrawerProps {
   open: boolean;
@@ -207,8 +207,7 @@ export const SessionDrawer: React.FC<SessionDrawerProps> = ({
         </div>
       </div>
 
-      <div className="otv-session-search-wrap">
-        <RiSearchLine size={12} />
+      <SearchField>
         <input
           type="text"
           data-panel-search-input
@@ -216,7 +215,7 @@ export const SessionDrawer: React.FC<SessionDrawerProps> = ({
           onChange={(e) => setQuery(e.target.value)}
           placeholder={isZh ? '搜索历史会话或项目...' : 'Search sessions...'}
         />
-      </div>
+      </SearchField>
 
       <div className="otv-session-list">
         {items.length === 0 ? (
@@ -336,7 +335,7 @@ export const SessionDrawer: React.FC<SessionDrawerProps> = ({
                       download={`session-${task.id}.md`}
                       title={isZh ? '导出 Markdown' : 'Export Markdown'}
                     >
-                      <RiDownload2Line size={11} />
+                      <ExportIcon size={11} />
                     </a>
                     <Button variant="plain"
                       type="button"

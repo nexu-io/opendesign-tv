@@ -37,6 +37,7 @@ import { cn } from 'open-design-ui/cn';
 import { Divider } from 'open-design-ui/divider';
 import { IconButton } from 'open-design-ui/icon-button';
 import { Popover, PopoverContent, PopoverTrigger } from 'open-design-ui/popover';
+import { SearchField } from '../common/SearchField';
 import { useLocation, useNavigate } from 'react-router';
 import { api } from '@/api/client';
 import { MediaLightbox } from '@/components/canvas/MediaLightbox';
@@ -819,12 +820,10 @@ export const StoryboardView: React.FC = () => {
 
         <div className="otv-sb-topbar-right">
           {searchOpen || searchQuery ? (
-            <div className="otv-sb-search-box">
-              <RiSearchLine size={13} className="otv-subtle" aria-hidden="true" />
+            <SearchField className="otv-sb-search-box">
               <input
                 ref={searchInputRef}
                 type="text"
-                className="otv-sb-search-input"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={(e) => {
@@ -847,7 +846,7 @@ export const StoryboardView: React.FC = () => {
                   setSearchOpen(false);
                 }}
               />
-            </div>
+            </SearchField>
           ) : (
             <IconButton
               type="button"

@@ -1,13 +1,13 @@
 import { useEffect, useId, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import Check from 'open-design-ui/icons/check-line';
 import ImagePlus from 'open-design-ui/icons/image-add-line';
-import Search from 'open-design-ui/icons/search-line';
 import Sparkles from 'open-design-ui/icons/sparkling-2-line';
 import UserRound from 'open-design-ui/icons/user-line';
 import Wand2 from 'open-design-ui/icons/magic-line';
 import { Button } from 'open-design-ui/button';
 import { cn } from 'open-design-ui/cn';
 import { Tabs, TabsIndicator, TabsList, TabsTrigger } from 'open-design-ui/tabs';
+import { SearchField } from '../common/SearchField';
 import type { RemakeLibraryItem } from '@shared/remake-types';
 import { formatCopy, remakeApi, remakeErrorMessage } from '../../api/remake';
 import { useAppStore } from '../../store/useAppStore';
@@ -466,8 +466,7 @@ export function CastStudioCard({
       {tab === 'library' && (
         <div className="rmk-stack">
           <div className="rmk-lib-bar">
-            <label className="rmk-field rmk-field-sm rmk-lib-search">
-              <Search size={14} aria-hidden="true" />
+            <SearchField as="label" className="rmk-lib-search">
               <input
                 type="text"
                 value={query}
@@ -475,7 +474,7 @@ export function CastStudioCard({
                 aria-label={c.librarySearch}
                 onChange={(event) => setQuery(event.target.value)}
               />
-            </label>
+            </SearchField>
             <div className="rmk-chips" role="group" aria-label={c.kindLabel}>
               <Button
                 type="button"
@@ -566,7 +565,6 @@ export function CastStudioCard({
               <div className="rmk-stack">
                 <span className="rmk-label">{c.modelLabel}</span>
                 <SelectDropdown
-                  size="md"
                   className="rmk-model-select"
                   value={activeImageModel}
                   onValueChange={setImageModelValue}

@@ -157,7 +157,7 @@ export function TextService(props: Props) {
         <textarea rows={3} value={draft.content} disabled={busy} onChange={e => props.setInput(e.target.value)}
           placeholder={isZh ? '输入文字，不会自动附带画布或文件' : 'Type here. Canvas and files stay private.'}
           aria-label={isZh ? '本次正文' : 'Message'} />
-        {references.length > 0 && <SelectDropdown size="xs" value={quote?.id ?? ''} disabled={busy}
+        {references.length > 0 && <SelectDropdown value={quote?.id ?? ''} disabled={busy}
           ariaLabel={isZh ? '仅本条引用' : 'One-time reference'}
           options={[{ value: '', label: isZh ? '不引用画布文字' : 'No canvas quote' },
             ...references.map(ref => ({ value: ref.id, label: ref.label, disabled: ref.text.length > 8000 }))]}

@@ -3,7 +3,6 @@ import { WorkspaceBillingActions } from '../common/WorkspaceBillingActions';
 import { ConfirmBillingWorkspace } from '../common/ConfirmBillingWorkspace';
 import RiArrowRightUpLine from 'open-design-ui/icons/arrow-right-up-line';
 import RiCheckLine from 'open-design-ui/icons/check-line';
-import RiCloseLine from 'open-design-ui/icons/close-line';
 import RiLoginBoxLine from 'open-design-ui/icons/login-box-line';
 import RiVipCrown2Line from 'open-design-ui/icons/vip-crown-2-line';
 import RiVipDiamondLine from 'open-design-ui/icons/vip-diamond-line';
@@ -15,6 +14,7 @@ import { isPaidMultimodalPlan } from '../../utils/monetization';
 import { planLabel, useAppStore } from '../../store/useAppStore';
 import { useI18n } from '../../store/useI18n';
 import { Button } from 'open-design-ui/button';
+import { ModalCloseButton } from '../common/ModalCloseButton';
 import { AttributedOutboundLink } from '../common/AttributedOutboundLink';
 import { createTrackingEntryId, trackUiClick } from '../../tracking/tracert';
 import { useElementViewed } from '../../tracking/useElementViewed';
@@ -93,14 +93,7 @@ export function PricingModal({ triggerHookId }: { triggerHookId?: OpenTvHookId }
             <RiVipDiamondLine size={16} style={{ color: 'var(--otv-member-ink)' }} />
             <h2 className="otv-modal-title">{t.modals.pricingTitle}</h2>
           </div>
-          <Button variant="plain"
-            type="button"
-            className="otv-icon-btn"
-            onClick={handleDismiss}
-            aria-label={t.app.close}
-          >
-            <RiCloseLine size={16} />
-          </Button>
+          <ModalCloseButton onClick={handleDismiss} aria-label={t.app.close} />
         </div>
 
         <div className="otv-modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--od-space-18)' }}>

@@ -69,7 +69,7 @@ export function ScriptVideoModel({ models, defaultId, value, busy, onChange }: {
   onChange: (id?: string) => void;
 }) {
   return (
-    <SelectDropdown size="sm" placement="top-start" searchableModel={{ defaultId: AUTO, historyKey: 'adapt-videoModel' }}
+    <SelectDropdown placement="top-start" searchableModel={{ defaultId: AUTO, historyKey: 'adapt-videoModel' }}
       ariaLabel="视频模型" testId="adapt-source-video-model" value={value ?? AUTO}
       disabled={busy || !models.length} placeholder={models.length ? '请重新选择模型' : '暂无可用模型'}
       options={[autoOption(models.find(m => m.id === defaultId)), ...models.map(modelOption)]}
@@ -115,7 +115,7 @@ export function ProductionSettings({ list, value, onChange, locked, sourceLocked
   const field = (key: keyof Catalog, title: string) => (
     <div className="adp-setting-line">
       <span>{title}</span>
-      <SelectDropdown size="sm" searchableModel={{ defaultId: key === 'videoModel' ? AUTO : defaults[key], historyKey: 'adapt-' + key }} ariaLabel={title}
+      <SelectDropdown searchableModel={{ defaultId: key === 'videoModel' ? AUTO : defaults[key], historyKey: 'adapt-' + key }} ariaLabel={title}
         testId={`adapt-${stage}-${key.replace('Model', '')}-model`}
         value={key === 'videoModel' && showAuto ? AUTO : value[key]} disabled={busy || !list[key].length}
         placeholder="暂无可用模型"

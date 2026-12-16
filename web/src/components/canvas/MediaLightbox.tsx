@@ -1,8 +1,7 @@
 import { useAppStore } from '@/store/useAppStore';
 import React, { useEffect, useState } from 'react';
-import RiCloseLine from 'open-design-ui/icons/close-line';
 import RiDownload2Line from 'open-design-ui/icons/download-2-line';
-import { IconButton } from 'open-design-ui/icon-button';
+import { ModalCloseButton } from '../common/ModalCloseButton';
 import { useI18n } from '@/store/useI18n';
 import type { MediaPreviewPayload } from '@/utils/nodeVisuals';
 
@@ -46,7 +45,7 @@ export const MediaLightbox: React.FC = () => {
       aria-label={payload.title ?? 'Media preview'}
     >
       <div className="otv-lightbox-shell" onClick={(e) => e.stopPropagation()}>
-        <div className="otv-lightbox-bar">
+        <div className="otv-modal-header otv-lightbox-bar">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--od-space-2)', minWidth: 0 }}>
             <strong style={{ fontSize: 'var(--od-text-md)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {payload.title || 'Preview'}
@@ -67,14 +66,7 @@ export const MediaLightbox: React.FC = () => {
               <RiDownload2Line size={13} />
               <span>{payload.kind === 'video' ? 'MP4' : 'PNG'}</span>
             </a>
-            <IconButton
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => setPayload(null)}
-              aria-label={t.app.close}
-              icon={<RiCloseLine size={16} aria-hidden="true" />}
-            />
+            <ModalCloseButton onClick={() => setPayload(null)} aria-label={t.app.close} />
           </div>
         </div>
 

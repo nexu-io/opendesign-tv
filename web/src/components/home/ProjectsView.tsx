@@ -1,14 +1,11 @@
 import { useRef, useState } from 'react';
-import RiAddLine from 'open-design-ui/icons/add-line';
 import RiClapperboardLine from 'open-design-ui/icons/clapperboard-line';
 import RiDeleteBinLine from 'open-design-ui/icons/delete-bin-line';
-import RiFolderOpenLine from 'open-design-ui/icons/folder-open-line';
-import RiSearchLine from 'open-design-ui/icons/search-line';
 import RiStackLine from 'open-design-ui/icons/stack-line';
-import RiUpload2Line from 'open-design-ui/icons/upload-2-line';
-import { Button } from 'open-design-ui/button';
+import { ImportIcon } from '../common/TransferIcons';
 import { IconButton } from 'open-design-ui/icon-button';
 import { Tabs, TabsIndicator, TabsList, TabsTrigger } from 'open-design-ui/tabs';
+import { SearchField } from '../common/SearchField';
 import { Link, useNavigate } from 'react-router';
 import { isZipArchiveFile } from '@shared/asset-drop';
 import { useProjectActions } from '../chrome/ProjectActions';
@@ -18,6 +15,7 @@ import { useAppStore } from '../../store/useAppStore';
 import { useI18n } from '../../store/useI18n';
 import { trackUiClick } from '../../tracking/tracert';
 import { ProjectCover, useProjectCovers } from './CardCover';
+import { PageHeader, PageHeaderButton } from './PageHeader';
 
 export function ProjectsView() {
   const t = useI18n();
@@ -103,71 +101,58 @@ export function ProjectsView() {
       {isDragOver && (
         <div className="otv-bundle-drop-overlay" aria-hidden="true">
           <div className="otv-bundle-drop-pill">
-            <RiUpload2Line size={16} aria-hidden="true" />
+            <ImportIcon size={16} aria-hidden="true" />
             <span>{locale === 'zh-CN' ? '松开以导入 .opendesign-tv.zip 项目包' : 'Drop .opendesign-tv.zip bundle to import'}</span>
           </div>
         </div>
       )}
-      <div className="otv-page-header">
-        <h1 className="otv-page-title">{t.home.allProjects}</h1>
-
-        <div className="otv-project-header-actions">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            aria-description={t.home.linkFolder}
-            icon={<RiFolderOpenLine size={14} aria-hidden="true" />}
-            onClick={() => {
-              trackUiClick('project_import', 'link_folder', { page: 'projects' });
-              openModal('link-folder');
-            }}
-          >
-            <span>{t.home.projectActions.linkFolder}</span>
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            aria-description={importing ? undefined : t.home.projectActions.importHint}
-            icon={<RiUpload2Line size={14} aria-hidden="true" />}
-            disabled={!!importing}
-            onClick={() => {
-              trackUiClick('project_import', 'import_zip', { page: 'projects' });
-              fileRef.current?.click();
-            }}
-          >
-            <span>{importing ? `ZIP · ${importing.progress}%` : t.home.projectActions.importBundle}</span>
-          </Button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept=".zip,.opendesign-tv.zip,.opentv.zip"
-            style={{ display: 'none' }}
-            onChange={async (e) => {
-              const f = e.target.files?.[0];
-              e.currentTarget.value = '';
-              if (!f) return;
-              await handleImportZipFile(f);
-            }}
-          />
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            data-testid="projects-new-btn"
-            aria-description={t.app.newProject}
-            icon={<RiAddLine size={14} aria-hidden="true" />}
-            disabled={busy}
-            onClick={() => {
-              trackUiClick('project_create', 'create_blank', { page: 'projects', trigger: 'projects_new_btn' });
-              void handleQuickNew();
-            }}
-          >
-            <span>{t.home.projectActions.newProject}</span>
-          </Button>
-        </div>
-      </div>
+      <PageHeader title={t.home.allProjects}>
+        <PageHeaderButton
+          kind="linkFolder"
+          aria-description={t.home.linkFolder}
+          onClick={() => {
+            trackUiClick('project_import', 'link_folder', { page: 'projects' });
+            openModal('link-folder');
+          }}
+        >
+          {t.home.projectActions.linkFolder}
+        </PageHeaderButton>
+        <PageHeaderButton
+          kind="import"
+          aria-description={importing ? undefined : t.home.projectActions.importHint}
+          disabled={!!importing}
+          onClick={() => {
+            trackUiClick('project_import', 'import_zip', { page: 'projects' });
+            fileRef.current?.click();
+          }}
+        >
+          {importing ? `ZIP · ${importing.progress}%` : t.home.projectActions.importBundle}
+        </PageHeaderButton>
+        <input
+          ref={fileRef}
+          type="file"
+          accept=".zip,.opendesign-tv.zip,.opentv.zip"
+          style={{ display: 'none' }}
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            e.currentTarget.value = '';
+            if (!f) return;
+            await handleImportZipFile(f);
+          }}
+        />
+        <PageHeaderButton
+          kind="create"
+          data-testid="projects-new-btn"
+          aria-description={t.app.newProject}
+          disabled={busy}
+          onClick={() => {
+            trackUiClick('project_create', 'create_blank', { page: 'projects', trigger: 'projects_new_btn' });
+            void handleQuickNew();
+          }}
+        >
+          {t.home.projectActions.newProject}
+        </PageHeaderButton>
+      </PageHeader>
 
       <div className="otv-filter-bar">
         <Tabs
@@ -195,15 +180,14 @@ export function ProjectsView() {
           </TabsList>
         </Tabs>
 
-        <div className="otv-search-wrap" style={{ width: 'min(240px, 100%)', maxWidth: '100%' }}>
-          <RiSearchLine size={14} className="otv-subtle" />
+        <SearchField className="otv-list-search">
           <input
             type="text"
             placeholder={t.home.searchProjects}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-        </div>
+        </SearchField>
       </div>
 
       {!projectsLoaded && projects.length === 0 ? (

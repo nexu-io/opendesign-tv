@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import RiCheckLine from 'open-design-ui/icons/check-line';
-import RiCloseLine from 'open-design-ui/icons/close-line';
 import RiDownload2Line from 'open-design-ui/icons/download-2-line';
 import RiFileCopyLine from 'open-design-ui/icons/file-copy-line';
 import RiLoader4Line from 'open-design-ui/icons/loader-4-line';
@@ -11,7 +10,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { getFileVisualKind } from '@/utils/composerFiles';
 import { formatUserError } from '@/utils/errorDisplay';
 import { Button } from 'open-design-ui/button';
-import { IconButton } from 'open-design-ui/icon-button';
+import { ModalCloseButton } from '../common/ModalCloseButton';
 
 function isTextPreviewable(filePath: string): boolean {
   const lower = filePath.toLowerCase();
@@ -76,7 +75,7 @@ export const FilePreviewModal: React.FC<{ isZh?: boolean }> = ({ isZh = true }) 
   return (
     <div className="otv-file-modal-overlay" onClick={closeFilePreview}>
       <div className="otv-file-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="otv-file-modal-header">
+        <div className="otv-modal-header">
           <div className="otv-file-modal-title otv-truncate">
             <FileKindIcon name={filePreview.path} size={14} />
             <span className="otv-truncate">{filePreview.path}</span>
@@ -108,14 +107,7 @@ export const FilePreviewModal: React.FC<{ isZh?: boolean }> = ({ isZh = true }) 
                 <span>{isZh ? '下载' : 'Download'}</span>
               </a>
             )}
-            <IconButton
-              variant="plain"
-              type="button"
-              className="otv-icon-action"
-              aria-label={isZh ? '关闭预览' : 'Close preview'}
-              onClick={closeFilePreview}
-              icon={<RiCloseLine size={15} />}
-            />
+            <ModalCloseButton aria-label={isZh ? '关闭预览' : 'Close preview'} onClick={closeFilePreview} />
           </div>
         </div>
 

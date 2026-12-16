@@ -12,6 +12,7 @@ import type {
 } from '@shared/agent-models';
 import { api, ApiError, type AgentModel } from '../../api/client';
 import { useAppStore } from '../../store/useAppStore';
+import { SelectDropdown } from '../common/SelectDropdown';
 import { AgentAvatar, ProviderAvatar } from '../common/BrandIcons';
 
 function canRestore(agent: AgentStatus) {
@@ -376,18 +377,22 @@ function SwitchDialog({ agent, zh, onClose, onAuthError, onEnabled }: SwitchDial
           ))}
         </>
       ) : (
-        <label className="otv-sc-field">
+        <div className="otv-sc-field">
           <span>{zh ? 'OpenDesign GO 模型' : 'OpenDesign GO model'}</span>
-          <select className="otv-sc-input" value={model} disabled={busy || !models.length}
-            onChange={(event) => setModel(event.target.value)}>
-            {!models.length && <option value="">{error ? '—' : zh ? '加载中…' : 'Loading…'}</option>}
-            {models.map((m) => (
-              <option value={m.id} key={m.id}>
-                {m.name || m.id}{m.recommended ? (zh ? '（推荐）' : ' (Recommended)') : ''}
-              </option>
-            ))}
-          </select>
-        </label>
+          <SelectDropdown
+            menuContainer={dialog}
+            testId="go-model-select"
+            ariaLabel={zh ? 'OpenDesign GO 模型' : 'OpenDesign GO model'}
+            value={model}
+            disabled={busy || !models.length}
+            placeholder={error ? '—' : zh ? '加载中…' : 'Loading…'}
+            onValueChange={setModel}
+            options={models.map((m) => ({
+              value: m.id,
+              label: (m.name || m.id) + (m.recommended ? (zh ? '（推荐）' : ' (Recommended)') : ''),
+            }))}
+          />
+        </div>
       )}
       {error && <div role="alert" className="otv-go-notice">{error}</div>}
       <footer>

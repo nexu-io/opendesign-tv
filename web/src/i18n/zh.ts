@@ -166,7 +166,6 @@ export const zh = {
     previewSample: '预览样片',
     dismissBanner: '关闭活动横幅',
     quickPills: {
-      remake: '一键改编短剧',
       shortDrama: {
         projectName: '霓虹雨夜',
         label: '都市悬疑短剧',

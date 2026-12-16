@@ -4,11 +4,11 @@ import RiFolderTransferLine from 'open-design-ui/icons/folder-transfer-line';
 import RiBox3Line from 'open-design-ui/icons/box-3-line';
 import RiClapperboardLine from 'open-design-ui/icons/clapperboard-line';
 import RiFileTextLine from 'open-design-ui/icons/file-text-line';
-import RiFileZipLine from 'open-design-ui/icons/file-zip-line';
 import RiFolderOpenLine from 'open-design-ui/icons/folder-open-line';
 import RiGlobeLine from 'open-design-ui/icons/globe-line';
 import RiMagicLine from 'open-design-ui/icons/magic-line';
 import RiSparkling2Line from 'open-design-ui/icons/sparkling-2-line';
+import { ImportIcon } from '../common/TransferIcons';
 import { Button } from 'open-design-ui/button';
 import { Link, useNavigate } from 'react-router';
 import { buildWorkspacePath } from '../../router/paths';
@@ -17,6 +17,7 @@ import { useI18n } from '../../store/useI18n';
 import { trackUiClick } from '../../tracking/tracert';
 import { LazyStyle } from '@/components/common/LazyStyle';
 import pluginsViewCss from './plugins-view.css?inline';
+import { PageHeader } from './PageHeader';
 
 interface BuiltInSkillItem {
   id: string;
@@ -160,11 +161,7 @@ export function PluginsView() {
   return (
     <div className="otv-plugins-page" data-testid="plugins-view">
       <LazyStyle id="otv-plugins-view" css={pluginsViewCss} />
-      {/* Minimal Header */}
-      <div className="otv-plugins-header">
-        <h1 className="otv-page-title">{t.plugins.title}</h1>
-        <div className="otv-page-subtitle">{t.plugins.subtitle}</div>
-      </div>
+      <PageHeader title={t.plugins.title} subtitle={t.plugins.subtitle} />
 
       {/* Built-in Creative Skills (all 4 real bundled skills) */}
       <section className="otv-plugins-section">
@@ -261,7 +258,7 @@ export function PluginsView() {
               variant="secondary"
               size="lg"
               loading={importingZip}
-              icon={importingZip ? undefined : <RiFileZipLine size={14} aria-hidden="true" />}
+              icon={importingZip ? undefined : <ImportIcon size={14} aria-hidden="true" />}
               onClick={() => {
                 trackUiClick('project_import', 'import_zip', { page: 'plugins' });
                 zipInputRef.current?.click();

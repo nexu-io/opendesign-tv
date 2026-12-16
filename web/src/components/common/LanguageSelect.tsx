@@ -13,9 +13,7 @@ export function LanguageSelect({ compact = false }: { compact?: boolean }) {
   const t = useI18n();
   return (
     <SelectDropdown
-      size="sm"
       placement="bottom-end"
-      variant={compact ? 'ghost' : 'secondary'}
       style={compact ? undefined : { minWidth: 170 }}
       ariaLabel={t.app.language}
       testId={compact ? 'locale-toggle-btn' : 'settings-language-select'}

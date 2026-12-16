@@ -648,7 +648,7 @@ select optgroup {
 }
 
 .otv-od-positioner [data-slot='dropdown'],
-.otv-od-positioner [data-slot='dropdown-item'],
+.otv-od-positioner [data-slot='dropdown-item']:where(:not(.otv-select-option)),
 .otv-od-positioner [data-slot='dropdown-radio-item'],
 .otv-od-positioner [data-slot='dropdown-sub-trigger'] {
   font-size: var(--od-text-sm);
@@ -687,9 +687,24 @@ select optgroup {
   gap: var(--od-space-8);
   min-width: 0;
   max-width: 100%;
+  height: var(--otv-control-h);
+  padding-inline: var(--od-space-10);
+  border: 1px solid var(--otv-border);
   border-radius: var(--otv-radius-sm);
+  background: var(--otv-surface-2);
+  color: var(--otv-text-1);
   text-align: left;
-  font-weight: 450;
+  font-size: var(--od-text-md);
+  font-weight: 400;
+}
+
+.otv-select-trigger:enabled:is(:hover, [aria-expanded='true']) {
+  border-color: color-mix(in srgb, var(--otv-text-1) 20%, transparent);
+}
+
+.otv-select-trigger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .otv-select-trigger-label {
@@ -700,12 +715,15 @@ select optgroup {
   white-space: nowrap;
 }
 
-.otv-select-trigger-chevron,
 .otv-select-trigger > .otv-select-trigger-chevron {
   flex-shrink: 0;
-  width: var(--od-space-14);
-  height: var(--od-space-14);
-  opacity: 0.68;
+  width: var(--od-space-16);
+  height: var(--od-space-16);
+  color: var(--otv-text-3);
+}
+
+[aria-expanded='true'] > .otv-select-trigger-chevron {
+  transform: rotate(180deg);
 }
 
 [data-odui-component='button'] > .otv-btn-chevron {
@@ -798,46 +816,47 @@ select optgroup {
   color: var(--otv-text-2);
 }
 
-.otv-model-option {
-  display: flex;
-  align-items: center;
-  gap: var(--od-space-8);
-  padding: var(--od-space-8);
-  border-radius: var(--otv-radius-sm);
-  cursor: pointer;
-}
-
-.otv-model-option[data-selected] {
-  background: var(--otv-surface-2);
-  font-weight: 600;
-}
-
-.otv-model-option[data-disabled] {
-  color: var(--otv-text-3);
-  cursor: not-allowed;
-}
-
-.otv-model-option[data-highlighted]:not([data-disabled]) {
-  background: var(--otv-hover);
-}
-
 .otv-select-menu {
-  min-width: 164px;
-  max-width: min(360px, calc(100vw - 24px));
-  max-height: 280px;
+  width: var(--anchor-width);
+  min-width: min(128px, var(--available-width, 100vw));
+  max-width: min(var(--available-width, 100vw), calc(100vw - var(--od-space-24)));
+  max-height: min(320px, var(--available-height, 80vh));
   overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--od-space-4);
+  border-radius: var(--otv-radius-md);
+}
+
+.otv-select-menu.otv-quick-edit-menu {
+  width: max-content;
+  max-width: min(300px, var(--available-width, 100vw));
 }
 
 .otv-select-option {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--od-space-8);
+  min-height: var(--otv-control-h);
+  padding: var(--od-space-4) var(--od-space-8);
+  border-radius: var(--od-space-6);
+  font-size: var(--od-text-md);
+  font-weight: 400;
+  cursor: pointer;
 }
 
-.otv-select-option[data-selected='true'] {
-  font-weight: 500;
+.otv-select-option[data-selected]:not([data-disabled]) {
+  background: var(--otv-select-selected);
   color: var(--otv-text-1);
+  font-weight: 500;
+}
+
+.otv-select-option:is([data-highlighted], :hover):not([data-selected], [data-disabled]) {
+  background: var(--otv-select-hover);
+}
+
+.otv-select-option[data-disabled] {
+  color: var(--otv-text-3);
+  cursor: not-allowed;
 }
 
 .otv-select-option-label {
@@ -857,9 +876,18 @@ select optgroup {
   height: 16px;
 }
 
+/* The menu can be as narrow as the trigger. Keep long choices readable. */
+.otv-select-menu .otv-select-option-label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+
 .otv-select-option-check {
   flex-shrink: 0;
-  color: var(--otv-accent-text);
+  width: var(--od-space-16);
+  height: var(--od-space-16);
+  color: var(--otv-text-1);
 }
 
 .otv-modal-backdrop {
@@ -898,6 +926,22 @@ select optgroup {
   padding: var(--od-space-14) var(--od-space-18);
   border-bottom: 1px solid var(--otv-border-subtle);
   flex-shrink: 0;
+}
+
+.otv-modal-close {
+  flex: none;
+  width: var(--otv-control-h);
+  height: var(--otv-control-h);
+  align-self: flex-start;
+}
+
+.otv-modal-header:has(.otv-modal-close) {
+  padding-block: var(--otv-modal-close-inset);
+  padding-right: var(--otv-modal-close-inset);
+}
+
+.otv-modal-header > :has(> .otv-modal-close) {
+  align-self: flex-start;
 }
 
 .otv-modal-title {
@@ -1065,6 +1109,15 @@ select optgroup {
   cursor: pointer;
   flex-shrink: 0;
   transition: background 120ms ease, color 120ms ease;
+}
+
+.otv-nav-new {
+  margin-inline-start: auto;
+  height: var(--od-space-16);
+  padding: 0 var(--od-space-4);
+  border-radius: var(--otv-radius-xs);
+  font-size: var(--od-text-step-10);
+  font-weight: 600;
 }
 
 .otv-sidebar-account {
@@ -1713,22 +1766,8 @@ button.otv-recent-project:disabled {
   gap: var(--od-space-4);
 }
 
-.otv-composer-settings .otv-picker-trigger {
-  height: 28px;
-  min-height: 28px;
-  padding: 0 var(--od-space-8) 0 var(--od-space-6);
-  border-radius: var(--otv-radius-pill);
-}
-
 .otv-composer-settings .otv-select-trigger {
-  max-width: min(100%, 260px);
-  border-radius: var(--otv-radius-pill);
-  color: var(--otv-text-2);
-}
-
-.otv-composer-settings .otv-select-trigger:hover,
-.otv-composer-settings .otv-select-trigger[aria-expanded='true'] {
-  color: var(--otv-text-1);
+  width: 100%;
 }
 
 .otv-home-chips-row {
@@ -2091,17 +2130,6 @@ button.otv-recent-project:disabled {
   overflow: hidden;
   min-width: 0;
   transition: border-color 140ms ease, background 140ms ease;
-}
-
-.otv-project-header-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--od-space-8);
-  flex-wrap: wrap;
-}
-
-.otv-project-header-actions > button {
-  gap: var(--od-space-4);
 }
 
 .otv-project-card {
@@ -2591,6 +2619,23 @@ svg.otv-subtle {
   color: var(--otv-text-3);
 }
 
+.otv-list-search {
+  width: 240px;
+}
+
+.otv-key-wrap {
+  background: var(--otv-inset);
+}
+
+.otv-search-wrap {
+  background: var(--otv-search-bg);
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--otv-control-h);
+  font-size: var(--od-text-md);
+}
+
+.otv-key-wrap,
 .otv-search-wrap {
   display: flex;
   align-items: center;
@@ -2598,14 +2643,23 @@ svg.otv-subtle {
   height: var(--otv-control-h);
   padding: 0 var(--od-space-10);
   border-radius: var(--otv-radius-sm);
-  background: var(--otv-composer-bg);
   border: 1px solid var(--otv-border);
 }
 
+.otv-key-wrap:focus-within,
 .otv-search-wrap:focus-within {
   border-color: var(--otv-focus);
 }
 
+.otv-search-wrap > svg {
+  flex-shrink: 0;
+}
+
+.otv-search-wrap:has(> button) {
+  padding-inline-end: var(--od-space-4);
+}
+
+.otv-key-wrap input,
 .otv-search-wrap input {
   border: 0;
   outline: none;
@@ -2618,21 +2672,17 @@ svg.otv-subtle {
 /* Structured Page Headers & Filter Bars */
 .otv-page-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: var(--od-space-12) var(--od-space-16);
   flex-wrap: wrap;
-}
-
-.otv-page-header:has(.otv-page-subtitle) {
-  align-items: flex-start;
 }
 
 .otv-page-header > :first-child {
   min-width: 0;
 }
 
-.otv-page-header > :first-child:not(.otv-page-title) {
+.otv-page-header-copy:has(.otv-page-subtitle) {
   flex: 1 1 260px;
 }
 
@@ -2641,12 +2691,20 @@ svg.otv-subtle {
   align-items: center;
   justify-content: flex-end;
   gap: var(--od-space-8);
-  flex-shrink: 0;
+  max-width: 100%;
   flex-wrap: wrap;
   margin-left: auto;
 }
 
+.otv-page-header-actions > button {
+  height: var(--otv-control-h);
+  gap: var(--od-space-4);
+}
+
 .otv-page-title {
+  display: flex;
+  align-items: center;
+  min-height: var(--otv-control-h);
   margin: 0;
   font-size: var(--od-text-title);
   font-weight: 700;
@@ -3603,6 +3661,11 @@ svg.otv-subtle {
   padding: var(--od-space-28) var(--od-space-16);
 }
 
+.otv-route-error-card:has(.otv-modal-close) {
+  padding-top: var(--otv-modal-close-inset);
+  padding-right: var(--otv-modal-close-inset);
+}
+
 .otv-route-error-card {
   width: 100%;
   max-width: 480px;
@@ -3626,19 +3689,6 @@ svg.otv-subtle {
   margin: 0;
   font-size: var(--od-text-body);
   font-weight: 600;
-}
-
-.otv-featured-page-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--od-space-12);
-  flex-wrap: wrap;
-}
-
-.otv-featured-page-subtitle {
-  margin-top: var(--od-space-4);
-  font-size: var(--od-text-sm);
 }
 
 .otv-home-templates {

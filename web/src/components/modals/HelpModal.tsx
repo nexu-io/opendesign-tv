@@ -1,6 +1,5 @@
-import RiCloseLine from 'open-design-ui/icons/close-line';
 import RiQuestionLine from 'open-design-ui/icons/question-line';
-import { IconButton } from 'open-design-ui/icon-button';
+import { ModalCloseButton } from '../common/ModalCloseButton';
 import { useAppStore } from '../../store/useAppStore';
 import { useI18n } from '../../store/useI18n';
 
@@ -17,14 +16,7 @@ export function HelpModal() {
             <RiQuestionLine size={16} />
             <h2 className="otv-modal-title">{t.modals.helpTitle}</h2>
           </div>
-          <IconButton
-            type="button"
-            variant="ghost"
-            size="md"
-            aria-label={t.app.close}
-            icon={<RiCloseLine size={16} aria-hidden="true" />}
-            onClick={closeModal}
-          />
+          <ModalCloseButton aria-label={t.app.close} onClick={closeModal} />
         </div>
         <div className="otv-modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--od-space-12)', fontSize: 'var(--od-text-sm)' }}>
           <div className="otv-card otv-card-pad" style={{ background: 'var(--otv-surface-2)', gap: 'var(--od-space-6)' }}>

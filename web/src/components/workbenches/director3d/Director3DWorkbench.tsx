@@ -22,7 +22,6 @@ import RiImageLine from 'open-design-ui/icons/image-line';
 import RiLayoutLeftLine from 'open-design-ui/icons/layout-left-line';
 import RiLoader4Line from 'open-design-ui/icons/loader-4-line';
 import RiRefreshLine from 'open-design-ui/icons/refresh-line';
-import RiSearchLine from 'open-design-ui/icons/search-line';
 import RiSendPlane2Line from 'open-design-ui/icons/send-plane-2-line';
 import RiSparkling2Line from 'open-design-ui/icons/sparkling-2-line';
 import RiStackLine from 'open-design-ui/icons/stack-line';
@@ -36,6 +35,7 @@ import { cn } from 'open-design-ui/cn';
 import { IconButton } from 'open-design-ui/icon-button';
 import { Slider } from 'open-design-ui/slider';
 import { Tabs, TabsList, TabsPanel, TabsTrigger } from 'open-design-ui/tabs';
+import { SearchField } from '../../common/SearchField';
 import type {
   AssetItem,
   AssetRef,
@@ -1340,7 +1340,6 @@ export const Director3DWorkbench: React.FC<Director3DWorkbenchProps> = ({ nodeId
           </div>
           {viewMode === 'camera' && (
             <SelectDropdown
-              size="xs"
               value={activeCamera?.id ?? ''}
               ariaLabel={isZh ? '切换当前机位' : 'Active camera'}
               onValueChange={(val) => {
@@ -1448,16 +1447,14 @@ export const Director3DWorkbench: React.FC<Director3DWorkbenchProps> = ({ nodeId
                   </Badge>
                 </div>
 
-                <div className="otv-d3d-search-box">
-                  <RiSearchLine size={13} aria-hidden="true" />
+                <SearchField>
                   <input
                     type="text"
-                    className="otv-d3d-input-bare"
                     value={hierarchySearch}
                     onChange={(e) => setHierarchySearch(e.target.value)}
                     placeholder={isZh ? '搜索角色、道具或机位…' : 'Search actors, props, cameras…'}
                   />
-                </div>
+                </SearchField>
 
                 {/* Actors Group */}
                 <div className="otv-d3d-tree-group">
@@ -1833,7 +1830,6 @@ export const Director3DWorkbench: React.FC<Director3DWorkbenchProps> = ({ nodeId
                 </div>
                 <div className="otv-d3d-ab-row">
                   <SelectDropdown
-                    size="xs"
                     style={{ flex: 1, minWidth: 0 }}
                     value={startCamera?.id ?? ''}
                     ariaLabel={isZh ? '运镜起点 A' : 'Start Camera A'}
@@ -1842,7 +1838,6 @@ export const Director3DWorkbench: React.FC<Director3DWorkbenchProps> = ({ nodeId
                   />
                   <span>→</span>
                   <SelectDropdown
-                    size="xs"
                     style={{ flex: 1, minWidth: 0 }}
                     value={endCamera?.id ?? ''}
                     ariaLabel={isZh ? '运镜终点 B' : 'End Camera B'}

@@ -1,8 +1,8 @@
 import { PortalContainer } from '../../productRoot';
-import { use, type CSSProperties, type ReactNode } from 'react';
+import { use, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import RiArrowDownSLine from 'open-design-ui/icons/arrow-down-s-line';
 import RiCheckLine from 'open-design-ui/icons/check-line';
-import { Button, type ButtonSize } from 'open-design-ui/button';
+import { Button } from 'open-design-ui/button';
 import { ModelPicker } from './ModelPicker';
 import { cn } from 'open-design-ui/cn';
 import {
@@ -31,11 +31,10 @@ export interface SelectDropdownProps {
   placeholder?: string;
   icon?: ReactNode;
   disabled?: boolean;
-  size?: ButtonSize;
-  variant?: 'secondary' | 'outline' | 'ghost';
   placement?: DropdownPlacement;
   className?: string;
   style?: CSSProperties;
+  menuContainer?: RefObject<HTMLElement | null>;
   menuStyle?: CSSProperties;
   ariaLabel?: string;
   testId?: string;
@@ -49,8 +48,6 @@ export function SelectDropdown(props: SelectDropdownProps) {
     placeholder,
     icon,
     disabled,
-    size = 'sm',
-    variant = 'secondary',
     placement = 'bottom-start',
     className,
     style,
@@ -65,8 +62,8 @@ export function SelectDropdown(props: SelectDropdownProps) {
     <Button
       type="button"
       icon={selected?.icon ?? icon}
-      variant={variant}
-      size={size}
+      variant="secondary"
+      size="sm"
       disabled={disabled}
       className={cn('otv-select-trigger', className)}
       style={style}
@@ -76,7 +73,7 @@ export function SelectDropdown(props: SelectDropdownProps) {
       data-value={value}
     >
       <span className="otv-select-trigger-label">{selected?.shortLabel ?? displayLabel}</span>
-      <RiArrowDownSLine size={13} className="otv-select-trigger-chevron" aria-hidden="true" />
+      <RiArrowDownSLine size={16} className="otv-select-trigger-chevron" aria-hidden="true" />
     </Button>
   );
 
@@ -86,12 +83,13 @@ export function SelectDropdown(props: SelectDropdownProps) {
     <Dropdown onOpenChange={open => { if (open) props.onOpen?.(); }}>
       <DropdownTrigger render={trigger} />
       <DropdownContent
-        container={use(PortalContainer)}
+        container={props.menuContainer ?? use(PortalContainer)}
+        positionMethod={props.menuContainer ? 'fixed' : undefined}
         placement={placement}
         sideOffset={4}
         positionerClassName="otv-od-positioner"
         className="otv-select-menu"
-        style={{ maxHeight: 320, overflowY: 'auto', ...menuStyle }}
+        style={menuStyle}
       >
         {options.map((opt) => {
           const isSelected = opt.value === value;
@@ -117,7 +115,7 @@ export function SelectDropdown(props: SelectDropdownProps) {
               )}
               <span className="otv-select-option-label">{opt.label}</span>
               <RiCheckLine
-                size={13}
+                size={16}
                 aria-hidden="true"
                 className="otv-select-option-check"
                 style={{ opacity: isSelected ? 1 : 0 }}

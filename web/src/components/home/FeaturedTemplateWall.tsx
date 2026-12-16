@@ -20,6 +20,7 @@ import {
   TemplateDetailModal,
 } from './TemplateDetailModal';
 import { filterVisibleCategories } from './templateHelpers';
+import { PageHeader } from './PageHeader';
 
 interface FeaturedTemplateWallProps {
   variant?: 'home' | 'page';
@@ -358,16 +359,18 @@ export function FeaturedTemplateWall({
       data-testid={variant === 'home' ? 'home-featured-wall' : 'featured-wall'}
     >
       {variant === 'page' ? (
-        <div className="otv-featured-page-header">
-          <div>
-            <h1 className="otv-page-title">{t.community.featuredTitle}</h1>
-            <div className="otv-muted otv-featured-page-subtitle">
+        <PageHeader
+          className="otv-featured-page-header"
+          title={t.community.featuredTitle}
+          subtitle={
+            <>
               {t.community.featuredSubtitle}
               {featuredItems.length > 0 && ` · ${zh ? `共 ${featuredItems.length} 套` : `${featuredItems.length} total`}`}
-            </div>
-          </div>
+            </>
+          }
+        >
           {headerRight}
-        </div>
+        </PageHeader>
       ) : (
         <div className="otv-featured-header">
           <h1>{t.home.featuredTemplates}</h1>

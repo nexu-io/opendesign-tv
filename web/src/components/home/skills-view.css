@@ -7,66 +7,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--od-space-24);
-  padding: var(--od-space-12) 0 var(--od-space-32);
+  padding-bottom: var(--od-space-32);
   container-type: inline-size;
-}
-
-.otv-skills-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--od-space-16);
-  flex-wrap: wrap;
-}
-
-.otv-skills-title {
-  margin: 0;
-  font-size: var(--od-text-title);
-  font-weight: var(--od-weight-semibold);
-  letter-spacing: -0.025em;
-  line-height: 1.2;
-  color: var(--otv-text-1);
-}
-
-.otv-skills-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--od-space-8);
-  flex-wrap: wrap;
-}
-
-.otv-skills-search {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--od-space-8);
-  height: var(--od-control);
-  width: 240px;
-  padding: 0 var(--od-space-12);
-  border-radius: var(--otv-radius-pill);
-  background: var(--otv-composer-bg);
-  border: 1px solid var(--otv-border);
-  color: var(--otv-text-3);
-  transition: border-color 140ms ease;
-}
-
-.otv-skills-search:focus-within {
-  border-color: var(--otv-focus);
-  color: var(--otv-text-2);
-}
-
-.otv-skills-search-input {
-  flex: 1 1 auto;
-  min-width: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: var(--otv-text-1);
-  font: inherit;
-  font-size: var(--od-text-sm);
-}
-
-.otv-skills-search-input::placeholder {
-  color: var(--otv-text-3);
 }
 
 .otv-skills-pill-btn {
@@ -302,10 +244,10 @@
   width: min(460px, 92vw);
 }
 
-.otv-skills-dialog-close {
+.otv-skills-dialog > .otv-modal-close {
   position: absolute;
-  top: var(--od-space-16);
-  right: var(--od-space-16);
+  top: var(--otv-modal-close-inset);
+  right: var(--otv-modal-close-inset);
   z-index: 4;
 }
 
@@ -320,9 +262,16 @@
 }
 
 @media (max-width: 820px) {
+  /* In the single-column layout, keep the close control above the cover. */
+  .otv-skills-dialog > .otv-modal-close {
+    position: static;
+    align-self: flex-end;
+    margin: var(--otv-modal-close-inset) var(--otv-modal-close-inset) 0 0;
+  }
+
   .otv-skills-dialog-body {
     grid-template-columns: minmax(0, 1fr);
-    padding: var(--od-space-20);
+    padding: var(--od-space-12) var(--od-space-20) var(--od-space-20);
     gap: var(--od-space-20);
   }
 }

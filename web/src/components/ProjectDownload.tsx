@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import RiDownload2Line from 'open-design-ui/icons/download-2-line';
+import { ExportIcon } from './common/TransferIcons';
 import { Button } from 'open-design-ui/button';
 import { IconButton } from 'open-design-ui/icon-button';
 import type { MissingArchiveAsset, ProjectExportOptions } from '@shared/types';
@@ -71,7 +72,7 @@ export function ProjectDownload({ projectId, projectLabel, disabled, exportOptio
       aria-label={`${t.home.exportProject} ${projectLabel}`}
       disabled={disabled || busy}
       onClick={() => void download()}
-      icon={progress ? <span>{progress}</span> : <RiDownload2Line size={13} aria-hidden="true" />}
+      icon={progress ? <span>{progress}</span> : <ExportIcon size={13} aria-hidden="true" />}
     />
   ) : (
     <Button

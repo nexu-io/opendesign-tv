@@ -9,11 +9,11 @@ import RiImageLine from 'open-design-ui/icons/image-line';
 import RiLayoutGridLine from 'open-design-ui/icons/layout-grid-line';
 import RiLoader4Line from 'open-design-ui/icons/loader-4-line';
 import RiMusic2Line from 'open-design-ui/icons/music-2-line';
-import RiSearchLine from 'open-design-ui/icons/search-line';
 import RiUpload2Line from 'open-design-ui/icons/upload-2-line';
 import { Button } from 'open-design-ui/button';
 import { cn } from 'open-design-ui/cn';
 import { Tabs, TabsIndicator, TabsList, TabsTrigger } from 'open-design-ui/tabs';
+import { SearchField } from '../common/SearchField';
 import {
   ASSET_UPLOAD_ACCEPT,
   buildTextNodeDataFromContent,
@@ -297,15 +297,14 @@ export const AssetLibraryDrawer: React.FC = () => {
         </Button>
       </div>
 
-      <div className="otv-search-wrap">
-        <RiSearchLine size={14} className="otv-subtle" aria-hidden="true" />
+      <SearchField>
         <input
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={isZh ? '搜索本地图片、视频或音频...' : 'Filter local assets...'}
         />
-      </div>
+      </SearchField>
 
       <div className="otv-chip-rail">
         {(

@@ -3,16 +3,16 @@ import RiArrowLeftSLine from 'open-design-ui/icons/arrow-left-s-line';
 import RiArrowRightSLine from 'open-design-ui/icons/arrow-right-s-line';
 import RiArrowRightUpLine from 'open-design-ui/icons/arrow-right-up-line';
 import RiBox2Line from 'open-design-ui/icons/box-2-line';
-import RiCloseLine from 'open-design-ui/icons/close-line';
 import RiDownload2Line from 'open-design-ui/icons/download-2-line';
 import RiFilmLine from 'open-design-ui/icons/film-line';
 import RiShieldCheckLine from 'open-design-ui/icons/shield-check-line';
 import RiSparkling2Line from 'open-design-ui/icons/sparkling-2-line';
-import RiUpload2Line from 'open-design-ui/icons/upload-2-line';
+import { ImportIcon } from '../common/TransferIcons';
 import { Dialog } from '@base-ui/react/dialog';
 import { Button, buttonClasses, buttonSizes } from 'open-design-ui/button';
 import { IconButton } from 'open-design-ui/icon-button';
 import { Tabs, TabsIndicator, TabsList, TabsTrigger } from 'open-design-ui/tabs';
+import { ModalCloseButton } from '../common/ModalCloseButton';
 import type { AssetItem, AssetRef, ProjectArchiveMode } from '@shared/types';
 import { PortalContainer } from '../../productRoot';
 import { api } from '../../api/client';
@@ -207,8 +207,7 @@ export function ExportModal({ initialTab = 'video' }: { initialTab?: ExportModal
     >
         <div className="otv-modal-header">
           <Dialog.Title className="otv-modal-title" id="export-title">{modalTitle}</Dialog.Title>
-          <IconButton type="button" variant="ghost" size="xs" aria-label={t.app.close} disabled={busy}
-            icon={<RiCloseLine size={16} aria-hidden="true" />} onClick={closeWithTracking} />
+          <ModalCloseButton aria-label={t.app.close} disabled={busy} onClick={closeWithTracking} />
         </div>
         <div className="otv-modal-body">
           <div className="otv-export-tabs">
@@ -499,7 +498,7 @@ export function ExportModal({ initialTab = 'video' }: { initialTab?: ExportModal
                   </span>
                 </p>
                 <p className="otv-export-bundle-note">
-                  <RiUpload2Line size={14} aria-hidden="true" />
+                  <ImportIcon size={14} aria-hidden="true" />
                   <span>
                     {zh
                       ? '接收方导入方式：创作 → + → 导入项目包 (.opendesign-tv.zip)，或前往 项目 → 导入项目包 (.opendesign-tv.zip)。'

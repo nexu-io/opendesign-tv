@@ -166,7 +166,6 @@ export const en = {
     previewSample: 'Preview video',
     dismissBanner: 'Dismiss banner',
     quickPills: {
-      remake: 'One-Click Drama Adapt',
       shortDrama: {
         projectName: 'Neon Rain',
         label: 'Mystery drama',

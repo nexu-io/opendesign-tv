@@ -9,11 +9,11 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import RiArrowRightUpLine from 'open-design-ui/icons/arrow-right-up-line';
 import RiCheckLine from 'open-design-ui/icons/check-line';
 import RiCpuLine from 'open-design-ui/icons/cpu-line';
-import RiDownload2Line from 'open-design-ui/icons/download-2-line';
 import RiFileCopyLine from 'open-design-ui/icons/file-copy-line';
 import RiLoginBoxLine from 'open-design-ui/icons/login-box-line';
 import RiLogoutBoxRLine from 'open-design-ui/icons/logout-box-r-line';
 import RiRefreshLine from 'open-design-ui/icons/refresh-line';
+import { ExportIcon } from '../common/TransferIcons';
 import { Alert } from 'open-design-ui/alert';
 import { Avatar } from 'open-design-ui/avatar';
 import { Badge } from 'open-design-ui/badge';
@@ -390,7 +390,6 @@ export function SettingsCenter() {
                   <div className="otv-sc-row-actions">
                     {workspaces.length > 0 ? (
                       <SelectDropdown
-                        size="lg"
                         placement="bottom-end"
                         disabled={accountBusy}
                         style={{ minWidth: 210, maxWidth: 270 }}
@@ -809,7 +808,6 @@ export function SettingsCenter() {
                       <div className="otv-sc-row-desc">{isZh ? row.descZh : row.descEn}</div>
                     </div>
                     <SelectDropdown
-                      size="sm"
                       placement="bottom-end"
                       style={{ minWidth: 200, maxWidth: 300 }}
                       value={savedUnavailable ? '' : currentVal}
@@ -1013,7 +1011,6 @@ export function SettingsCenter() {
                     </div>
                   </div>
                   <SelectDropdown
-                    size="sm"
                     placement="bottom-end"
                     value={API_ENV}
                     ariaLabel={isZh ? 'API 环境' : 'API environment'}
@@ -1077,7 +1074,6 @@ export function SettingsCenter() {
                   </div>
                 </div>
                 <SelectDropdown
-                  size="sm"
                   placement="bottom-end"
                   style={{ minWidth: 170 }}
                   value={userSettings.followUpBehavior ?? 'steer'}
@@ -1137,7 +1133,6 @@ export function SettingsCenter() {
                   </div>
                 </div>
                 <SelectDropdown
-                  size="sm"
                   placement="bottom-end"
                   style={{ minWidth: 170 }}
                   value={defaultAspectRatio}
@@ -1159,7 +1154,6 @@ export function SettingsCenter() {
                   <div className="otv-sc-row-label">{isZh ? '默认分辨率' : 'Default resolution'}</div>
                 </div>
                 <SelectDropdown
-                  size="sm"
                   placement="bottom-end"
                   style={{ minWidth: 170 }}
                   value={defaultResolution}
@@ -1178,7 +1172,6 @@ export function SettingsCenter() {
                   <div className="otv-sc-row-label">{isZh ? '画布交互设备' : 'Canvas input device'}</div>
                 </div>
                 <SelectDropdown
-                  size="sm"
                   placement="bottom-end"
                   style={{ minWidth: 170 }}
                   value={canvasInputMode}
@@ -1197,7 +1190,6 @@ export function SettingsCenter() {
                   <div className="otv-sc-row-label">{isZh ? '画布滚动条' : 'Canvas scrollbars'}</div>
                 </div>
                 <SelectDropdown
-                  size="sm"
                   placement="bottom-end"
                   style={{ minWidth: 170 }}
                   value={canvasScrollbarMode}
@@ -1411,7 +1403,7 @@ export function SettingsCenter() {
                   disabled={exportingDiagnostics}
                   onClick={() => { void downloadDiagnostics(); }}
                 >
-                  <RiDownload2Line size={13} aria-hidden="true" />
+                  <ExportIcon size={13} aria-hidden="true" />
                   <span>
                     {exportingDiagnostics
                       ? (isZh ? '正在导出…' : 'Exporting…')
@@ -1520,7 +1512,7 @@ export function SettingsCenter() {
                   disabled={exportingDiagnostics}
                   onClick={() => { void downloadDiagnostics(); }}
                 >
-                  <RiDownload2Line size={13} aria-hidden="true" />
+                  <ExportIcon size={13} aria-hidden="true" />
                   <span>
                     {exportingDiagnostics
                       ? (isZh ? '正在导出…' : 'Exporting…')

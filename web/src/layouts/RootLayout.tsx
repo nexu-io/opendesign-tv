@@ -4,8 +4,8 @@ import { createTrackingEntryId, trackUiClick } from '../tracking/tracert';
 import { useElementViewed } from '../tracking/useElementViewed';
 import { useCanvasLeaveGuard } from './useCanvasLeaveGuard';
 import RiAlertLine from 'open-design-ui/icons/alert-line';
-import RiArchiveLine from 'open-design-ui/icons/archive-line';
 import RiLoginBoxLine from 'open-design-ui/icons/login-box-line';
+import { ImportIcon } from '../components/common/TransferIcons';
 import { isZipArchiveFile } from '@shared/asset-drop';
 import { Alert } from 'open-design-ui/alert';
 import { Button } from 'open-design-ui/button';
@@ -415,7 +415,7 @@ export function RootLayout() {
       {isBundleDragOver && (
         <div className="otv-bundle-drop-overlay" aria-hidden="true">
           <div className="otv-bundle-drop-pill">
-            <RiArchiveLine size={16} aria-hidden="true" />
+            <ImportIcon size={16} aria-hidden="true" />
             <span>{locale === 'zh-CN' ? '松开以导入 .opendesign-tv.zip 项目包' : 'Drop .opendesign-tv.zip bundle to import'}</span>
           </div>
         </div>

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import RiArrowRightLine from 'open-design-ui/icons/arrow-right-line';
 import RiCheckLine from 'open-design-ui/icons/check-line';
-import RiCloseLine from 'open-design-ui/icons/close-line';
 import RiExternalLinkLine from 'open-design-ui/icons/external-link-line';
 import RiFileCopyLine from 'open-design-ui/icons/file-copy-line';
 import RiFullscreenExitLine from 'open-design-ui/icons/fullscreen-exit-line';
@@ -16,6 +15,7 @@ import RiVolumeUpLine from 'open-design-ui/icons/volume-up-line';
 import { Button, buttonClasses, buttonSizes } from 'open-design-ui/button';
 import { Dropdown, DropdownContent, DropdownItem, DropdownSeparator, DropdownTrigger } from 'open-design-ui/dropdown';
 import { IconButton } from 'open-design-ui/icon-button';
+import { ModalCloseButton } from '../common/ModalCloseButton';
 import { Slider } from 'open-design-ui/slider';
 import { useHref } from 'react-router';
 import type { CanvasNode, TemplateBeat } from '@shared/types';
@@ -723,18 +723,11 @@ export function TemplateDetailModal({
       <LazyStyle id="otv-template-detail-modal" css={templateDetailModalCss} />
       {item && (
         <>
-          <header className="otv-tpl-dialog-header">
+          <header className="otv-modal-header">
             <div className="otv-tpl-breadcrumb">
               <span className="otv-tpl-breadcrumb-current" title={title}>{title}</span>
             </div>
-            <IconButton
-              type="button"
-              variant="ghost"
-              size="md"
-              aria-label={t.app.close}
-              icon={<RiCloseLine size={16} />}
-              onClick={handleDismiss}
-            />
+            <ModalCloseButton aria-label={t.app.close} onClick={handleDismiss} />
           </header>
 
           <div ref={bodyRef} className="otv-tpl-dialog-body">

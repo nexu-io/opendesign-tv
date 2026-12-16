@@ -9,12 +9,12 @@ import RiExternalLinkLine from 'open-design-ui/icons/external-link-line';
 import RiFilter3Line from 'open-design-ui/icons/filter-3-line';
 import RiFolderOpenLine from 'open-design-ui/icons/folder-open-line';
 import RiRefreshLine from 'open-design-ui/icons/refresh-line';
-import RiSearchLine from 'open-design-ui/icons/search-line';
 import RiTerminalBoxLine from 'open-design-ui/icons/terminal-box-line';
 import { resolveAgentBrandId } from '@shared/brand-icons';
 import { formatReasoningLabel, getAgentModelItems } from '@shared/agent-utils';
 import { Button, buttonClasses, buttonSizes } from 'open-design-ui/button';
 import { IconButton } from 'open-design-ui/icon-button';
+import { SearchField } from '../common/SearchField';
 import type { LocalAgentInfo } from '@shared/types';
 import { useAppStore } from '../../store/useAppStore';
 import type { AgentModelsStatus } from '@shared/agent-models';
@@ -241,15 +241,13 @@ export function LocalAgentsSection() {
           )}
 
           <div className="otv-sc-list-search-row">
-            <div className="otv-sc-search-wrap">
-              <RiSearchLine size={13} />
+            <SearchField className="otv-sc-search-wrap">
               <input
-                className="otv-sc-search-input"
                 value={agentQuery}
                 onChange={(e) => setAgentQuery(e.target.value)}
                 placeholder={isZh ? '搜索 Agent...' : 'Search Agents...'}
               />
-            </div>
+            </SearchField>
             <IconButton
               type="button"
               variant={onlyInstalled ? 'primary' : 'secondary'}
@@ -591,15 +589,13 @@ export function LocalAgentsSection() {
                   </div>
                 )}
 
-                <div className="otv-sc-search-wrap">
-                  <RiSearchLine size={13} />
+                <SearchField className="otv-sc-search-wrap">
                   <input
-                    className="otv-sc-search-input"
                     value={modelQuery}
                     onChange={(e) => setModelQuery(e.target.value)}
                     placeholder={isZh ? '搜索模型...' : 'Search models...'}
                   />
-                </div>
+                </SearchField>
 
                 <div className="otv-sc-agent-models">
                   <Button

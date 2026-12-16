@@ -4,9 +4,9 @@ import RiArrowLeftSLine from 'open-design-ui/icons/arrow-left-s-line';
 import RiArrowRightSLine from 'open-design-ui/icons/arrow-right-s-line';
 import RiCheckLine from 'open-design-ui/icons/check-line';
 import RiCloseLine from 'open-design-ui/icons/close-line';
-import RiSearchLine from 'open-design-ui/icons/search-line';
 import { Button } from 'open-design-ui/button';
 import { IconButton } from 'open-design-ui/icon-button';
+import { SearchField } from './SearchField';
 import { PortalContainer } from '../../productRoot';
 import { useI18n } from '../../store/useI18n';
 import type { SelectDropdownOption, SelectDropdownProps } from './SelectDropdown';
@@ -32,7 +32,7 @@ function readRecent(key: string): string[] {
 }
 
 export function ModelPicker({
-  trigger, options, value, onValueChange, placement, ariaLabel, testId, disabled, defaultId, historyKey, collapseUnavailable,
+  trigger, options, value, onValueChange, placement, menuContainer, ariaLabel, testId, disabled, defaultId, historyKey, collapseUnavailable,
 }: ModelPickerProps) {
   const t = useI18n().home;
   const portal = use(PortalContainer);
@@ -114,9 +114,10 @@ export function ModelPicker({
       onValueChange={select}
     >
       <Combobox.Trigger render={trigger} />
-      <Combobox.Portal container={portal}>
+      <Combobox.Portal container={menuContainer ?? portal}>
         <Combobox.Positioner
-          className="otv-od-positioner" sideOffset={6} collisionPadding={8}
+          className="otv-od-positioner" sideOffset={4} collisionPadding={8}
+          positionMethod={menuContainer ? 'fixed' : undefined}
           align={placement === 'bottom-end' ? 'end' : 'start'}
         >
           <Combobox.Popup
@@ -125,14 +126,13 @@ export function ModelPicker({
             aria-label={ariaLabel}
             onWheel={event => event.stopPropagation()}
           >
-            <div className="otv-search-wrap">
-              <RiSearchLine size={15} aria-hidden="true" />
+            <SearchField>
               <Combobox.Input ref={input} placeholder={t.searchModels} aria-label={t.searchModels} />
               <Combobox.Clear render={
                 <IconButton type="button" variant="ghost" size="xs"
                   aria-label={t.clearSearch} icon={<RiCloseLine size={14} aria-hidden="true" />} />
               } />
-            </div>
+            </SearchField>
             {provider && !term && (
               <Button type="button" variant="ghost" size="sm" className="otv-model-provider"
                 onClick={() => browse()} aria-label={t.backToModels}>
@@ -148,7 +148,7 @@ export function ModelPicker({
                     {overview && index === shortcuts.length && <div className="otv-model-heading">{t.allModels}</div>}
                     <Combobox.Item
                       value={item} index={index} disabled={item.disabled}
-                      className="otv-model-option"
+                      className="otv-select-option otv-model-option"
                       data-testid={testId ? `${testId}-option-${item.value}` : undefined}
                       title={item.label}
                     >
@@ -163,7 +163,7 @@ export function ModelPicker({
                         <span className="otv-model-source">{item.provider}</span>
                       )}
                       <Combobox.ItemIndicator>
-                        <RiCheckLine size={13} aria-hidden="true" className="otv-select-option-check" />
+                        <RiCheckLine size={16} aria-hidden="true" className="otv-select-option-check" />
                       </Combobox.ItemIndicator>
                     </Combobox.Item>
                   </Fragment>

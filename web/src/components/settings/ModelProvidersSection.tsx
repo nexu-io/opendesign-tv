@@ -8,11 +8,11 @@ import RiEyeOffLine from 'open-design-ui/icons/eye-off-line';
 import RiFilter3Line from 'open-design-ui/icons/filter-3-line';
 import RiFlashlightLine from 'open-design-ui/icons/flashlight-line';
 import RiRefreshLine from 'open-design-ui/icons/refresh-line';
-import RiSearchLine from 'open-design-ui/icons/search-line';
 import { Button } from 'open-design-ui/button';
 import { cn } from 'open-design-ui/cn';
 import { IconButton } from 'open-design-ui/icon-button';
 import { Tabs, TabsIndicator, TabsList, TabsTrigger } from 'open-design-ui/tabs';
+import { SearchField } from '../common/SearchField';
 import { isModelAvailable } from '@shared/model-capabilities';
 import { formatLocalApiError, formatProviderTestFailureMessage } from '@shared/provider-errors';
 import type { ModelCatalogWarning, ModelDescriptor, ModelModality, ProviderConfig, ProviderKind, ProviderTestInput } from '@shared/types';
@@ -381,15 +381,13 @@ export function ModelProvidersSection() {
       <div className="otv-sc-list-col">
         <div className="otv-sc-list-top">
           <div className="otv-sc-list-search-row">
-            <div className="otv-sc-search-wrap">
-              <RiSearchLine size={13} />
+            <SearchField className="otv-sc-search-wrap">
               <input
-                className="otv-sc-search-input"
                 value={providerQuery}
                 onChange={(e) => setProviderQuery(e.target.value)}
                 placeholder={isZh ? '搜索供应商...' : 'Search providers...'}
               />
-            </div>
+            </SearchField>
             <IconButton
               type="button"
               variant={onlyConfigured ? 'primary' : 'secondary'}
@@ -483,7 +481,6 @@ export function ModelProvidersSection() {
                     <div className="otv-sc-field">
                       <span className="otv-sc-field-label">{isZh ? '协议类型' : 'Protocol'}</span>
                       <SelectDropdown
-                        size="sm"
                         style={{ width: '100%' }}
                         value={newKind}
                         disabled={creatingSubmitting}
@@ -818,15 +815,13 @@ export function ModelProvidersSection() {
                   </TabsList>
                 </Tabs>
 
-                <div className="otv-sc-search-wrap" style={{ width: 220 }}>
-                  <RiSearchLine size={13} />
+                <SearchField className="otv-sc-search-wrap otv-sc-model-search">
                   <input
-                    className="otv-sc-search-input"
                     value={modelQuery}
                     onChange={(e) => setModelQuery(e.target.value)}
                     placeholder={isZh ? '搜索模型...' : 'Search models...'}
                   />
-                </div>
+                </SearchField>
               </div>
 
               {activeProviderWarnings.length > 0 && (

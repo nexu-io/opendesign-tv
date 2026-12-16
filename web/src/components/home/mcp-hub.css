@@ -6,12 +6,6 @@
   gap: var(--od-space-16);
 }
 
-.otv-mcp-header {
-  display: flex;
-  flex-direction: column;
-  gap: var(--od-space-4);
-}
-
 /* Master-Detail Split Card */
 .otv-mcp-split {
   display: grid;
@@ -474,25 +468,7 @@
 }
 
 .otv-mcp-search-box {
-  position: relative;
   width: 280px;
-  max-width: 100%;
-}
-
-.otv-mcp-search-icon {
-  position: absolute;
-  left: var(--od-space-10);
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--otv-text-subtle);
-  pointer-events: none;
-}
-
-.otv-mcp-search-input {
-  width: 100%;
-  padding-left: var(--od-space-28);
-  font-size: var(--od-text-sm);
-  height: var(--od-control);
 }
 
 .otv-mcp-tool-card {

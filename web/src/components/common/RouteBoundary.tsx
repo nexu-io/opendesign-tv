@@ -1,10 +1,9 @@
 import React, { Component, Fragment, Suspense, type ErrorInfo, type ReactNode } from 'react';
 import RiAlertLine from 'open-design-ui/icons/alert-line';
-import RiCloseLine from 'open-design-ui/icons/close-line';
 import RiHome4Line from 'open-design-ui/icons/home-4-line';
 import RiRefreshLine from 'open-design-ui/icons/refresh-line';
 import { Button } from 'open-design-ui/button';
-import { IconButton } from 'open-design-ui/icon-button';
+import { ModalCloseButton } from './ModalCloseButton';
 import { PortalContainer } from '../../productRoot';
 import { navigateApp } from '../../router/navigation';
 import { useAppStore } from '../../store/useAppStore';
@@ -236,14 +235,7 @@ export class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, Route
             </strong>
           </div>
           {onClose && (
-            <IconButton
-              type="button"
-              variant="ghost"
-              size="md"
-              onClick={this.handleClose}
-              aria-label={isZh ? '关闭' : 'Close'}
-              icon={<RiCloseLine size={15} aria-hidden="true" />}
-            />
+            <ModalCloseButton onClick={this.handleClose} aria-label={isZh ? '关闭' : 'Close'} />
           )}
         </div>
         <p className="otv-muted" style={{ margin: 0, fontSize: 'var(--od-text-md)' }}>

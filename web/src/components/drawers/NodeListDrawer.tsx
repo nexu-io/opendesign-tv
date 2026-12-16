@@ -18,6 +18,7 @@ import RiStackLine from 'open-design-ui/icons/stack-line';
 import { Button } from 'open-design-ui/button';
 import { cn } from 'open-design-ui/cn';
 import { IconButton } from 'open-design-ui/icon-button';
+import { SearchField } from '../common/SearchField';
 import type { CanvasNode, NodeType } from '@shared/types';
 import { displayNodeLabel } from '@/utils/nodeVisuals';
 import { api } from '@/api/client';
@@ -159,15 +160,14 @@ export const NodeListDrawer: React.FC = () => {
       headerActions={headerActions}
     >
       {searchOpen && (
-        <div className="otv-search-wrap">
-          <RiSearchLine size={14} className="otv-subtle" aria-hidden="true" />
+        <SearchField>
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={isZh ? '搜索节点名称、提示词或模型...' : 'Search nodes, prompts, models...'}
           />
-        </div>
+        </SearchField>
       )}
 
       <div className="otv-chip-rail">

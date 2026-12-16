@@ -1,4 +1,5 @@
 import { use, useState } from 'react';
+import RiCheckLine from 'open-design-ui/icons/check-line';
 import RiArrowDownSLine from 'open-design-ui/icons/arrow-down-s-line';
 import RiClapperboardLine from 'open-design-ui/icons/clapperboard-line';
 import RiCloseLine from 'open-design-ui/icons/close-line';
@@ -55,20 +56,21 @@ export function TemplateQuickEdit() {
             data-testid={`quick-edit-${type}`} icon={<Icon size={14} aria-hidden="true" />}
             onClick={targets.length === 1 ? () => edit(targets[0]) : undefined}>
             {label}
-            {targets.length > 1 && <RiArrowDownSLine size={12} aria-hidden="true" />}
+            {targets.length > 1 && <RiArrowDownSLine className="otv-select-trigger-chevron" size={16} aria-hidden="true" />}
           </Button>
         );
         if (targets.length === 1) return <span key={type}>{trigger}</span>;
         return (
           <Dropdown key={type}>
             <DropdownTrigger render={trigger} />
-            <DropdownContent container={use(PortalContainer)} placement="bottom-start" sideOffset={8}
-              positionerClassName="otv-od-positioner" className="otv-select-menu">
+            <DropdownContent container={use(PortalContainer)} placement="bottom-start" sideOffset={4}
+              positionerClassName="otv-od-positioner" className="otv-select-menu otv-quick-edit-menu">
               {targets.map(node => (
                 <DropdownItem key={node.id} onClick={() => edit(node)}
                   className="otv-select-option" data-selected={node.id === selected || undefined}
                   data-testid={`quick-target-${node.id}`}>
-                  {node.data.label}
+                  <span className="otv-select-option-label">{node.data.label}</span>
+                  {node.id === selected && <RiCheckLine size={16} className="otv-select-option-check" aria-hidden="true" />}
                 </DropdownItem>
               ))}
             </DropdownContent>

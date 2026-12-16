@@ -53,35 +53,7 @@
 }
 
 .otv-sb-search-box {
-  display: flex;
-  align-items: center;
-  gap: var(--od-space-6);
-  height: 28px;
-  padding: 0 var(--od-space-8);
-  border-radius: var(--otv-radius-sm);
-  background: var(--otv-surface-2);
-  border: 1px solid transparent;
   width: min(220px, 34vw);
-  transition: border-color 120ms ease, background 120ms ease;
-}
-
-.otv-sb-search-box:focus-within {
-  background: var(--otv-surface-1);
-  border-color: var(--otv-focus);
-}
-
-.otv-sb-search-input {
-  flex: 1 1 auto;
-  min-width: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: var(--otv-text-1);
-  font-size: var(--od-text-xs);
-}
-
-.otv-sb-search-input::placeholder {
-  color: var(--otv-text-3);
 }
 
 /* ==================== Overview Mode (2-Column Browser) ==================== */

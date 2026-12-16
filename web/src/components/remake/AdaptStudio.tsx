@@ -2087,7 +2087,7 @@ export function AdaptStudio() {
       : episodeLimitWarning(draftRuntime);
   const evidence = analysis.evidence;
   const portraitModelPicker = (char?: AdaptedCharacterSpec) => (
-    <SelectDropdown size="sm" className="adp-cast-model"
+    <SelectDropdown className="adp-cast-model"
       searchableModel={{ defaultId: defaults.imageModel, historyKey: 'adapt-imageModel' }}
       ariaLabel={char ? `为${char.name}更换生图模型` : '定妆模型'}
       testId={char ? 'adapt-cast-change-' + char.id : 'adapt-cast-model'}

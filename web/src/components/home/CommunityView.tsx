@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import RiDeleteBinLine from 'open-design-ui/icons/delete-bin-line';
 import RiPlayLine from 'open-design-ui/icons/play-line';
-import RiRefreshLine from 'open-design-ui/icons/refresh-line';
 import RiSparkling2Line from 'open-design-ui/icons/sparkling-2-line';
 import RiLayoutMasonryLine from 'open-design-ui/icons/layout-masonry-line';
 import RiMagicLine from 'open-design-ui/icons/magic-line';
@@ -22,6 +21,7 @@ import academy3 from '../../assets/coming-soon/academy-3.webp';
 import challenge1 from '../../assets/coming-soon/challenge-1.webp';
 import challenge2 from '../../assets/coming-soon/challenge-2.webp';
 import challenge3 from '../../assets/coming-soon/challenge-3.webp';
+import { PageHeader, PageHeaderButton } from './PageHeader';
 
 interface ShowcaseTemplate {
   id: string;
@@ -361,9 +361,7 @@ export function CommunityView({ mode }: { mode: 'academy' | 'featured' | 'challe
     const copy = mode === 'challenge' ? t.community.comingSoon.challenge : t.community.comingSoon.academy;
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--od-space-18)' }} data-testid={`${mode}-view`}>
-        <h1 className="otv-page-title">
-          {mode === 'challenge' ? t.community.challengeTitle : t.community.academyTitle}
-        </h1>
+        <PageHeader title={mode === 'challenge' ? t.community.challengeTitle : t.community.academyTitle} />
         <section className="otv-coming-soon" data-testid={`${mode}-coming-soon`}>
           <div className="otv-coming-soon-preview" aria-hidden="true">
             {COMING_SOON_IMAGES[mode].map((src) => (
@@ -409,7 +407,7 @@ export function CommunityView({ mode }: { mode: 'academy' | 'featured' | 'challe
   if (mode === 'challenge') {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--od-space-18)' }} data-testid="challenge-view">
-        <h1 className="otv-page-title">{t.community.challengeTitle}</h1>
+        <PageHeader title={t.community.challengeTitle} />
         <div
           className="otv-card otv-card-pad"
           style={{ background: 'var(--otv-grad-promo)', padding: 'var(--od-space-24)' }}
@@ -473,7 +471,7 @@ export function CommunityView({ mode }: { mode: 'academy' | 'featured' | 'challe
 
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--od-space-18)' }} data-testid="academy-view">
-        <h1 className="otv-page-title">{t.community.academyTitle}</h1>
+        <PageHeader title={t.community.academyTitle} />
         <div className="otv-grid-3">
           {lessons.map((l) => (
             <div key={l.title} className="otv-card otv-card-pad" style={{ gap: 'var(--od-space-8)' }}>
@@ -496,18 +494,15 @@ export function CommunityView({ mode }: { mode: 'academy' | 'featured' | 'challe
         openingCaseId={openingId}
         onOpeningChange={setOpeningId}
         headerRight={
-          <Button
-            type="button"
-            variant="secondary"
-            size="lg"
+          <PageHeaderButton
+            kind="refresh"
             disabled={refreshing}
             loading={refreshing}
-            icon={refreshing ? undefined : <RiRefreshLine size={14} aria-hidden="true" />}
             onClick={() => void handleRefreshTemplates()}
             data-testid="featured-refresh-btn"
           >
-            <span>{refreshing ? t.community.refreshing : t.app.refresh}</span>
-          </Button>
+            {refreshing ? t.community.refreshing : t.app.refresh}
+          </PageHeaderButton>
         }
       />
 

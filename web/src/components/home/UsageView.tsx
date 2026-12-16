@@ -5,9 +5,7 @@ import RiArrowRightSLine from 'open-design-ui/icons/arrow-right-s-line';
 import RiArrowUpSLine from 'open-design-ui/icons/arrow-up-s-line';
 import RiBuilding2Line from 'open-design-ui/icons/building-2-line';
 import RiRefreshLine from 'open-design-ui/icons/refresh-line';
-import RiSearchLine from 'open-design-ui/icons/search-line';
 import RiVipCrown2Line from 'open-design-ui/icons/vip-crown-2-line';
-import RiVipDiamondLine from 'open-design-ui/icons/vip-diamond-line';
 import RiWallet3Line from 'open-design-ui/icons/wallet-3-line';
 import { useNavigate } from 'react-router';
 import type { UsageAnalyticsSummary, UsageCostSources } from '@shared/types';
@@ -17,6 +15,7 @@ import { useI18n } from '../../store/useI18n';
 import { trackUiClick } from '../../tracking/tracert';
 import { selectUsageProjects } from '../../utils/usageProjectList';
 import { Button } from 'open-design-ui/button';
+import { SearchField } from '../common/SearchField';
 import { HostedBillingSummary } from '../common/HostedBillingSummary';
 import { LazyStyle } from '../common/LazyStyle';
 import { SelectDropdown } from '../common/SelectDropdown';
@@ -32,6 +31,7 @@ import {
   aggregateUsageModels,
   buildUsageModelLookup,
 } from '../../utils/usageModelDisplay';
+import { PageHeader, PageHeaderButton } from './PageHeader';
 
 const MODALITY_VIZ_COLORS = [
   'var(--otv-viz-1)',
@@ -173,41 +173,33 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
   return (
     <div className="otv-usage-root" data-testid="usage-view">
       {!embedded && (
-        <div className="otv-page-header" data-testid="usage-page-header">
-          <div className="otv-page-header-copy">
-            <h1 className="otv-page-title">{t.usage.title}</h1>
-            <p className="otv-page-subtitle">{t.usage.subtitle}</p>
-          </div>
-          <div className="otv-page-header-actions" data-testid="usage-header-actions">
-            {pricing && (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                className="otv-btn-gold"
-                data-testid="usage-member-center-btn"
-                icon={<RiVipDiamondLine size={14} aria-hidden="true" />}
-                onClick={() => {
-                  trackUiClick('usage', 'open_pricing', { hook_id: 'settings_usage_pricing' });
-                  openModal('pricing', undefined, 'settings_usage_pricing');
-                }}
-              >
-                <span>{t.app.memberCenter}</span>
-              </Button>
-            )}
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              loading={cloudBusy}
-              data-testid="usage-refresh-btn"
-              icon={cloudBusy ? undefined : <RiRefreshLine size={14} aria-hidden="true" />}
-              onClick={() => void handleRefreshAll()}
+        <PageHeader
+          title={t.usage.title}
+          subtitle={t.usage.subtitle}
+          testId="usage-page-header"
+          actionsTestId="usage-header-actions"
+        >
+          {pricing && (
+            <PageHeaderButton
+              kind="membership"
+              data-testid="usage-member-center-btn"
+              onClick={() => {
+                trackUiClick('usage', 'open_pricing', { hook_id: 'settings_usage_pricing' });
+                openModal('pricing', undefined, 'settings_usage_pricing');
+              }}
             >
-              <span>{t.app.refresh}</span>
-            </Button>
-          </div>
-        </div>
+              {t.app.memberCenter}
+            </PageHeaderButton>
+          )}
+          <PageHeaderButton
+            kind="refresh"
+            loading={cloudBusy}
+            data-testid="usage-refresh-btn"
+            onClick={() => void handleRefreshAll()}
+          >
+            {t.app.refresh}
+          </PageHeaderButton>
+        </PageHeader>
       )}
 
       {/* OpenDesign Cloud Workspace & Live Balance (Separate from Local Project Estimates) */}
@@ -246,7 +238,6 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--od-space-8)', flexWrap: 'wrap' }}>
               {workspaces.length > 0 && (
                 <SelectDropdown
-                  size="md"
                   placement="bottom-end"
                   disabled={cloudBusy}
                   style={{ minWidth: 190, maxWidth: 260 }}
@@ -529,8 +520,7 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
 
           {summary.byProject.length > 0 && (
             <div className="otv-filter-bar otv-usage-project-filters">
-              <div className="otv-search-wrap">
-                <RiSearchLine size={14} className="otv-subtle" aria-hidden="true" />
+              <SearchField>
                 <input
                   type="search"
                   aria-label={t.usage.searchProjects}
@@ -541,7 +531,7 @@ export function UsageView({ embedded = false }: { embedded?: boolean }) {
                     setExpanded(false);
                   }}
                 />
-              </div>
+              </SearchField>
               <label>
                 <input
                   type="checkbox"

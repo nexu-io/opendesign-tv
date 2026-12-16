@@ -17,8 +17,8 @@ import RiDeleteBinLine from 'open-design-ui/icons/delete-bin-line';
 import RiMoreLine from 'open-design-ui/icons/more-line';
 import RiPencilLine from 'open-design-ui/icons/pencil-line';
 import RiPulseLine from 'open-design-ui/icons/pulse-line';
-import RiShareLine from 'open-design-ui/icons/share-line';
 import RiSparkling2Line from 'open-design-ui/icons/sparkling-2-line';
+import { ExportIcon } from '../common/TransferIcons';
 import { Badge } from 'open-design-ui/badge';
 import { Button } from 'open-design-ui/button';
 import { cn } from 'open-design-ui/cn';
@@ -337,8 +337,6 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
         {hostChrome && (
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--od-space-4)' }}>
             <SelectDropdown
-              size="xs"
-              variant="ghost"
               style={{ maxWidth: 180 }}
               menuStyle={{ maxWidth: 260 }}
               value={project.id}
@@ -1110,7 +1108,7 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
             </DropdownItem>
             {showShareInMore && (
               <DropdownItem
-                icon={<RiShareLine size={14} aria-hidden="true" />}
+                icon={<ExportIcon size={14} aria-hidden="true" />}
                 data-testid="more-menu-share"
                 onClick={() => {
                   setMoreMenuOpen(false);
