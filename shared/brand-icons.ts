@@ -27,6 +27,7 @@ export const BRAND_ICON_SPECS: Readonly<Record<string, BrandIconSpec>> = Object.
   wavespeed: { file: 'wavespeed.svg', monochrome: true },
   openrouter: { file: 'openrouter-color.svg' },
   'new-api': { file: 'newapi-color.svg' },
+  haryai: { file: 'haryai-color.svg' },
   openai: { file: 'openai.svg', monochrome: true },
   gemini: { file: 'gemini-color.svg' },
   deepseek: { file: 'deepseek-color.svg' },

@@ -293,7 +293,7 @@ OpenDesign TV 内置 **210+ 套一键复刻视频模板**（覆盖短剧、国�
 
 </details>
 
-> OpenDesign TV 本地栈完全免费，支持在 **设置 → 模型供应商** 填入自有 Key（AtlasCloud、Fal、WaveSpeed、OpenRouter、OpenAI 兼容接口），或一键登录 **[OpenDesign Go](https://go.open-design.ai/?utm_source=github&utm_medium=referral&utm_campaign=opentv&utm_content=readme_zh)**。
+> OpenDesign TV 本地栈完全免费，支持在 **设置 → 模型供应商** 填入自有 Key（AtlasCloud、Fal、WaveSpeed、OpenRouter、HaryAI、OpenAI 兼容接口），或一键登录 **[OpenDesign Go](https://go.open-design.ai/?utm_source=github&utm_medium=referral&utm_campaign=opentv&utm_content=readme_zh)**。
 
 ### 3. 工程化自动化成片闭环
 

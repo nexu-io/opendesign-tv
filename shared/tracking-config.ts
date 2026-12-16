@@ -207,6 +207,7 @@ const KNOWN_PROVIDER_IDS = /* @__PURE__ */ new Set([
   'wavespeed',
   'openrouter',
   'new-api',
+  'haryai',
   'openai',
   'gemini',
   'deepseek',

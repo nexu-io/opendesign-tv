@@ -46,6 +46,7 @@ const KNOWN_PROVIDER_PREFIXES = new Set([
   'local-video',
   'openai-compatible',
   'openrouter',
+  'haryai',
   'openai',
   'gemini',
   'deepseek',

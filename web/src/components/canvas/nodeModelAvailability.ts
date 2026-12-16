@@ -297,6 +297,7 @@ function resolveProviderDisplayName(
   if (providerId === 'gemini') return 'Gemini';
   if (providerId === 'deepseek') return 'DeepSeek';
   if (providerId === 'new-api') return 'New API';
+  if (providerId === 'haryai') return 'HaryAI';
   return providerId;
 }
 

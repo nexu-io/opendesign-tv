@@ -1,8 +1,11 @@
 import type { ModelModality, ProviderConfig } from './types.ts';
 
-export const KEY_REQUIRED_PRESETS = new Set(['openrouter', 'openai', 'gemini', 'deepseek', 'new-api', 'volcengine-ark']);
+export const KEY_REQUIRED_PRESETS = new Set(['openrouter', 'openai', 'gemini', 'deepseek', 'new-api', 'volcengine-ark', 'haryai']);
 
-const seedanceId = /^(?:doubao-)?seedance(?:[-.]|$)/i;
+export const HARYAI_BASE_URL = 'https://api.haryai.com/v1';
+
+// BytePlus ModelArk names Seedance `dreamina-seedance-*`, Volcengine Ark `doubao-seedance-*`.
+const seedanceId = /^(?:doubao-|dreamina-)?seedance(?:[-.]|$)/i;
 
 export function isSeedanceModel(model: string): boolean {
   return model.trim().replace(/^opendesign:/i, '').split('/').some(part => seedanceId.test(part));
@@ -15,7 +18,7 @@ export function isArkProvider(providerId: string, baseUrl: string): boolean {
 }
 
 export function requiresCompatibleKey(id: string, baseUrl = ''): boolean {
-  return KEY_REQUIRED_PRESETS.has(id) || isArkProvider(id, baseUrl);
+  return KEY_REQUIRED_PRESETS.has(id) || isArkProvider(id, baseUrl) || isHaryAiProvider(id, baseUrl);
 }
 
 export function isArkMediaModel(type: string, model: string): boolean {
@@ -34,10 +37,22 @@ export function missingArkKey(
     isArkProvider(provider.id, provider.baseUrl) && (provider.hasApiKey || provider.apiKey?.trim()));
 }
 
+// HaryAI serves chat, images and speech under /v1 like any OpenAI-compatible
+// endpoint, and Seedance video in Ark's task format under /api/v3.
+export function isHaryAiProvider(providerId: string, baseUrl: string): boolean {
+  return providerId === 'haryai' || URL.parse(baseUrl)?.hostname === 'api.haryai.com';
+}
+
 export function isArkVideoModel(providerId: string, baseUrl: string, model: string): boolean {
   // A catalog prefix or a provider path identifies the family for canvas
   // validation, but does not make that ID a native Ark model.
-  return seedanceId.test(model) && isArkProvider(providerId, baseUrl);
+  return seedanceId.test(model) && (isArkProvider(providerId, baseUrl) || isHaryAiProvider(providerId, baseUrl));
+}
+
+// The base URL Ark's `/contents/generations/tasks` hangs off for this provider.
+export function arkTaskBaseUrl(providerId: string, baseUrl: string): string {
+  const url = isHaryAiProvider(providerId, baseUrl) && URL.parse(baseUrl);
+  return url ? `${url.origin}/api/v3` : baseUrl;
 }
 
 // Never send an explicit account or explicitly pinned provider+model request to a different endpoint.

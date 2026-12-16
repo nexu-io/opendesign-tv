@@ -10,7 +10,7 @@ import {
   type UiPreferenceSources,
 } from '../../shared/ui-preferences.ts';
 import { videoChoices } from '../../shared/run-review.ts';
-import { compatibleMediaFallback, isArkMediaModel, isArkProvider, isArkVideoModel, missingArkKey, requiresCompatibleKey } from '../../shared/compatible-provider.ts';
+import { arkTaskBaseUrl, compatibleMediaFallback, HARYAI_BASE_URL, isArkMediaModel, isArkProvider, isArkVideoModel, missingArkKey, requiresCompatibleKey } from '../../shared/compatible-provider.ts';
 import { compatibleImageSpec } from '../../shared/ark-image.ts';
 import { accountModality, missingAccountModelMessage, requiresSpecializedModel } from '../../shared/account-models.ts';
 import { defaultAgentId, normalizeAgentId } from '../../shared/agent-selection.ts';
@@ -594,6 +594,7 @@ function buildDefaultProviders(): ProviderConfig[] {
   const falKey = process.env.FAL_API_KEY?.trim() || '';
   const waveKey = process.env.WAVESPEED_API_KEY?.trim() || '';
   const openRouterKey = process.env.OPENROUTER_API_KEY?.trim() || '';
+  const haryAiKey = process.env.HARYAI_API_KEY?.trim() || '';
   const openAiKey = process.env.OPENAI_API_KEY?.trim() || '';
   const geminiKey = process.env.GEMINI_API_KEY?.trim() || '';
   const deepSeekKey = process.env.DEEPSEEK_API_KEY?.trim() || '';
@@ -652,6 +653,16 @@ function buildDefaultProviders(): ProviderConfig[] {
       baseUrl: 'https://openrouter.ai/api/v1',
       ...(openRouterKey ? { apiKey: openRouterKey } : {}),
       notes: 'Unified OpenAI-compatible gateway for Claude, GPT, Gemini, and DeepSeek.',
+      updatedAt: now,
+    },
+    {
+      id: 'haryai',
+      kind: 'openai-compatible',
+      name: 'HaryAI',
+      enabled: Boolean(haryAiKey),
+      baseUrl: HARYAI_BASE_URL,
+      ...(haryAiKey ? { apiKey: haryAiKey } : {}),
+      notes: 'Seedance video, image and chat models below official prices. Pay as you go.',
       updatedAt: now,
     },
     {
@@ -3007,7 +3018,7 @@ export class ProviderService {
     if (provider.kind === 'openai-compatible' && provider.baseUrl) {
       if (!provider.apiKey?.trim()) throw new MissingProviderCredentialsError('Volcengine Ark API key is missing.');
       await req.onQueueState?.({ status: 'running', reason: 'direct' });
-      const result = await generateArkVideo({ ...req, baseUrl: provider.baseUrl, apiKey: provider.apiKey, model: model.id }, this.arkTasks);
+      const result = await generateArkVideo({ ...req, baseUrl: arkTaskBaseUrl(provider.id, provider.baseUrl), apiKey: provider.apiKey, model: model.id }, this.arkTasks);
       return {
         modelId: model.id,
         providerId: provider.id,

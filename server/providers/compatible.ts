@@ -137,6 +137,16 @@ function speechFeatures(id: string, ark: boolean, custom?: ModelDescriptor): Par
   };
 }
 
+// Gateways such as HaryAI label each `/models` row with its kind (and, for
+// native task formats, the `api` it speaks); trust that over the id.
+interface CatalogRow { id?: string; owned_by?: string; kind?: string; model_type?: string; api?: string }
+
+function listedModality(row: CatalogRow): ModelDescriptor['modality'] | undefined {
+  const kind = (row.kind ?? row.model_type)?.toLowerCase();
+  if (kind === 'chat' || kind === 'text') return 'text';
+  if (kind === 'image' || kind === 'video' || kind === 'audio') return kind;
+}
+
 export async function listCompatibleModels(opts: {
   providerId: string;
   baseUrl: string;
@@ -178,7 +188,7 @@ export async function listCompatibleModels(opts: {
 
     try {
       const res = await requestCompatibleApi(opts, '/models');
-      const json = res.ok ? (await res.json().catch(() => null)) as { data?: Array<{ id?: string; owned_by?: string }> } | null : null;
+      const json = res.ok ? (await res.json().catch(() => null)) as { data?: CatalogRow[] } | null : null;
       if (!Array.isArray(json?.data)) {
         opts.onCatalogFailure?.();
         return [...results.values()];
@@ -188,11 +198,14 @@ export async function listCompatibleModels(opts: {
         if (!id || results.has(id)) continue;
         const lower = id.toLowerCase();
         const video = isArkVideoModel(opts.providerId, opts.baseUrl, id) ? arkVideoFeatures(id) : undefined;
-        const modality = video ? 'video' : /tts|speech|audio/.test(lower) || nonSpeech.test(id)
+        const listed = listedModality(row);
+        // A labelled video or native-task row this client can't drive would only fail on run.
+        if (!video && (listed === 'video' || (row.api && row.api !== 'openai'))) continue;
+        const modality = video ? 'video' : listed ?? (/tts|speech|audio/.test(lower) || nonSpeech.test(id)
           ? 'audio'
           : /dall-e|image|flux|sdxl|gpt-image|(?:^|\/)(?:doubao-)?seedream(?:[-.]|$)/.test(lower)
             ? 'image'
-            : 'text';
+            : 'text');
         results.set(id, {
           id,
           name: id,

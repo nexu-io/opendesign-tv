@@ -8,6 +8,7 @@ const providerNames = new Map([
   ['atlascloud', 'atlascloud'], ['opendesign', 'opendesign-account'], ['opendesign-account', 'opendesign-account'],
   ['fal', 'fal'], ['fal.ai', 'fal'], ['wavespeed', 'wavespeed'], ['wavespeedai', 'wavespeed'],
   ['openai', 'openai'], ['openrouter', 'openrouter'], ['gemini', 'gemini'], ['local-minimax-h3', 'local-minimax-h3'],
+  ['haryai', 'haryai'],
 ]);
 
 // Keep punctuation inside quotes/code from turning examples into separate instructions.
