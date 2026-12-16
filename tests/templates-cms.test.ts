@@ -442,6 +442,7 @@ manifest = {
   ]
 }
 merged, summary = mod.merge_editorial_content(current, manifest)
+assert list(merged.keys()) == ["zh-CN"]
 zh = merged["zh-CN"]["templates"]
 assert [c["id"] for c in zh] == ["cms-only-banner", "tpl-a", "tpl-b"]
 assert zh[0] == current["zh-CN"]["templates"][0]
@@ -460,7 +461,17 @@ assert zh[2]["beats"] == [{"time": "00:00", "title": "Hook", "description": "Ope
 assert zh[2]["workflowMode"] == "agent-remix"
 assert zh[2]["featured"] is True
 
-# Verify required configuration, fail-closed whoami scopes, and readback verification
+# Dynamic locale resolution respects single-locale (zh-CN) and multi-locale resource configs
+assert mod.resolve_target_locales({"resource": {"locales": ["zh-CN"]}}, {"content": {"zh-CN": {}, "en-US": {}}}) == ("zh-CN",)
+assert mod.resolve_target_locales({}, {"content": {"zh-CN": {}}}) == ("zh-CN",)
+assert mod.resolve_target_locales({"resource": {"locales": ["zh-CN", "en-US"]}}, {}) == ("zh-CN", "en-US")
+
+# Deterministic SemVer helper always produces valid SemVer even for all-numeric SHA prefixes
+assert mod.next_dev_semantic_version("0.3.0", "01234567abcdef") == "0.3.1-dev.g01234567"
+assert mod.next_dev_semantic_version("0.3.1-dev.gabcdef01", "be37694e9999") == "0.3.2-dev.gbe37694e"
+
+# Verify required configuration, fail-closed whoami scopes, Machine API v1 operations, and readback verification
+import json
 import os
 import prism_dev_warp as pw
 old_env = dict(os.environ)
@@ -493,7 +504,7 @@ finally:
     os.environ.clear()
     os.environ.update(old_env)
 
-# Fail closed when whoami omits scopes
+# Fail closed when whoami omits scopes or uses disallowed operations
 client = pw.PrismDevWarpClient(cfg)
 client._request_json = lambda *a, **kw: {"id": "tok-1"}
 try:
@@ -502,19 +513,84 @@ try:
 except pw.PrismWarpError:
     pass
 
-# Readback verifier rejects missing publicationId and missing cards, accepts valid readback
 try:
-    mod.verify_dev_channel_readback({"content": merged}, manifest, resource_id="res-1")
+    client.command_editorial("submit-prod", "ver_00000000000000000000000000000001")
+    raise AssertionError("command_editorial should reject prod operations")
+except pw.PrismWarpError:
+    pass
+
+# Verify end-to-end Machine API v1 3-step publish_dev_candidate sequence (create-version -> replace-contents -> publish-dev)
+ops = []
+state = {"candidate": None, "stored": {}}
+def fake_query(kind, **fields):
+    if kind == "version":
+        return {"items": [state["candidate"]] if state["candidate"] else []}
+    if kind == "content":
+        loc = fields["locale"]
+        return {"content": {"content": state["stored"].get(loc)}}
+    if kind == "publications":
+        return {"items": []}
+    raise AssertionError(f"unexpected query kind {kind}")
+
+def fake_command(operation, version_id, **fields):
+    ops.append((operation, version_id, fields))
+    if operation == "create-version":
+        state["candidate"] = {
+            "id": version_id,
+            "semantic_version": fields["semanticVersion"],
+            "note": fields["note"],
+            "edit_revision": 1,
+            "schema_id": "schema-v2",
+        }
+        return {"id": version_id, "edit_revision": 1}
+    if operation == "replace-contents":
+        assert fields["type"] == "version"
+        assert fields["expectedRevision"] == 1
+        assert fields["schemaId"] == "schema-v2"
+        assert list(fields["contents"].keys()) == ["zh-CN"]
+        state["stored"] = dict(fields["contents"])
+        state["candidate"]["edit_revision"] = 2
+        return {"id": version_id, "edit_revision": 2}
+    if operation == "publish-dev":
+        assert fields["channel"] == "default"
+        assert fields["expectedRevision"] == 2
+        assert fields["requestId"]
+        return {"id": "pub-dev-200"}
+    raise AssertionError(f"unexpected operation {operation}")
+
+client.query_editorial = fake_query
+client.command_editorial = fake_command
+ver_id, pub_id = mod.publish_dev_candidate(
+    client,
+    config=cfg,
+    actor="tok:dev-1",
+    base_doc={"publicationId": "pub-dev-100", "versionId": "ver_prev", "schemaId": "schema-v1"},
+    heads={"dev": {"current_publication_id": "pub-dev-100"}, "prod": {"current_publication_id": "pub-prod-1"}},
+    next_content=merged,
+    schema_id="schema-v2",
+    commit_sha="abc12345",
+    semantic_version="0.3.1-dev.gabc12345",
+)
+assert [op[0] for op in ops] == ["create-version", "replace-contents", "publish-dev"]
+assert ops[0][2]["sourcePublicationId"] == "pub-prod-1"
+assert ver_id.startswith("ver_") and len(ver_id) == 36
+assert pub_id == "pub-dev-200"
+
+# Readback verifier rejects missing publicationId and missing cards, accepts valid single-locale readback
+try:
+    mod.verify_dev_channel_readback({"content": merged}, manifest, resource_id="res-1", locales=("zh-CN",))
     raise AssertionError("should reject missing publicationId")
 except pw.PrismWarpError:
     pass
-pub_id = mod.verify_dev_channel_readback(
-    {"publicationId": "pub-99", "resourceId": "res-1", "content": merged},
+pub_id_read = mod.verify_dev_channel_readback(
+    {"publicationId": "pub-99", "versionId": ver_id, "resourceId": "res-1", "content": merged},
     manifest,
     resource_id="res-1",
     expected_publication_id="pub-99",
+    expected_version_id=ver_id,
+    locales=("zh-CN",),
 )
-assert pub_id == "pub-99"
+assert pub_id_read == "pub-99"
 print("OK")
 `;
     const { stdout } = await execFileAsync('python3', ['-W', 'error::DeprecationWarning', '-c', pyTest], pythonOptions);

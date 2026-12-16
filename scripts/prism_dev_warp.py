@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""HTTPS client for Prism CMS machine API and dev channels over generic Warp rules.
+"""HTTPS client for Prism CMS machine API v1 and dev channels over generic Warp rules.
 
 Uses only the Python standard library so CI runners need zero extra packages.
 """
@@ -21,6 +21,7 @@ from typing import Any
 API_VERSION = "v1"
 REQUIRED_DEV_SCOPES = {"content:read", "content:write", "dev:publish"}
 FORBIDDEN_DEV_SCOPES = {"prod:submit", "prod:publish", "admin"}
+ALLOWED_DEV_OPERATIONS = frozenset({"create-version", "replace-contents", "publish-dev"})
 
 
 class PrismWarpError(RuntimeError):
@@ -80,7 +81,13 @@ def _join_warp_path(base_url: str, path: str, query: dict[str, str] | None = Non
     return url
 
 
-def _encode_multipart(fields: dict[str, str], file_field: str, filename: str, content: bytes, content_type: str) -> tuple[bytes, str]:
+def _encode_multipart(
+    fields: dict[str, str],
+    file_field: str,
+    filename: str,
+    content: bytes,
+    content_type: str,
+) -> tuple[bytes, str]:
     boundary = f"----OpenTVPrismBoundary{uuid.uuid4().hex}"
     chunks: list[bytes] = []
     for k, v in fields.items():
@@ -115,6 +122,7 @@ class PrismDevWarpClient:
     ) -> tuple[int, bytes]:
         headers = {
             "Accept": "application/json",
+            "Cache-Control": "no-cache",
             "User-Agent": "opentv-prism-deployer/1.0",
             "X-Warp-Token": warp_token,
         }
@@ -131,9 +139,13 @@ class PrismDevWarpClient:
             err_body = exc.read().decode("utf-8", errors="replace")[:500]
             # Never leak tokens in exception text
             sanitized = re.sub(r"(prm_|wrp_)[A-Za-z0-9._-]+", r"\1[REDACTED]", err_body)
-            raise PrismWarpError(f"HTTP {exc.code} {method} {urllib.parse.urlparse(url).path}: {sanitized}") from None
+            raise PrismWarpError(
+                f"HTTP {exc.code} {method} {urllib.parse.urlparse(url).path}: {sanitized}"
+            ) from None
         except urllib.error.URLError as exc:
-            raise PrismWarpError(f"Network error {method} {urllib.parse.urlparse(url).path}: {exc.reason}") from None
+            raise PrismWarpError(
+                f"Network error {method} {urllib.parse.urlparse(url).path}: {exc.reason}"
+            ) from None
 
     def _request_json(
         self,
@@ -156,9 +168,13 @@ class PrismDevWarpClient:
         try:
             data = json.loads(raw.decode("utf-8"))
         except json.JSONDecodeError as exc:
-            raise PrismWarpError(f"Non-JSON response (HTTP {status}) from {urllib.parse.urlparse(url).path}") from exc
+            raise PrismWarpError(
+                f"Non-JSON response (HTTP {status}) from {urllib.parse.urlparse(url).path}"
+            ) from exc
         if not isinstance(data, dict):
-            raise PrismWarpError(f"Unexpected JSON payload type from {urllib.parse.urlparse(url).path}")
+            raise PrismWarpError(
+                f"Unexpected JSON payload type from {urllib.parse.urlparse(url).path}"
+            )
         return data
 
     def whoami(self) -> dict[str, Any]:
@@ -191,17 +207,28 @@ class PrismDevWarpClient:
             raise PrismWarpError(
                 f"PRISM_TOKEN is missing required dev scopes: {sorted(missing)}"
             )
+        token_workspace = info.get("workspaceId")
+        if token_workspace and token_workspace != self.config.workspace_id:
+            raise PrismWarpError(
+                f"PRISM_TOKEN workspace mismatch: token={token_workspace}, expected={self.config.workspace_id}"
+            )
+        token_resources = info.get("resourceIds")
+        if isinstance(token_resources, list) and self.config.resource_id not in token_resources:
+            raise PrismWarpError(
+                f"PRISM_TOKEN does not authorize resource {self.config.resource_id}"
+            )
         return info
 
-    def get_editorial(self) -> dict[str, Any]:
+    def query_editorial(self, kind: str, **fields: Any) -> dict[str, Any]:
+        """Query Prism Machine API v1 editorial state (resource, version, content, schemas, publications)."""
+        query: dict[str, str] = {"kind": kind, "resourceId": self.config.resource_id}
+        for key, value in fields.items():
+            if value is not None:
+                query[key] = str(value)
         url = _join_warp_path(
             self.config.machine_warp_url,
             f"/api/machine/{API_VERSION}/editorial",
-            query={
-                "workspaceId": self.config.workspace_id,
-                "resourceId": self.config.resource_id,
-                "environment": "dev",
-            },
+            query=query,
         )
         return self._request_json(
             url,
@@ -210,30 +237,24 @@ class PrismDevWarpClient:
             include_prism_auth=True,
         )
 
-    def publish_editorial_dev(
+    def command_editorial(
         self,
-        *,
-        content: dict[str, Any],
-        default_locale: str,
-        schema_id: str | None = None,
-        base_version_id: str | None = None,
-        commit_message: str,
+        operation: str,
+        version_id: str,
+        **fields: Any,
     ) -> dict[str, Any]:
+        """Execute a dev-only Prism Machine API v1 editorial command."""
+        if operation not in ALLOWED_DEV_OPERATIONS:
+            raise PrismWarpError(f"Unsupported or disallowed dev editorial operation: {operation}")
         url = _join_warp_path(self.config.machine_warp_url, f"/api/machine/{API_VERSION}/editorial")
         payload: dict[str, Any] = {
-            "workspaceId": self.config.workspace_id,
+            "operation": operation,
             "resourceId": self.config.resource_id,
-            "environment": "dev",
-            "channel": "default",
-            "action": "publish_dev",
-            "defaultLocale": default_locale,
-            "content": content,
-            "commitMessage": commit_message,
+            "versionId": version_id,
         }
-        if schema_id:
-            payload["schemaId"] = schema_id
-        if base_version_id:
-            payload["baseVersionId"] = base_version_id
+        for key, value in fields.items():
+            if value is not None:
+                payload[key] = value
         return self._request_json(
             url,
             method="POST",
