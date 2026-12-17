@@ -6,6 +6,18 @@
   gap: var(--od-space-20);
 }
 
+.otv-plugins-header-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--od-space-12);
+}
+
+.otv-plugins-tabs-bar {
+  display: flex;
+  align-items: center;
+}
+
 .otv-plugins-header {
   display: flex;
   flex-direction: column;
@@ -175,4 +187,180 @@
   height: var(--od-space-4);
   border-radius: var(--otv-radius-pill);
   background: var(--otv-border);
+}
+
+/* CLI Tab Panel */
+.otv-cli-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--od-space-16);
+}
+
+.otv-cli-hero-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--od-space-12);
+  padding: var(--od-space-16) var(--od-space-18);
+}
+
+.otv-cli-hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--od-space-14);
+  flex-wrap: wrap;
+}
+
+.otv-cli-step-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--od-space-22);
+  height: var(--od-space-22);
+  border-radius: var(--otv-radius-pill);
+  background: var(--otv-inset);
+  border: 1px solid var(--otv-border);
+  font-size: var(--od-text-xs);
+  font-weight: var(--od-weight-semibold);
+  color: var(--otv-text-1);
+  flex-shrink: 0;
+  margin-top: var(--od-space-2);
+}
+
+.otv-cli-step-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--od-space-12);
+  flex-wrap: wrap;
+}
+
+.otv-cli-step-title-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--od-space-12);
+  flex: 1 1 300px;
+  min-width: 0;
+}
+
+.otv-cli-meta-strip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--od-space-10);
+  padding-top: var(--od-space-12);
+  border-top: 1px solid var(--otv-border-subtle);
+}
+
+.otv-cli-path-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--od-space-8);
+  padding: var(--od-space-12);
+  border-radius: var(--otv-radius-sm);
+  background: var(--otv-inset);
+  border: 1px solid var(--otv-border-subtle);
+}
+
+.otv-cli-path-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--od-space-10);
+  flex-wrap: wrap;
+}
+
+.otv-cli-path-text {
+  font-size: var(--od-text-xs);
+  line-height: var(--od-leading-body);
+  color: var(--otv-text-2);
+}
+
+.otv-cli-group-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--od-space-14);
+  padding: var(--od-space-16) var(--od-space-18);
+}
+
+.otv-cli-group-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--od-space-4);
+  min-width: 0;
+}
+
+.otv-cli-cmd-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--od-space-10);
+}
+
+.otv-cli-cmd-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--od-space-4);
+}
+
+.otv-cli-cmd-label {
+  font-size: var(--od-text-xs);
+  font-weight: var(--od-weight-medium);
+  color: var(--otv-text-2);
+}
+
+.otv-cli-cmd-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--od-space-8);
+  padding: var(--od-space-8) var(--od-space-10);
+  border-radius: var(--otv-radius-sm);
+  background: var(--otv-inset);
+  border: 1px solid var(--otv-border-subtle);
+  min-width: 0;
+}
+
+.otv-cli-cmd-code {
+  font-family: var(--otv-font-mono);
+  font-size: var(--od-text-xs);
+  color: var(--otv-text-1);
+  overflow-x: auto;
+  white-space: nowrap;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.otv-cli-footnote {
+  font-size: var(--od-text-xs);
+  line-height: var(--od-leading-body);
+  color: var(--otv-text-subtle);
+}
+
+.otv-cli-prompt-preview {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--od-space-8);
+  padding: var(--od-space-10) var(--od-space-12);
+  border-radius: var(--otv-radius-sm);
+  background: var(--otv-inset);
+  border: 1px solid var(--otv-border-subtle);
+}
+
+.otv-cli-prompt-icon {
+  margin-top: var(--od-space-2);
+  color: var(--otv-text-subtle);
+  flex-shrink: 0;
+}
+
+.otv-cli-prompt-text {
+  font-size: var(--od-text-xs);
+  line-height: var(--od-leading-body);
+  color: var(--otv-text-2);
+}
+
+.otv-cli-agent-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--od-space-12);
+  flex-wrap: wrap;
 }

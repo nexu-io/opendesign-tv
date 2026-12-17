@@ -1067,6 +1067,22 @@ select optgroup {
   flex-shrink: 0;
 }
 
+.otv-nav-micro-badge {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  padding: var(--od-space-2) var(--od-space-6);
+  border-radius: var(--otv-radius-pill);
+  background: var(--otv-inset);
+  border: 1px solid var(--otv-border);
+  color: var(--otv-text-2);
+  font-family: var(--otv-font-mono);
+  font-size: var(--od-text-xs);
+  font-weight: var(--od-weight-medium);
+  line-height: 1;
+  flex-shrink: 0;
+}
+
 .otv-member-micro-pill {
   display: inline-flex;
   align-items: center;

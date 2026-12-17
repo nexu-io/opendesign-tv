@@ -247,6 +247,18 @@ export interface McpUninstallResponse {
   };
 }
 
+export interface CliShimStatusResponse {
+  installed: boolean;
+  inPath: boolean;
+  binDir: string;
+  shimPath: string;
+  pathHint: string;
+  pathExportCommand: string;
+  appVersion: string;
+  updatedAt?: string;
+  platform: string;
+}
+
 export interface McpSyncResponse {
   ok: boolean;
   sync: {
@@ -1410,6 +1422,17 @@ export const api = {
 
   async syncMcpHosts(): Promise<McpSyncResponse> {
     return request<McpSyncResponse>('/mcp/sync', {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+  },
+
+  async getCliStatus(): Promise<CliShimStatusResponse> {
+    return request<CliShimStatusResponse>('/cli/status');
+  },
+
+  async installCliShim(): Promise<{ ok: boolean } & CliShimStatusResponse> {
+    return request<{ ok: boolean } & CliShimStatusResponse>('/cli/install-shim', {
       method: 'POST',
       body: JSON.stringify({}),
     });

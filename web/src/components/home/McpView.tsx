@@ -3,6 +3,7 @@ import { formatUserError } from '../../utils/errorDisplay';
 import { external, getHost } from '../../host';
 import { DEFAULT_MCP_URL, DEFAULT_OPENTV_PORT } from '@shared/ports';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import RiLinkUnlink from 'open-design-ui/icons/link-unlink';
 import RiArrowDownSLine from 'open-design-ui/icons/arrow-down-s-line';
 import RiCheckLine from 'open-design-ui/icons/check-line';
@@ -772,10 +773,15 @@ export function McpView() {
         <h1 className="otv-page-title">
           {isZh ? 'MCP · 外部 Agent 接入' : 'MCP · External Agents'}
         </h1>
-        <div className="otv-page-subtitle">
-          {isZh
-            ? '让外部编码 Agent 本地直连操控 OpenDesign TV 画布。'
-            : 'Let external coding Agents control OpenDesign TV locally via MCP.'}
+        <div className="otv-mcp-subtitle-row">
+          <div className="otv-page-subtitle">
+            {isZh
+              ? '让外部编码 Agent 本地直连操控 OpenDesign TV 画布。'
+              : 'Let external coding Agents control OpenDesign TV locally via MCP.'}
+          </div>
+          <Link to="/plugins?tab=cli" className="otv-link-action" data-testid="mcp-cli-link">
+            {isZh ? '免配置命令行？使用 OpenDesign TV CLI →' : 'Prefer zero-config CLI? Try OpenDesign TV CLI →'}
+          </Link>
         </div>
       </div>
 

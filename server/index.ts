@@ -78,7 +78,7 @@ import type { RunConfirmation } from '../shared/run-review.ts';
 import { type ExpectedVideoSpecs, parseWorkflowScope } from '../shared/workflow-scope.ts';
 import { AgentRuntime, readSwitchedAgentModel, type SendAgentMessageInput } from './agents/runtime.ts';
 import { closeEventStreamOnAbort, emitEvent, eventBus } from './events.ts';
-import { installManagedCliShim, shouldSyncCliShimOnStartup } from './mcp/cli-shim.ts';
+import { getManagedCliShimStatus, installManagedCliShim, shouldSyncCliShimOnStartup } from './mcp/cli-shim.ts';
 import { checkHttpMcpEndpoint, checkStdioMcpTransport, type StdioMcpTransportConfig } from './mcp/doctor.ts';
 import {
   bootstrapDetectedMcpHosts,
@@ -3662,6 +3662,33 @@ export async function createServer(
     c.header('Cache-Control', 'no-store');
     return c.json(await getOpenTvPricingConfig({ locale: c.req.query('locale'), onFailure: failure('pricing_sync') }));
   });
+  api.get('/cli/status', async (c) => {
+    if (options.canAccessProject) {
+      return c.json({ error: 'Local CLI management is only available in local or desktop mode' }, 403);
+    }
+    c.header('Cache-Control', 'no-store');
+    const status = await getManagedCliShimStatus({
+      repoRoot: REPO_ROOT,
+      projectsDir: store.projectsRoot,
+    });
+    return c.json(status);
+  });
+
+  api.post('/cli/install-shim', async (c) => {
+    if (options.canAccessProject) {
+      return c.json({ error: 'Local CLI management is only available in local or desktop mode' }, 403);
+    }
+    await installManagedCliShim({
+      repoRoot: REPO_ROOT,
+      projectsDir: store.projectsRoot,
+    });
+    const status = await getManagedCliShimStatus({
+      repoRoot: REPO_ROOT,
+      projectsDir: store.projectsRoot,
+    });
+    return c.json({ ok: true, ...status });
+  });
+
   app.route(standaloneApiPrefix, api);
   app.route(hostedApiPrefix, api);
 

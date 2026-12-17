@@ -119,13 +119,13 @@ export function HomeShell({ hostChrome: hostChromeProp }: { hostChrome?: boolean
     syncHomeRoute(matchedTab ?? 'home');
   }, [matchedTab, syncHomeRoute]);
 
-  const mainNav: Array<{ id: HomeTab; label: string; icon: typeof RiEditBoxLine }> = [
+  const mainNav: Array<{ id: HomeTab; label: string; icon: typeof RiEditBoxLine; badge?: string }> = [
     { id: 'home', label: t.app.home, icon: RiEditBoxLine },
     { id: 'remake', label: t.app.adaptDrama, icon: RiFilmLine },
     { id: 'projects', label: t.app.projects, icon: RiKanbanView },
     { id: 'assets', label: t.app.assets, icon: RiMultiImageLine },
     { id: 'mcp', label: t.app.mcp, icon: RiPlugLine },
-    { id: 'plugins', label: t.app.plugins, icon: RiPuzzleLine },
+    { id: 'plugins', label: t.app.plugins, icon: RiPuzzleLine, badge: 'CLI' },
   ];
 
   const communityNav: Array<{ id: HomeTab; label: string; icon: typeof RiBookOpenLine }> = [
@@ -179,6 +179,9 @@ export function HomeShell({ hostChrome: hostChromeProp }: { hostChrome?: boolean
               >
                 <Icon size={15} />
                 <span>{item.label}</span>
+                {item.badge && (
+                  <span className="otv-nav-micro-badge">{item.badge}</span>
+                )}
               </NavLink>
             );
           })}

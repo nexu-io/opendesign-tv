@@ -12,6 +12,14 @@
   gap: var(--od-space-4);
 }
 
+.otv-mcp-subtitle-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--od-space-12);
+  flex-wrap: wrap;
+}
+
 /* Master-Detail Split Card */
 .otv-mcp-split {
   display: grid;

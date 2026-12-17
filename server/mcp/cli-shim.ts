@@ -36,6 +36,18 @@ export interface CliShimInstallResult {
   pathHint: string;
 }
 
+export interface CliShimStatusResult {
+  installed: boolean;
+  inPath: boolean;
+  binDir: string;
+  shimPath: string;
+  pathHint: string;
+  pathExportCommand: string;
+  appVersion: string;
+  updatedAt?: string;
+  platform: NodeJS.Platform;
+}
+
 const SAFE_ENV_KEY_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 function assertSafeEnvKey(key: string): string {
@@ -185,9 +197,28 @@ function isDirInPath(dir: string, env: NodeJS.ProcessEnv, platform: NodeJS.Platf
     });
 }
 
+function hasExecutableInPath(binaryName: string, env: NodeJS.ProcessEnv, platform: NodeJS.Platform): boolean {
+  const delimiter = platform === 'win32' ? ';' : path.delimiter;
+  const raw = env.PATH || '';
+  const candidates = platform === 'win32' ? [`${binaryName}.cmd`, `${binaryName}.exe`, binaryName] : [binaryName];
+  for (const entry of raw.split(delimiter).filter(Boolean)) {
+    for (const candidate of candidates) {
+      if (existsSync(path.join(entry, candidate))) return true;
+    }
+  }
+  return false;
+}
+
+function buildPathExportCommand(binDir: string, platform: NodeJS.Platform): string {
+  return platform === 'win32'
+    ? `setx PATH "%PATH%;${binDir}"`
+    : `export PATH="${binDir}:$PATH"`;
+}
+
 interface ExistingCliState {
   desktopAppPath?: string;
   appVersion?: string;
+  updatedAt?: string;
 }
 
 function normalizeStoredAppVersion(raw: unknown): string | undefined {
@@ -204,6 +235,7 @@ async function readExistingCliState(cliStatePath: string): Promise<ExistingCliSt
     const parsed = JSON.parse(await readFile(cliStatePath, 'utf8')) as {
       desktopAppPath?: unknown;
       appVersion?: unknown;
+      updatedAt?: unknown;
     };
     const state: ExistingCliState = {};
     if (typeof parsed.desktopAppPath === 'string' && parsed.desktopAppPath.trim() && existsSync(parsed.desktopAppPath.trim())) {
@@ -211,11 +243,48 @@ async function readExistingCliState(cliStatePath: string): Promise<ExistingCliSt
     }
     const appVersion = normalizeStoredAppVersion(parsed.appVersion);
     if (appVersion) state.appVersion = appVersion;
+    if (typeof parsed.updatedAt === 'string' && parsed.updatedAt.trim()) {
+      state.updatedAt = parsed.updatedAt.trim();
+    }
     return state;
   } catch {
     // Ignore corrupt state
     return {};
   }
+}
+
+export async function getManagedCliShimStatus(options: CliShimOptions = {}): Promise<CliShimStatusResult> {
+  const env = options.env ?? process.env;
+  const platform = options.platform ?? process.platform;
+  const home = path.resolve(options.home ?? resolveOpenTvHome(env));
+  const binDir = path.join(home, 'bin');
+  const shimPath = path.join(binDir, platform === 'win32' ? 'opentv.cmd' : 'opentv');
+  const cliStatePath = path.join(home, 'cli-state.json');
+  const existingState = await readExistingCliState(cliStatePath);
+  const installed = existsSync(shimPath);
+  const inPath = isDirInPath(binDir, env, platform) || hasExecutableInPath('opentv', env, platform);
+  const pathExportCommand = buildPathExportCommand(binDir, platform);
+  const pathHint =
+    platform === 'win32'
+      ? `Add "${binDir}" to your user PATH (e.g. ${pathExportCommand}).`
+      : `Add to your shell profile (~/.zshrc or ~/.bashrc): ${pathExportCommand}`;
+  const appVersion =
+    options.appVersion?.trim() ||
+    env.OPENTV_APP_VERSION?.trim() ||
+    existingState.appVersion ||
+    OPENTV_INSTALLER_APP_VERSION;
+
+  return {
+    installed,
+    inPath,
+    binDir,
+    shimPath,
+    pathHint,
+    pathExportCommand,
+    appVersion,
+    ...(existingState.updatedAt ? { updatedAt: existingState.updatedAt } : {}),
+    platform,
+  };
 }
 
 export async function installManagedCliShim(options: CliShimOptions = {}): Promise<CliShimInstallResult> {

@@ -12,12 +12,14 @@ import RiMagicLine from 'open-design-ui/icons/magic-line';
 import RiMovieAiLine from 'open-design-ui/icons/movie-ai-line';
 import { ComicIcon } from '@/components/common/ToolIcons';
 import { Button } from 'open-design-ui/button';
-import { Link, useNavigate } from 'react-router';
+import { Tabs, TabsIndicator, TabsList, TabsTrigger } from 'open-design-ui/tabs';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { buildWorkspacePath } from '../../router/paths';
 import { useAppStore } from '../../store/useAppStore';
 import { useI18n } from '../../store/useI18n';
 import { trackUiClick } from '../../tracking/tracert';
 import { LazyStyle } from '@/components/common/LazyStyle';
+import { PluginsCliPanel } from './PluginsCliPanel';
 import pluginsViewCss from './plugins-view.css?inline';
 
 interface BuiltInSkillItem {
@@ -92,11 +94,23 @@ const UPCOMING_IMPORTERS = [
 export function PluginsView() {
   const t = useI18n();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const locale = useAppStore((s) => s.locale);
   const isZh = locale === 'zh-CN';
   const openModal = useAppStore((s) => s.openModal);
   const importProjectZip = useAppStore((s) => s.importProjectZip);
   const pushToast = useAppStore((s) => s.pushToast);
+
+  const activeTab: 'overview' | 'cli' = searchParams.get('tab') === 'cli' ? 'cli' : 'overview';
+  const handleTabChange = (value: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (value === 'cli') {
+      next.set('tab', 'cli');
+    } else {
+      next.delete('tab');
+    }
+    setSearchParams(next, { replace: true });
+  };
 
   const schedule = useScopedTimeout();
   const zipInputRef = useRef<HTMLInputElement | null>(null);
@@ -162,13 +176,38 @@ export function PluginsView() {
   return (
     <div className="otv-plugins-page" data-testid="plugins-view">
       <LazyStyle id="otv-plugins-view" css={pluginsViewCss} />
-      {/* Minimal Header */}
-      <div className="otv-plugins-header">
-        <h1 className="otv-page-title">{t.plugins.title}</h1>
-        <div className="otv-page-subtitle">{t.plugins.subtitle}</div>
+      {/* Minimal Header + Left-Aligned Top Tabs */}
+      <div className="otv-plugins-header-stack">
+        <div className="otv-plugins-header">
+          <h1 className="otv-page-title">{t.plugins.title}</h1>
+          <div className="otv-page-subtitle">{t.plugins.subtitle}</div>
+        </div>
+
+        <div className="otv-plugins-tabs-bar">
+          <Tabs
+            variant="line"
+            size="md"
+            value={activeTab}
+            onValueChange={(value) => handleTabChange(String(value))}
+          >
+            <TabsList aria-label={isZh ? '插件视图切换' : 'Plugins sections'}>
+              <TabsIndicator />
+              <TabsTrigger value="overview" data-testid="plugins-tab-overview">
+                {isZh ? '插件与扩展' : 'Skills & Extensions'}
+              </TabsTrigger>
+              <TabsTrigger value="cli" data-testid="plugins-tab-cli">
+                CLI
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </div>
       </div>
 
-      {/* Built-in Creative Skills (all 4 real bundled skills) */}
+      {activeTab === 'cli' ? (
+        <PluginsCliPanel />
+      ) : (
+        <>
+          {/* Built-in Creative Skills (all 4 real bundled skills) */}
       <section className="otv-plugins-section">
         <div className="otv-plugins-section-head">
           <h2 className="otv-plugins-section-title">{t.plugins.builtInSkills}</h2>
@@ -302,6 +341,8 @@ export function PluginsView() {
           })}
         </div>
       </section>
+        </>
+      )}
     </div>
   );
 }
