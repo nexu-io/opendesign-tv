@@ -16,6 +16,9 @@ export const DirectorNode: React.FC<NodeProps> = ({ id, data, selected }) => {
   const runNode = useAppStore((s) => s.runNode);
   const updateNode = useAppStore((s) => s.updateNode);
   const extractEntities = useAppStore((s) => s.extractEntities);
+  const setAgentDock = useAppStore((s) => s.setAgentDock);
+  const queueAgentDraft = useAppStore((s) => s.queueAgentDraft);
+  const pushToast = useAppStore((s) => s.pushToast);
   const [extracting, setExtracting] = useState(false);
   const isZh = locale === 'zh-CN';
 
@@ -143,6 +146,29 @@ export const DirectorNode: React.FC<NodeProps> = ({ id, data, selected }) => {
           style={{ flex: '1 1 0', height: 32, fontSize: 'var(--od-text-sm)' }}
         >
           <span>{isZh ? '拆解分镜工作流' : 'Build Workflow'}</span>
+        </Button>
+
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          style={{ flex: '0 0 auto', height: 32, fontSize: 'var(--od-text-xs)' }}
+          onClick={() => {
+            const promptText = (nodeData.prompt?.trim() || upstreamText || '').trim();
+            if (!activeProjectId) return;
+            setAgentDock('sidebar');
+            queueAgentDraft({
+              projectId: activeProjectId,
+              canvasId: canvas?.id,
+              sourceTitle: nodeData.label || (isZh ? 'AI 导演台' : 'AI Director'),
+              autoFocus: true,
+              prompt: promptText || (isZh ? '请基于当前画布节点帮我规划并生成完整分镜工作流。' : 'Plan and build the full shot workflow for this canvas.'),
+            });
+            pushToast(isZh ? '已将指令转交右侧 Agent' : 'Sent brief to right-side Agent', 'success');
+          }}
+          title={isZh ? '将此指令交给右侧 Agent 对话与执行' : 'Send this brief to the right-side Agent'}
+        >
+          <span>{isZh ? '交给 Agent' : 'To Agent'}</span>
         </Button>
 
         <Button

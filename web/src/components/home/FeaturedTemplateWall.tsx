@@ -13,6 +13,7 @@ import {
 import { buildWorkspacePath } from '../../router/paths';
 import { useAppStore } from '../../store/useAppStore';
 import { useI18n } from '../../store/useI18n';
+import { OpenTvBrandLoader } from '../common/LoadingStates';
 import { markCanvasPendingTemplateLayout } from '../canvas/useTemplateAutoLayout';
 import {
   buildTemplateRemixPrompt,
@@ -53,10 +54,12 @@ function mapTemplateCategory(cat: WorkflowTemplateCategory): Exclude<FeaturedCat
 const OFFICIAL_ORDER = new Map(FEATURED_CANVAS_CASES.map((item, index) => [item.id, index]));
 
 function rankTemplate(item: FeaturedCanvasCase): number {
-  if (!item.coverImage) return 2000 + (OFFICIAL_ORDER.get(item.id) ?? 0);
+  const mode = resolveTemplateMode(item);
+  const modePenalty = mode === 'canvas' ? 0 : 500;
+  if (!item.coverImage) return 2000 + modePenalty + (OFFICIAL_ORDER.get(item.id) ?? 0);
   const officialIdx = OFFICIAL_ORDER.get(item.id);
-  if (officialIdx !== undefined) return 1000 + officialIdx;
-  return 0;
+  if (officialIdx !== undefined) return 1000 + modePenalty + officialIdx;
+  return modePenalty;
 }
 
 export function FeaturedTemplateWall({
@@ -75,6 +78,8 @@ export function FeaturedTemplateWall({
   const createProjectFromTemplate = useAppStore((s) => s.createProjectFromTemplate);
   const setNodes = useAppStore((s) => s.setNodes);
   const setEdges = useAppStore((s) => s.setEdges);
+  const queueAgentDraft = useAppStore((s) => s.queueAgentDraft);
+  const setAgentDock = useAppStore((s) => s.setAgentDock);
   const pushToast = useAppStore((s) => s.pushToast);
 
   const zh = locale === 'zh-CN';
@@ -270,8 +275,9 @@ export function FeaturedTemplateWall({
     : items;
   const remainingCount = items.length - displayedItems.length;
 
-  const onOpenCanvas = async (
+  const cloneOrPrepareCanvas = async (
     item: FeaturedCanvasCase,
+    remixWithAgent: boolean,
     trigger: 'card_direct' | 'detail_modal' = 'card_direct',
     position?: number,
   ) => {
@@ -296,12 +302,25 @@ export function FeaturedTemplateWall({
         created = await createProjectFromTemplate(item.serverTemplateId, title);
         const targetCid = useAppStore.getState().activeCanvasId ?? created.activeCanvasId ?? created.canvases?.[0]?.id;
         markCanvasPendingTemplateLayout(created.id, targetCid);
+        if (remixWithAgent) {
+          setAgentDock('sidebar');
+          queueAgentDraft({
+            projectId: created.id,
+            canvasId: targetCid,
+            sourceTitle: title,
+            autoFocus: true,
+            prompt: zh
+              ? `基于当前工作流画布「${title}」做同款改写：\n1. 保留核心镜头节奏与节点编排结构\n2. 请告诉我你想替换的主角人设、画风或剧情台词，我将直接在当前画布上修改并生成。`
+              : `Remix this workflow canvas "${title}":\n1. Preserve the core shot pacing and node pipeline\n2. Tell me the new protagonist, visual style, or dialogue you want and I will update and run the workflow directly on this canvas.`,
+          });
+        }
       } else if (item.buildGraph) {
         created = await createProject({
           name: title,
           kind: item.kind,
           aspectRatio: item.aspectRatio,
           description: zh ? item.subtitleZh : item.subtitleEn,
+          skipDirectorNode: true,
         });
         const graph = item.buildGraph();
         const { nodes: laidOutNodes } = ensureNonOverlappingLayout(graph.nodes, graph.edges);
@@ -309,6 +328,18 @@ export function FeaturedTemplateWall({
         markCanvasPendingTemplateLayout(created.id, targetCid);
         setNodes(laidOutNodes, false);
         setEdges(graph.edges, true);
+        if (remixWithAgent) {
+          setAgentDock('sidebar');
+          queueAgentDraft({
+            projectId: created.id,
+            canvasId: targetCid,
+            sourceTitle: title,
+            autoFocus: true,
+            prompt: zh
+              ? `基于当前工作流画布「${title}」做同款改写，请告诉我你要替换的角色或主题。`
+              : `Remix workflow canvas "${title}" — describe the new characters or theme you want.`,
+          });
+        }
       } else {
         const prompt = buildTemplateRemixPrompt(item, zh);
         created = await createProject({
@@ -317,7 +348,12 @@ export function FeaturedTemplateWall({
           aspectRatio: item.aspectRatio,
           description: zh ? item.subtitleZh : item.subtitleEn,
           initialPrompt: prompt,
+          skipDirectorNode: true,
           launchAgent: false,
+          agentDraft: {
+            prompt,
+            sourceTitle: title,
+          },
         });
       }
       const cid = useAppStore.getState().activeCanvasId ?? created.activeCanvasId ?? created.canvases?.[0]?.id;
@@ -325,9 +361,11 @@ export function FeaturedTemplateWall({
         state: { remixedTemplateId: item.serverTemplateId },
       });
       pushToast(
-        mode === 'canvas'
-          ? (zh ? `已打开「${title}」，可直接微调或运行` : `Opened "${title}" in canvas`)
-          : (zh ? `已基于「${title}」创建复刻项目，提示词已写入 AI 导演台` : `Created remix project for "${title}"`),
+        mode === 'canvas' && !remixWithAgent
+          ? (zh ? `已复制项目「${title}」，可直接编辑或运行` : `Duplicated project "${title}"`)
+          : mode === 'canvas'
+            ? (zh ? `已载入「${title}」并在右侧 Agent 准备好改写指令` : `Loaded "${title}" — edit your remix brief in the Agent`)
+            : (zh ? `已为「${title}」准备好 Agent 同款方案，可在右侧微调后直接发送` : `Prepared Agent remix brief for "${title}"`),
         'success',
       );
     } catch (err) {
@@ -454,6 +492,7 @@ export function FeaturedTemplateWall({
                   ? `${zh ? '画布参考' : 'Blueprint'} · ${item.nodeCount} ${zh ? '节点' : 'nodes'}${item.durationLabel ? ` · ${item.durationLabel}` : ''}${subtitle ? ` · ${subtitle}` : ''}`
                   : remixMetaLine(zh, item.category, item.aspectRatio, item.durationLabel || item.episodesLabel);
 
+            const isOpening = openingCaseId === item.id;
             return (
               <FeaturedTemplateCard
                 key={item.id}
@@ -474,10 +513,10 @@ export function FeaturedTemplateWall({
                 actionTestId={variant === 'page' && item.serverTemplateId
                   ? `remix-template-${item.serverTemplateId}`
                   : `featured-case-${item.id}`}
-                actionLabel={`${t.home.useTemplate} ${title}`}
+                actionLabel={mode === 'canvas' ? `${zh ? '复制项目' : 'Duplicate project'} ${title}` : `${t.home.useTemplate} ${title}`}
                 disabled={busy}
-                loading={openingCaseId === item.id}
-                onUse={() => void onOpenCanvas(item, 'card_direct', position)}
+                loading={isOpening}
+                onUse={() => void cloneOrPrepareCanvas(item, false, 'card_direct', position)}
               />
             );
           })}
@@ -511,7 +550,7 @@ export function FeaturedTemplateWall({
         onClose={() => setPreviewId(null)}
         onSelect={(next) => setPreviewId(next.id)}
         onSelectCategory={(nextCat) => setCategory(nextCat)}
-        onRemix={(target) => void onOpenCanvas(target, 'detail_modal')}
+        onRemix={(target) => void cloneOrPrepareCanvas(target, true, 'detail_modal')}
       />
     </section>
   );

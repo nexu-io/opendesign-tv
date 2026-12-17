@@ -11,14 +11,23 @@
   "posterGradient": "linear-gradient(135deg, #0b1918 0%, #11342e 52%, #1d4e38 100%)",
   "posterAccent": "#34d399",
   "posterTag": "模型盲测",
-  "tags": ["A/B对比", "MiniMax H3", "HappyWan", "选型"],
+  "tags": [
+    "A/B对比",
+    "MiniMax H3",
+    "HappyWan",
+    "选型"
+  ],
   "i18n": {
     "en-US": {
       "name": "H3 vs HappyWan · Side-by-Side Model Benchmark",
       "description": "Fork the exact same keyframe into MiniMax H3 Dev ($0.015/s) and Alibaba HappyWan ($0.045/s) to compare motion quality and unit economics.",
       "badge": "1/10 Cost",
       "posterTag": "A/B BENCHMARK",
-      "tags": ["benchmark", "minimax-h3", "happywan"]
+      "tags": [
+        "benchmark",
+        "minimax-h3",
+        "happywan"
+      ]
     }
   },
   "createdAt": "2026-01-01T00:00:00.000Z",
@@ -26,7 +35,10 @@
     {
       "id": "ab-prompt",
       "type": "text",
-      "position": { "x": 80, "y": 420 },
+      "position": {
+        "x": 80,
+        "y": 420
+      },
       "data": {
         "label": "镜头创意描述",
         "nodeType": "text",
@@ -37,7 +49,10 @@
     {
       "id": "ab-keyframe",
       "type": "image",
-      "position": { "x": 560, "y": 260 },
+      "position": {
+        "x": 560,
+        "y": 260
+      },
       "data": {
         "label": "基准关键帧",
         "nodeType": "image",
@@ -50,7 +65,10 @@
     {
       "id": "ab-h3",
       "type": "video",
-      "position": { "x": 970, "y": 80 },
+      "position": {
+        "x": 1040,
+        "y": 80
+      },
       "data": {
         "label": "方案 A · MiniMax H3 Dev",
         "nodeType": "video",
@@ -64,7 +82,10 @@
     {
       "id": "ab-happywan",
       "type": "video",
-      "position": { "x": 970, "y": 700 },
+      "position": {
+        "x": 1040,
+        "y": 700
+      },
       "data": {
         "label": "方案 B · HappyWan",
         "nodeType": "video",
@@ -77,8 +98,20 @@
     }
   ],
   "edges": [
-    { "id": "abe-1", "source": "ab-prompt", "target": "ab-keyframe" },
-    { "id": "abe-2", "source": "ab-keyframe", "target": "ab-h3" },
-    { "id": "abe-3", "source": "ab-keyframe", "target": "ab-happywan" }
+    {
+      "id": "abe-1",
+      "source": "ab-prompt",
+      "target": "ab-keyframe"
+    },
+    {
+      "id": "abe-2",
+      "source": "ab-keyframe",
+      "target": "ab-h3"
+    },
+    {
+      "id": "abe-3",
+      "source": "ab-keyframe",
+      "target": "ab-happywan"
+    }
   ]
 }

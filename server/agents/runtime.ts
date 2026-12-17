@@ -14,7 +14,7 @@ import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { setImmediate as yieldToEventLoop } from 'node:timers/promises';
 import { parseWorkflowScope } from '../../shared/workflow-scope.ts';
-import { ensureNonOverlappingLayout } from '../../shared/canvas-graph.ts';
+import { computeCompactAutoLayout, computeNonOverlappingPosition, ensureNonOverlappingLayout } from '../../shared/canvas-graph.ts';
 import { fileURLToPath } from 'node:url';
 import { parseDocument } from 'yaml';
 import { WORKFLOW_TEMPLATE_CATEGORIES } from '../../shared/types.ts';
@@ -3185,6 +3185,8 @@ ${choiceHint}
           (canvas) => {
             const baseNodes: CanvasNode[] = args.replaceExisting === true ? [] : [...canvas.nodes];
             const baseEdges: CanvasEdge[] = args.replaceExisting === true ? [] : [...canvas.edges];
+            const hadExistingNodes = baseNodes.length > 0;
+            const anyOmittedPosition = nodesInput.some((item) => !item.position);
             const existingIds = new Set(baseNodes.map((n) => n.id));
             const refMap = new Map<string, string>();
             const createdIds: string[] = [];
@@ -3204,7 +3206,6 @@ ${choiceHint}
                   refMap.set(alias, nodeId);
                 }
               }
-              const idx = baseNodes.length;
               const nodeData: CanvasNode['data'] = {
                 label: item.label || item.type,
                 nodeType,
@@ -3229,10 +3230,17 @@ ${choiceHint}
                 if (binding?.reconciledParams) Object.assign(nodeData, binding.reconciledParams);
               }
               if (nodeType === 'audio' && (binding?.model || binding?.providerId)) routing?.bind(nodeType, nodeData, false);
+              const position = item.position ?? computeNonOverlappingPosition(
+                baseNodes,
+                { x: 100, y: 100 },
+                nodeType,
+                {},
+                nodeData.aspectRatio,
+              );
               const node: CanvasNode = {
                 id: nodeId,
                 type: nodeType,
-                position: item.position ?? { x: 100 + (idx % 4) * 320, y: 100 + Math.floor(idx / 4) * 260 },
+                position,
                 data: nodeData,
               };
               baseNodes.push(node);
@@ -3271,9 +3279,11 @@ ${choiceHint}
               createdEdges.push(newEdge.id);
             }
 
-            const { nodes: laidOutNodes } = ensureNonOverlappingLayout(baseNodes, baseEdges, undefined, {
-              newNodeIds: new Set(createdIds),
-            });
+            const laidOutNodes = !hadExistingNodes && anyOmittedPosition && createdIds.length > 1
+              ? computeCompactAutoLayout(baseNodes, baseEdges, {})
+              : ensureNonOverlappingLayout(baseNodes, baseEdges, undefined, {
+                  newNodeIds: new Set(createdIds),
+                }).nodes;
             return {
               patch: { nodes: laidOutNodes, edges: baseEdges },
               meta: { createdIds, refMap, createdEdges },

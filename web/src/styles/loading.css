@@ -156,10 +156,12 @@
   flex: 1 1 auto;
   width: 100%;
   height: 100%;
-  min-height: 0;
+  min-height: min(60vh, 480px);
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  text-align: center;
   background: var(--otv-bg);
 }
 
@@ -174,7 +176,7 @@
   position: absolute;
   inset: -4px;
   border-radius: var(--otv-radius-pill);
-  border: 1.5px solid color-mix(in srgb, var(--otv-cyan) 20%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--od-strong) 20%, transparent);
   animation: otv-loader-ring-pulse 1.9s ease-in-out infinite;
   pointer-events: none;
 }
@@ -206,7 +208,7 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    var(--otv-cyan) 50%,
+    var(--od-strong) 50%,
     transparent 100%
   );
   animation: otv-loader-sweep 1.35s ease-in-out infinite;
@@ -568,13 +570,14 @@
 
 .otv-route-panel-skeleton--floating {
   position: absolute;
-  top: var(--od-space-10);
-  right: var(--od-space-18);
-  bottom: var(--od-space-18);
+  top: auto;
+  right: var(--od-space-14);
+  bottom: var(--od-space-14);
   flex: none;
-  width: min(356px, calc(100% - var(--otv-rail-w) - var(--od-space-24)));
+  width: min(368px, calc(100% - var(--otv-rail-w) - var(--od-space-28)));
+  height: min(560px, calc(100% - var(--od-space-70)));
   max-width: calc(100% - var(--otv-rail-w) - var(--od-space-20));
-  max-height: calc(100% - var(--od-space-20));
+  max-height: calc(100% - var(--od-space-28));
   border-color: var(--otv-border);
   border-radius: var(--otv-radius-lg);
   box-shadow: var(--otv-shadow-lg);
@@ -934,13 +937,13 @@
   width: 78px;
   height: 48px;
   border-radius: var(--otv-radius-xs);
-  border: 1px solid color-mix(in srgb, var(--otv-cyan) 20%, var(--otv-border));
+  border: 1px solid color-mix(in srgb, var(--od-strong) 20%, var(--otv-border));
   background: var(--otv-inset);
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--otv-cyan);
+  color: var(--otv-text-1);
 }
 
 .otv-gen-video-scan {
@@ -948,7 +951,7 @@
   left: 0;
   right: 0;
   height: 2px;
-  background: linear-gradient(90deg, transparent, var(--otv-cyan), transparent);
+  background: linear-gradient(90deg, transparent, var(--od-strong), transparent);
   animation: otv-gen-scanline 1.6s ease-in-out infinite;
 }
 
@@ -958,12 +961,12 @@
   width: 64px;
   height: 64px;
   border-radius: var(--otv-radius-sm);
-  border: 1px dashed color-mix(in srgb, var(--otv-accent) 20%, var(--otv-border));
+  border: 1px dashed color-mix(in srgb, var(--od-strong) 20%, var(--otv-border));
   background: var(--otv-inset);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--otv-accent);
+  color: var(--otv-text-1);
   animation: otv-gen-reticle-pulse 1.8s ease-in-out infinite;
 }
 
@@ -980,7 +983,7 @@
   width: 4px;
   height: 28px;
   border-radius: var(--otv-radius-pill);
-  background: var(--otv-gold);
+  background: var(--otv-text-1);
   transform-origin: center;
   animation: otv-eq-bar-bounce 0.9s ease-in-out infinite;
 }
@@ -1026,15 +1029,15 @@
 
 .otv-gen-editor-lane:nth-child(1) {
   width: 92%;
-  background: color-mix(in srgb, var(--otv-cyan) 20%, var(--otv-surface-3));
+  background: color-mix(in srgb, var(--od-strong) 20%, var(--otv-surface-3));
 }
 .otv-gen-editor-lane:nth-child(2) {
   width: 74%;
-  background: color-mix(in srgb, var(--otv-accent) 20%, var(--otv-surface-3));
+  background: color-mix(in srgb, var(--od-strong) 15%, var(--otv-surface-3));
 }
 .otv-gen-editor-lane:nth-child(3) {
   width: 84%;
-  background: color-mix(in srgb, var(--otv-gold) 20%, var(--otv-surface-3));
+  background: color-mix(in srgb, var(--od-strong) 20%, var(--otv-surface-3));
 }
 
 .otv-gen-editor-sweep {
@@ -1042,7 +1045,7 @@
   top: 0;
   bottom: 0;
   width: 24px;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--otv-cyan) 20%, transparent), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--od-strong) 20%, transparent), transparent);
   animation: otv-gen-sheen-sweep 1.5s linear infinite;
 }
 
@@ -1060,7 +1063,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--otv-cyan);
+  color: var(--otv-text-1);
   animation: otv-cube-pulse 1.8s ease-in-out infinite;
 }
 
@@ -1095,7 +1098,7 @@
   font-size: var(--od-text-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--otv-cyan);
+  color: var(--otv-text-1);
   flex-shrink: 0;
 }
 
@@ -1111,7 +1114,7 @@
 .otv-gen-progress-fill {
   height: 100%;
   border-radius: var(--otv-radius-pill);
-  background: var(--otv-cyan);
+  background: var(--od-strong);
   transition: width 220ms ease;
 }
 
@@ -1120,7 +1123,7 @@
   inset: 0 auto 0 0;
   width: 44%;
   border-radius: var(--otv-radius-pill);
-  background: linear-gradient(90deg, transparent, var(--otv-cyan), transparent);
+  background: linear-gradient(90deg, transparent, var(--od-strong), transparent);
   animation: otv-loader-sweep 1.25s ease-in-out infinite;
 }
 
@@ -1155,7 +1158,7 @@
   background: linear-gradient(
     110deg,
     transparent 20%,
-    color-mix(in srgb, var(--otv-accent) 20%, transparent) 50%,
+    color-mix(in srgb, var(--od-strong) 20%, transparent) 50%,
     transparent 80%
   );
   animation: otv-gen-sheen-sweep 1.6s ease-in-out infinite;

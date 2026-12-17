@@ -6,6 +6,7 @@ import { createReadStream, createWriteStream, existsSync } from 'node:fs';
 import {
   type FileHandle,
   copyFile,
+  cp,
   link,
   open,
   lstat,
@@ -24,6 +25,7 @@ import type { ProjectAccess } from './source-access.ts';
 import { renameWithRetry } from '../rename-with-retry.ts';
 import { buildAssetUrl, isExternalAssetUrl, isSubtitlePath } from '../../shared/asset-urls.ts';
 import { canvasPortMode } from '../../shared/canvas-ports.ts';
+import { computeNonOverlappingPosition } from '../../shared/canvas-graph.ts';
 import { OFFICIAL_MATERIAL_PRESETS } from '../../shared/material-presets.ts';
 import { lipsyncConflictIssue, NodeValidationError } from '../../shared/node-validation.ts';
 import type {
@@ -1247,6 +1249,140 @@ export class ProjectStore {
     });
   }
 
+  async duplicateProject(
+    projectId: string,
+    newName?: string,
+  ): Promise<{ project: ProjectMetadata; canvas: CanvasDocument }> {
+    const source = await this.getProject(projectId);
+    const { id: newProjectId, rootDir: destRoot } = await this.reserveImportRoot('');
+    await this.ensureProjectLayout(destRoot);
+
+    const now = new Date().toISOString();
+    const nextName = newName?.trim() || `${source.name} 副本`;
+
+    const srcAssets = path.join(source.rootDir, 'assets');
+    if (existsSync(srcAssets)) {
+      await cp(srcAssets, path.join(destRoot, 'assets'), { recursive: true });
+    }
+
+    const srcIndexPath = path.join(source.rootDir, 'assets-index.json');
+    if (existsSync(srcIndexPath)) {
+      const parsedIndex = await this.readAssetIndex(source.rootDir);
+      const rewritten: Record<string, AssetItem> = {};
+      for (const [key, item] of Object.entries(parsedIndex)) {
+        rewritten[key] = {
+          ...item,
+          projectId: newProjectId,
+          projectName: nextName,
+        };
+      }
+      await writeJsonAtomic(
+        path.join(destRoot, 'assets-index.json'),
+        assetIndexDocument(storedAssetIndex(rewritten)),
+      );
+    }
+
+    const sanitizeDuplicatedNodes = (nodes: CanvasNode[]): CanvasNode[] =>
+      nodes.map((node) => {
+        const data = structuredClone(node.data);
+        delete data.lastJobId;
+        delete data.errorMessage;
+        delete data.uploadState;
+        if (data.status === 'running' || data.status === 'queued' || data.status === 'error') {
+          const hasOutput =
+            (data.outputAssets?.length ?? 0) > 0 ||
+            Boolean(typeof data.outputText === 'string' && data.outputText.trim()) ||
+            (data.scriptShots?.length ?? 0) > 0;
+          data.status = hasOutput ? 'completed' : 'idle';
+        }
+        return { ...structuredClone(node), data };
+      });
+
+    const duplicatedRefs: CanvasRef[] = [];
+    const duplicatedCanvases = new Map<string, CanvasDocument>();
+    const sourceRefs = [...source.canvases].sort((a, b) => a.order - b.order);
+
+    for (let idx = 0; idx < sourceRefs.length; idx += 1) {
+      const ref = sourceRefs[idx];
+      const srcCanvas = await this.getCanvas(projectId, ref.id);
+      const canvasFile = ref.file || `canvases/${ref.id}.canvas.json`;
+      const clonedCanvas = attachCanvasRevision({
+        ...structuredClone(srcCanvas),
+        schemaVersion: PROJECT_SCHEMA_VERSION,
+        projectId: newProjectId,
+        nodes: sanitizeDuplicatedNodes(srcCanvas.nodes),
+        edges: structuredClone(srcCanvas.edges),
+        updatedAt: now,
+      });
+      await writeJsonAtomic(path.join(destRoot, canvasFile), clonedCanvas);
+      duplicatedCanvases.set(ref.id, clonedCanvas);
+      duplicatedRefs.push({
+        id: ref.id,
+        name: clonedCanvas.name,
+        file: canvasFile,
+        order: idx,
+        nodeCount: clonedCanvas.nodes.length,
+        updatedAt: now,
+      });
+    }
+
+    if (duplicatedRefs.length === 0) {
+      const fallbackCanvas = attachCanvasRevision({
+        schemaVersion: PROJECT_SCHEMA_VERSION,
+        id: 'canvas-1',
+        projectId: newProjectId,
+        name: '画布 1',
+        nodes: [],
+        edges: [],
+        viewport: { x: 0, y: 0, zoom: 1 },
+        createdAt: now,
+        updatedAt: now,
+      });
+      const fallbackFile = 'canvases/canvas-1.canvas.json';
+      await writeNewCanvas(path.join(destRoot, fallbackFile), fallbackCanvas);
+      duplicatedCanvases.set(fallbackCanvas.id, fallbackCanvas);
+      duplicatedRefs.push({
+        id: fallbackCanvas.id,
+        name: fallbackCanvas.name,
+        file: fallbackFile,
+        order: 0,
+        nodeCount: 0,
+        updatedAt: now,
+      });
+    }
+
+    const activeCanvasId =
+      (source.activeCanvasId && duplicatedCanvases.has(source.activeCanvasId)
+        ? source.activeCanvasId
+        : duplicatedRefs[0].id);
+
+    const duplicatedMeta: ProjectMetadata = {
+      schemaVersion: PROJECT_SCHEMA_VERSION,
+      id: newProjectId,
+      name: nextName,
+      ...(source.description ? { description: source.description } : {}),
+      kind: source.kind ?? 'short-drama',
+      rootDir: destRoot,
+      linkedExternal: false,
+      aspectRatio: source.aspectRatio ?? '16:9',
+      ...(source.coverAssetPath ? { coverAssetPath: source.coverAssetPath } : {}),
+      ...(source.entities ? { entities: structuredClone(source.entities) } : {}),
+      ...(source.sourceTemplateId ? { sourceTemplateId: source.sourceTemplateId } : {}),
+      activeCanvasId,
+      canvases: duplicatedRefs,
+      totalCostUsd: 0,
+      // A duplicated project is an independent copy, not bound to the source adaptation run or adaptationMeta.
+      tags: source.tags ? source.tags.filter((tag) => tag !== 'adaptation') : [],
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    this.notifyWrite(newProjectId);
+    await writeJsonAtomic(path.join(destRoot, 'project.json'), duplicatedMeta);
+    const activeCanvas = duplicatedCanvases.get(activeCanvasId) ?? duplicatedCanvases.values().next().value!;
+    return { project: duplicatedMeta, canvas: activeCanvas };
+  }
+
   async duplicateCanvas(
     projectId: string,
     canvasId: string,
@@ -1280,10 +1416,13 @@ export class ProjectStore {
         );
       }
       const id = input.id ? sanitizeId(input.id) : `node-${randomUUID().slice(0, 8)}`;
-      const position = input.position ?? {
-        x: 120 + (canvas.nodes.length % 4) * 320,
-        y: 100 + Math.floor(canvas.nodes.length / 4) * 260,
-      };
+      const position = input.position ?? computeNonOverlappingPosition(
+        canvas.nodes,
+        { x: 120, y: 100 },
+        input.type,
+        {},
+        input.data?.aspectRatio,
+      );
 
       const node: CanvasNode = {
         id,

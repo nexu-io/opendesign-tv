@@ -13,6 +13,10 @@ export type DesktopMenuAction =
   | 'open-settings'
   | 'reload-app';
 
+export interface DesktopWindowState {
+  isFullScreen: boolean;
+}
+
 export interface DesktopAppInfo {
   isDesktop: true;
   platform: DesktopPlatform;
@@ -29,6 +33,8 @@ export interface OpenTVDesktopBridge {
   readonly isDesktop: true;
   readonly platform: DesktopPlatform;
   readonly insetLeft: number;
+  readonly insetRight: number;
+  readonly titleBarHeight: number;
   storage: StorageAction;
   selectFolder: () => Promise<string | null>;
   getAppInfo: () => Promise<DesktopAppInfo>;
@@ -46,6 +52,8 @@ export interface OpenTVDesktopBridge {
   windowMinimize: () => Promise<void>;
   windowToggleMaximize: () => Promise<void>;
   windowClose: () => Promise<void>;
+  getWindowState: () => Promise<DesktopWindowState>;
+  subscribeWindowState: (callback: (state: DesktopWindowState) => void) => () => void;
   subscribeMenuActions: (callback: (action: DesktopMenuAction) => void) => () => void;
   getNativePermissions: () => Promise<{
     supported: boolean;
@@ -98,6 +106,8 @@ const bridge: OpenTVDesktopBridge = {
   } : {}),
   platform,
   insetLeft: platform === 'darwin' ? 76 : 0,
+  insetRight: platform === 'win32' ? 138 : 0,
+  titleBarHeight: platform === 'darwin' || platform === 'win32' ? 40 : 0,
   storage: (command, group) => ipcRenderer.invoke('opentv:storage', command, group),
   selectFolder: () => ipcRenderer.invoke('opentv:select-folder'),
   getAppInfo: () => ipcRenderer.invoke('opentv:get-app-info'),
@@ -124,6 +134,16 @@ const bridge: OpenTVDesktopBridge = {
   windowMinimize: () => ipcRenderer.invoke('opentv:window-minimize'),
   windowToggleMaximize: () => ipcRenderer.invoke('opentv:window-toggle-maximize'),
   windowClose: () => ipcRenderer.invoke('opentv:window-close'),
+  getWindowState: () => ipcRenderer.invoke('opentv:get-window-state'),
+  subscribeWindowState: callback => {
+    const handler = (_event: unknown, state: DesktopWindowState) => {
+      callback(state);
+    };
+    ipcRenderer.on('opentv:window-state', handler);
+    return () => {
+      ipcRenderer.removeListener('opentv:window-state', handler);
+    };
+  },
   subscribeMenuActions: callback => {
     const handler = (_event: unknown, action: DesktopMenuAction) => {
       callback(action);

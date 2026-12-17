@@ -2759,17 +2759,6 @@ exec sleep 30`);
         10_000,
       );
       await page.keyboard.press('Escape');
-      const collapse = 'button[aria-label="收起对话面板"],button[aria-label="Collapse panel"]';
-      if (await page.$(collapse)) await page.click(collapse);
-      const reopen = '[data-testid="reopen-agent-btn"]';
-      await page.waitForSelector(reopen, { visible: true });
-      await page.click(reopen);
-      await page.waitForSelector(reopen, {hidden: true});
-      const opens = () => collector.events.filter(e => e.event === 'element_clicked' && e.properties?.element === 'reopen_agent');
-      await waitForCondition(() => opens().length > 0, 10_000);
-      assert.equal(opens().length, 1);
-      assert.equal(opens()[0].properties?.trigger, 'floating_pill');
-
       await page.click('.otv-empty-card:nth-child(2)');
       await page.waitForSelector('[data-testid="dock-run-btn"]', { visible: true });
       // The dock validates empty prompts before calling the store's runNode.
@@ -2781,6 +2770,18 @@ exec sleep 30`);
       await page.click('.otv-canvas-bottom-bar button:has(.otv-bar-run-label)');
       await page.waitForSelector('[data-testid="provider-setup-modal"]');
       await waitForCondition(() => setupViews().length >= 2, 10_000);
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('[data-testid="provider-setup-modal"]', { hidden: true });
+      const collapse = 'button[aria-label="收起对话面板"],button[aria-label="Collapse panel"]';
+      if (await page.$(collapse)) await page.click(collapse);
+      const reopen = '[data-testid="reopen-agent-btn"]';
+      await page.waitForSelector(reopen, { visible: true });
+      await page.click(reopen);
+      await page.waitForSelector(reopen, { hidden: true });
+      const opens = () => collector.events.filter(e => e.event === 'element_clicked' && e.properties?.element === 'reopen_agent');
+      await waitForCondition(() => opens().length > 0, 10_000);
+      assert.equal(opens().length, 1);
+      assert.equal(opens()[0].properties?.trigger, 'floating_pill');
       assert.deepEqual(setupViews().map((e) => e.properties?.trigger).sort(), ['run_node', 'run_workflow']);
       for (const view of setupViews()) {
         assert.equal(view.properties?.hook_id, 'provider_setup_gate');

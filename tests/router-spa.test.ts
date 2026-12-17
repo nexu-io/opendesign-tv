@@ -401,8 +401,8 @@ describe('OpenDesign TV History Router & SPA Fallback Tests', () => {
       'Expected lazy SettingsCenter chunk',
     );
     assert.ok(
-      jsFiles.some((f) => f.startsWith('HelpModal-')),
-      'Expected lazy HelpModal chunk',
+      jsFiles.some((f) => f.startsWith('ShortcutsModal-')),
+      'Expected lazy ShortcutsModal chunk',
     );
     assert.ok(
       jsFiles.some((f) => f.startsWith('PricingModal-')),
@@ -647,7 +647,11 @@ describe('OpenDesign TV History Router & SPA Fallback Tests', () => {
       assert.equal(await page.$('.otv-project-open :is(button, a)'), null);
       assert.equal(await page.$$eval('.otv-project-open time[datetime][title]', times => times.length), 3);
       await page.focus('.otv-project-open');
-      for (const selector of ['button[aria-label^="Export project "]', 'button[aria-label^="Delete "]']) {
+      for (const selector of [
+        'button[aria-label^="Export project "]',
+        'button[aria-label^="Duplicate project "]',
+        'button[aria-label^="Delete "]',
+      ]) {
         await page.keyboard.press('Tab');
         assert.ok(await page.evaluate(s => document.activeElement?.matches('.otv-project-actions ' + s), selector));
       }
@@ -1076,7 +1080,7 @@ describe('OpenDesign TV History Router & SPA Fallback Tests', () => {
       await page.locator('[data-testid="tab-add-project-btn"]').click();
       const { project: created } = await (await creating).json();
       await page.waitForFunction(({ id, name }) => location.pathname.includes('/' + id + '/')
-        && document.querySelector('.otv-tab-pill.active')?.getAttribute('title') === name,
+        && document.querySelector('.otv-tab-pill.active')?.getAttribute('title')?.startsWith(name),
       {}, { id: created.id, name: created.name });
       await page.waitForSelector('.otv-tab-pill:not(.active)');
       await page.waitForSelector(input, { hidden: true });
@@ -1228,8 +1232,8 @@ describe('OpenDesign TV History Router & SPA Fallback Tests', () => {
     const layout = await page.evaluate(() => {
       const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
       return {
-        divider: rect('.otv-row1-start').right === rect('.otv-home-sidebar').right,
-        logo: rect('.otv-brand-lockup-mark').left === rect('[data-testid="nav-home"] svg').left,
+        divider: rect('.otv-row1').bottom === rect('.otv-home-sidebar').top,
+        logo: rect('.otv-sidebar-brand .otv-brand-lockup-mark').left === rect('[data-testid="nav-home"] svg').left,
         animation: getComputedStyle(document.querySelector('.otv-home-hero-grid')!).animationName,
       };
     });
@@ -1544,8 +1548,10 @@ describe('OpenDesign TV History Router & SPA Fallback Tests', () => {
       await page.waitForSelector('.react-flow__node', { timeout: 15_000 });
       assert.equal(await page.evaluate(() => window.location.pathname), canvas2Path);
       const titleSelector = '.otv-tab-pill.active [data-testid="project-title-input"]';
-      assert.ok(await page.$('.otv-row1-tabs + [data-testid="tab-switcher-btn"]'));
-      assert.ok(await page.$('.otv-current-canvas + [data-testid="add-canvas-btn"] + [data-testid="canvas-switcher-btn"]'));
+      assert.ok(await page.$('.otv-row1-tabs + [data-testid="tab-new-project-btn"] + [data-testid="tab-switcher-btn"]'));
+      assert.ok(await page.$('[data-testid="canvas-nav-menu-btn"]'));
+      assert.ok(await page.$('.otv-canvas-tabs .otv-current-canvas'));
+      assert.ok(await page.$('.otv-canvas-tabs + [data-testid="add-canvas-btn"] + [data-testid="canvas-switcher-btn"]'));
       assert.equal(await page.$('[data-testid="tab-add-project-btn"]'), null);
       assert.equal(await page.$$eval('[data-testid="project-title-input"]', items => items.length), 1);
       await page.type(titleSelector, ' draft');
@@ -1669,16 +1675,19 @@ describe('OpenDesign TV History Router & SPA Fallback Tests', () => {
       await page.click('[data-testid="settings-go-back"]');
       await page.waitForSelector('[data-testid="home-view"]', { timeout: 10_000 });
 
-      // Also verify lazy overlay modal (HelpModal) loads on demand
+      // Also verify Help button navigates directly to `/settings/help` (with GitHub Issues) and lazy PricingModal loads on demand
       await page.click('[data-testid="nav-home"]');
       await page.waitForSelector('[data-testid="home-view"]', { timeout: 10_000 });
       await page.click('.otv-home-help-fab');
-      await page.waitForSelector('.otv-modal', { timeout: 10_000 });
-      assert.ok(
-        requestedAssets.some((p) => p.includes('HelpModal')),
-        'Expected HelpModal chunk to load lazily when opened',
+      await page.waitForSelector('[data-testid="settings-help-panel"]', { timeout: 10_000 });
+      assert.equal(await page.evaluate(() => window.location.pathname), '/settings/help');
+      const issuesHref = await page.$eval(
+        '[data-testid="settings-help-issues-link"]',
+        (el) => (el as HTMLAnchorElement).getAttribute('href'),
       );
+      assert.equal(issuesHref, 'https://github.com/nexu-io/opendesign-tv/issues');
       await page.keyboard.press('Escape');
+      await page.waitForSelector('[data-testid="home-view"]', { timeout: 10_000 });
 
       // 7. Unknown route renders friendly 404 page and links back to `/`
       await page.goto(`${url}/does/not/exist/route`, { waitUntil: 'domcontentloaded', timeout: 20_000 });
@@ -1705,7 +1714,7 @@ describe('OpenDesign TV History Router & SPA Fallback Tests', () => {
       await page.waitForSelector('.react-flow__node', { timeout: 15_000 });
       await page.locator(titleSelector).fill('Renamed project');
       await page.keyboard.press('Enter');
-      await page.waitForSelector('.otv-tab-pill.active[title="Renamed project"]');
+      await page.waitForSelector('.otv-tab-pill.active[title^="Renamed project"]');
       await page.click('.otv-row1-tabs [role="tab"] .otv-tab-close');
       await page.waitForSelector('[data-testid="home-view"]', { timeout: 10_000 });
       assert.equal(await page.evaluate(() => window.location.pathname), '/');
@@ -1800,7 +1809,7 @@ describe('OpenDesign TV History Router & SPA Fallback Tests', () => {
     }
   });
 
-  it('keeps HelpModal cards unclipped in short viewports and verifies restored community & pricing entries', async (t) => {
+  it('keeps Settings Help rows unclipped in short viewports and verifies restored community & pricing entries', async (t) => {
     const indexPath = path.join(WEB_DIST_DIR, 'index.html');
     const chromeBinary = resolveChromeBinary();
     if (!existsSync(indexPath) || !chromeBinary) {
@@ -1865,37 +1874,36 @@ describe('OpenDesign TV History Router & SPA Fallback Tests', () => {
         assert.equal(await page.$('[data-testid="not-found-page"]'), null);
       }
 
-      // Also verify modal cards (HelpModal) do not get vertically crushed in short viewports.
-      // At 420px the help cards can fit without scrolling when CJK fonts are absent; force overflow at 320px.
+      // Also verify Settings Help rows do not get vertically crushed in short viewports.
       await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 20_000 });
       await page.waitForSelector('[data-testid="home-view"]', { timeout: 10_000 });
       await page.setViewport({ width: 1280, height: 320 });
       await page.click('.otv-home-help-fab');
-      await page.waitForSelector('.otv-modal .otv-modal-body .otv-card', { timeout: 10_000 });
+      await page.waitForSelector('[data-testid="settings-help-panel"] .otv-sc-row', { timeout: 10_000 });
       const helpState = await page.evaluate(() => {
-        const body = document.querySelector('.otv-modal .otv-modal-body') as HTMLElement;
-        const cards = [...body.querySelectorAll(':scope > .otv-card')].map((el) => ({
+        const scroller = document.querySelector('[data-testid="settings-help-panel"]') as HTMLElement;
+        const rows = [...scroller.querySelectorAll('.otv-sc-row')].map((el) => ({
           clientH: (el as HTMLElement).clientHeight,
           scrollH: (el as HTMLElement).scrollHeight,
         }));
-        body.scrollTop = body.scrollHeight;
+        scroller.scrollTop = scroller.scrollHeight;
         return {
-          scrolledTop: body.scrollTop,
-          bodyClientH: body.clientHeight,
-          bodyScrollH: body.scrollHeight,
-          cards,
+          scrolledTop: scroller.scrollTop,
+          bodyClientH: scroller.clientHeight,
+          bodyScrollH: scroller.scrollHeight,
+          rows,
         };
       });
-      assert.equal(helpState.cards.length, 3);
-      for (const card of helpState.cards) {
+      assert.ok(helpState.rows.length >= 2);
+      for (const row of helpState.rows) {
         assert.ok(
-          card.clientH >= card.scrollH - 1,
-          `HelpModal card clipped at 320px viewport: clientH=${card.clientH}, scrollH=${card.scrollH}`,
+          row.clientH >= row.scrollH - 1,
+          `Settings Help row clipped at 320px viewport: clientH=${row.clientH}, scrollH=${row.scrollH}`,
         );
       }
       assert.ok(
         helpState.bodyScrollH > helpState.bodyClientH && helpState.scrolledTop > 0,
-        `Expected HelpModal body to scroll at 320px viewport: scrollH=${helpState.bodyScrollH}, clientH=${helpState.bodyClientH}, scrolledTop=${helpState.scrolledTop}`,
+        `Expected Settings Help page to scroll at 320px viewport: scrollH=${helpState.bodyScrollH}, clientH=${helpState.bodyClientH}, scrolledTop=${helpState.scrolledTop}`,
       );
     }
   });

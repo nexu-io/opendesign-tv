@@ -150,8 +150,8 @@ export const LeftToolRail: React.FC = () => {
             type="button"
             variant="ghost"
             size="xs"
-            title={isZh ? '帮助' : 'Help'}
-            aria-label={isZh ? '帮助' : 'Help'}
+            title={isZh ? '帮助与反馈' : 'Help & Feedback'}
+            aria-label={isZh ? '帮助与反馈' : 'Help & Feedback'}
             icon={<RiQuestionLine size={15} aria-hidden="true" />}
             onClick={() => {
               trackUiClick('canvas_left_rail', 'open_help');

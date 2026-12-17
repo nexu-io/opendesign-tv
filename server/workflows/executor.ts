@@ -14,7 +14,7 @@ import { reviewKeyframes, type FrameReview, type FrameReviewer } from '../remake
 import { ExecutionReceipt, ExecutionRevision, isGuarded, type ExecutionOptions } from './execution-guard.ts';
 import { MissingProviderCredentialsError, VideoPendingError } from '../providers/errors.ts';
 import { atlasUpscalerId } from '../../shared/atlas-upscaler.ts';
-import { getDefaultNodeDimensions, markDownstreamStale } from '../../shared/canvas-graph.ts';
+import { ensureNonOverlappingLayout, getDefaultNodeDimensions, markDownstreamStale } from '../../shared/canvas-graph.ts';
 import { canonicalizeVideoMode } from '../../shared/model-capabilities.ts';
 import { getAllSelectedPresetIds, hasDelimitedPresetSnippet } from '../../shared/node-presets.ts';
 import {
@@ -3654,12 +3654,14 @@ export class WorkflowExecutor {
       ),
     ]);
 
-    // Reserve preview space using the ratios actually selected by the model bindings.
+    // Reserve space for actual empty card dimensions (images start at 420px wide, audio ~420px tall).
     const gap = 96;
-    const image = getDefaultNodeDimensions('image', imgBinding?.reconciledParams?.aspectRatio ?? aspectRatio);
-    const videos = shotVidBindings.map(binding =>
-      getDefaultNodeDimensions('video', binding?.reconciledParams?.aspectRatio ?? aspectRatio),
-    );
+    const rawImageDim = getDefaultNodeDimensions('image', imgBinding?.reconciledParams?.aspectRatio ?? aspectRatio);
+    const image = { width: Math.max(420, rawImageDim.width), height: Math.max(364, rawImageDim.height) };
+    const videos = shotVidBindings.map(binding => {
+      const vDim = getDefaultNodeDimensions('video', binding?.reconciledParams?.aspectRatio ?? aspectRatio);
+      return { width: Math.max(320, vDim.width), height: Math.max(404, vDim.height) };
+    });
     const audio = getDefaultNodeDimensions('audio');
     const editor = getDefaultNodeDimensions('editor', aspectRatio);
     const hasDialogue = shots.some(shot => shot.dialogue?.trim());
@@ -3812,11 +3814,17 @@ export class WorkflowExecutor {
       });
     }
 
+    const { nodes: laidOutAllNodes } = ensureNonOverlappingLayout(
+      [...canvas.nodes, ...newNodes],
+      [...canvas.edges, ...newEdges],
+      undefined,
+      { newNodeIds: new Set(newNodes.map((n) => n.id)) },
+    );
     const result = await this.withCanvasWriteQueue(projectId, canvasId, async () => {
       const beforeRev = canvas.revision;
       const saved = await revision.write(async expectedRevision => ({
         canvas: await this.store.updateCanvas(projectId, canvasId, {
-          nodes: [...canvas.nodes, ...newNodes],
+          nodes: laidOutAllNodes,
           edges: [...canvas.edges, ...newEdges],
         }, { expectedRevision }),
       }));

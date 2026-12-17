@@ -28,3 +28,15 @@ export function writeSavedAgentWidth(width: number | null): void {
     // ignore storage failures in private browsing
   }
 }
+
+let pendingAgentOpenOriginRect: DOMRect | null = null;
+
+export function setAgentOpenOriginRect(rect: DOMRect | null): void {
+  pendingAgentOpenOriginRect = rect;
+}
+
+export function consumeAgentOpenOriginRect(): DOMRect | null {
+  const rect = pendingAgentOpenOriginRect;
+  pendingAgentOpenOriginRect = null;
+  return rect;
+}

@@ -6,7 +6,6 @@ import RiFileTextLine from 'open-design-ui/icons/file-text-line';
 import RiFilmLine from 'open-design-ui/icons/film-line';
 import RiImageLine from 'open-design-ui/icons/image-line';
 import RiMusic2Line from 'open-design-ui/icons/music-2-line';
-import RiMegaphoneLine from 'open-design-ui/icons/megaphone-line';
 import RiTimelineView from 'open-design-ui/icons/timeline-view';
 import { Button } from 'open-design-ui/button';
 import type { NodeType } from '@shared/types';
@@ -84,14 +83,6 @@ export const LIBTV_NODE_MENU: NodeMenuItem[] = [
     descZh: '角色配音 TTS、音效 SFX 与背景音乐 BGM',
     descEn: 'Voiceover TTS, SFX & BGM generation',
     icon: <RiMusic2Line size={16} aria-hidden="true" />,
-  },
-  {
-    type: 'director',
-    labelZh: 'AI 分镜导演',
-    labelEn: 'AI Storyboard Director',
-    descZh: 'LLM 一键拆解分镜并自动搭建节点流',
-    descEn: 'Break script into shots & auto-wire DAG',
-    icon: <RiMegaphoneLine size={16} aria-hidden="true" />,
   },
 ];
 

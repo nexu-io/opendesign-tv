@@ -697,6 +697,7 @@ export async function createServer(
       description?: string;
       rootDir?: string;
       initialPrompt?: string;
+      skipDirectorNode?: boolean;
       tags?: string[];
     };
 
@@ -715,7 +716,7 @@ export async function createServer(
           tags: body.tags,
         });
 
-    if (body.initialPrompt?.trim() && result.canvas.nodes.length === 0) {
+    if (body.initialPrompt?.trim() && !body.skipDirectorNode && result.canvas.nodes.length === 0) {
       const updated = await store.addNode(result.project.id, result.canvas.id, {
         type: 'director',
         position: { x: 140, y: 140 },
@@ -957,6 +958,21 @@ export async function createServer(
     });
   });
 
+  api.post('/projects/:id/duplicate', async (c) => {
+    const projectId = c.req.param('id');
+    const body = (await c.req.json().catch(() => ({}))) as { name?: string };
+    const result = await store.duplicateProject(projectId, body.name);
+    if (options.enableWatcher !== false) {
+      watcher.watchProject(result.project);
+    }
+    emitEvent({
+      type: 'project:updated',
+      projectId: result.project.id,
+      payload: { project: result.project },
+    });
+    return c.json({ ...result, project: clientProject(result.project) }, 201);
+  });
+
   api.delete('/projects/:id', async (c) => {
     const projectId = c.req.param('id');
     const deleteFiles = c.req.query('deleteFiles') === 'true';
@@ -1180,13 +1196,19 @@ export async function createServer(
     const canvasId = c.req.param('cid');
     const body = (await c.req.json().catch(() => ({}))) as { name?: string };
     const canvas = await store.duplicateCanvas(projectId, canvasId, body.name);
+    const project = await store.getProject(projectId);
     emitEvent({
       type: 'canvas:updated',
       projectId,
       canvasId: canvas.id,
       payload: { canvas },
     });
-    return c.json({ canvas }, 201);
+    emitEvent({
+      type: 'project:updated',
+      projectId,
+      payload: { project },
+    });
+    return c.json({ canvas, project: clientProject(project) }, 201);
   });
 
   api.delete('/projects/:id/canvases/:cid', async (c) => {

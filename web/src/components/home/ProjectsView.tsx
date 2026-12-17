@@ -2,7 +2,9 @@ import { useRef, useState } from 'react';
 import RiAddLine from 'open-design-ui/icons/add-line';
 import RiClapperboardLine from 'open-design-ui/icons/clapperboard-line';
 import RiDeleteBinLine from 'open-design-ui/icons/delete-bin-line';
+import RiFileCopyLine from 'open-design-ui/icons/file-copy-line';
 import RiFolderAddLine from 'open-design-ui/icons/folder-add-line';
+import RiFolderOpenLine from 'open-design-ui/icons/folder-open-line';
 import RiSearchLine from 'open-design-ui/icons/search-line';
 import RiStackLine from 'open-design-ui/icons/stack-line';
 import RiUpload2Line from 'open-design-ui/icons/upload-2-line';
@@ -25,7 +27,9 @@ export function ProjectsView() {
   const locale = useAppStore((s) => s.locale);
   const { projects, busy, handleQuickNew } = useProjectActions();
   const projectsLoaded = useAppStore((s) => s.projectsLoaded);
+  const duplicateProject = useAppStore((s) => s.duplicateProject);
   const deleteProject = useAppStore((s) => s.deleteProject);
+  const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
   const importing = useAppStore(s => s.jobs.find(j => j.kind === 'import' && !j.finishedAt));
   const importProjectZip = useAppStore((s) => s.importProjectZip);
   const openModal = useAppStore((s) => s.openModal);
@@ -262,6 +266,27 @@ export function ProjectsView() {
                 )}
                 <div className="otv-project-actions">
                   <ProjectDownload projectId={p.id} projectLabel={label} />
+                  <IconButton
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    data-testid={`duplicate-project-btn-${p.id}`}
+                    disabled={duplicatingId === p.id}
+                    onClick={() => void (async () => {
+                      setDuplicatingId(p.id);
+                      try {
+                        const copy = await duplicateProject(p.id);
+                        if (copy) {
+                          void navigate(buildWorkspacePath(copy.id, 'canvas', copy.activeCanvasId));
+                        }
+                      } finally {
+                        setDuplicatingId((curr) => (curr === p.id ? null : curr));
+                      }
+                    })()}
+                    title={locale === 'zh-CN' ? '复制项目' : 'Duplicate project'}
+                    aria-label={locale === 'zh-CN' ? `复制项目 ${label}` : `Duplicate project ${label}`}
+                    icon={<RiFileCopyLine size={13} aria-hidden="true" />}
+                  />
                   <IconButton
                     type="button"
                     variant="ghost"

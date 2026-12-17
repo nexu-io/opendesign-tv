@@ -216,7 +216,7 @@
     scale: 1.035;
   }
 
-  :is(.otv-home-view, .adp-starters) .otv-featured-card:not(:hover, :focus-within) .otv-featured-use {
+  :is(.otv-home-view, .adp-starters) .otv-featured-card:not(:hover, :focus-within):not([data-opening='true']) .otv-featured-use {
     translate: 0 6px;
     pointer-events: none;
   }

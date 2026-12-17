@@ -80,6 +80,8 @@ export const AllToolsDrawer: React.FC = () => {
   const openModal = useAppStore((s) => s.openModal);
   const openDirector3D = useAppStore((s) => s.openDirector3D);
   const openVideoEditor = useAppStore((s) => s.openVideoEditor);
+  const setAgentDock = useAppStore((s) => s.setAgentDock);
+  const queueAgentDraft = useAppStore((s) => s.queueAgentDraft);
   const pushToast = useAppStore((s) => s.pushToast);
 
   const [query, setQuery] = useState('');
@@ -262,25 +264,19 @@ export const AllToolsDrawer: React.FC = () => {
   };
 
   const spawnBatchStoryboard = () => {
-    const txt = addNode('text', {
-      position: { x: 120, y: 180 },
-      data: {
-        label: isZh ? '故事灵感' : 'Story Premise',
-        prompt: isZh
-          ? '都市雨夜悬疑短剧：黑色风衣侦探在霓虹巷口发现失踪三年的神秘全息怀表，眼神瞬间震惊。'
-          : 'Neon rain detective discovers a missing holographic pocket watch in a dark alley.',
-      },
+    const activeCanvas = getActiveCanvas();
+    if (!activeProjectId || !activeCanvas) return;
+    setAgentDock('sidebar');
+    queueAgentDraft({
+      projectId: activeProjectId,
+      canvasId: activeCanvas.id,
+      sourceTitle: isZh ? '批量分镜生成' : 'Batch Storyboard',
+      autoFocus: true,
+      prompt: isZh
+        ? '帮我按 9:16 竖屏节奏策划并直接搭好一套 4 镜批量分镜工作流（包含首帧关键帧、动态视频、旁白配音与剪辑合成）：\n故事主题：都市雨夜悬疑短剧，侦探在霓虹巷口发现神秘全息怀表，眼神瞬间震惊。'
+        : 'Build a 4-shot 9:16 vertical storyboard workflow on this canvas (keyframes, motion video, narration audio, and editor stitch): A neon rain detective discovers a missing holographic pocket watch in a dark alley.',
     });
-    const dir = addNode('director', {
-      position: { x: 470, y: 180 },
-      data: {
-        label: isZh ? 'AI 分镜导演台' : 'AI Storyboard Director',
-        model: 'deepseek-ai/deepseek-v4.1-flash',
-        autoCreateWorkflow: true,
-      },
-    });
-    if (txt && dir) connectNodes(txt.id, dir.id);
-    pushToast(isZh ? '已创建分镜批量生成工作流，点击导演台即可拆解' : 'Created batch storyboard workflow', 'success');
+    pushToast(isZh ? '已打开右侧 Agent 并填入分镜批量生成方案' : 'Prepared storyboard batch brief in Agent', 'success');
     closeIfFloating();
   };
 

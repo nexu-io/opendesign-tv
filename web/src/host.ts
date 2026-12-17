@@ -22,6 +22,8 @@ export interface NativePermissionSnapshot {
 interface Preload {
   platform?: ClientPlatform;
   insetLeft?: number;
+  insetRight?: number;
+  titleBarHeight?: number;
   storage?: StorageAction;
   selectFolder?: SelectFolder;
   getAppInfo?: () => Promise<unknown>;
@@ -36,6 +38,8 @@ interface Preload {
   windowMinimize?: () => Promise<void>;
   windowToggleMaximize?: () => Promise<void>;
   windowClose?: () => Promise<void>;
+  getWindowState?: () => Promise<{ isFullScreen?: boolean }>;
+  subscribeWindowState?: (callback: (state: { isFullScreen?: boolean }) => void) => () => void;
   setLocale?: (locale: UiLocale) => Promise<void>;
   setTheme?: (theme: Theme, themeSource?: ThemeSource) => Promise<void>;
   openExternal?: (url: string) => Promise<OpenResult>;
@@ -46,10 +50,22 @@ interface Preload {
   relaunchApp?: () => Promise<void>;
 }
 
+interface WindowControlsOverlayLike {
+  visible?: boolean;
+  getTitlebarAreaRect?: () => { x: number; y: number; width: number; height: number };
+  addEventListener?: (type: 'geometrychange', listener: () => void) => void;
+  removeEventListener?: (type: 'geometrychange', listener: () => void) => void;
+}
+
 interface HostWindow {
   __OPENTV_DESKTOP__?: Preload;
   opentvDesktop?: { selectFolder?: SelectFolder };
-  navigator?: Pick<Navigator, 'platform' | 'userAgent'>;
+  innerWidth?: number;
+  addEventListener?: (type: string, listener: () => void) => void;
+  removeEventListener?: (type: string, listener: () => void) => void;
+  navigator?: Pick<Navigator, 'platform' | 'userAgent'> & {
+    windowControlsOverlay?: WindowControlsOverlayLike;
+  };
 }
 
 // Local extensions. The platform's chrome@1 does not define desktop IPC methods.
@@ -69,6 +85,22 @@ export const windowControls = 'opentv.window@1';
 export const titleBar = 'opentv.titleBar@1';
 export const nativePermissions = 'opentv.nativePermissions@1';
 
+export interface WindowChromeState {
+  overlay: boolean;
+  insetLeft: number;
+  insetRight: number;
+  titleBarHeight: number;
+  isFullScreen: boolean;
+}
+
+export const EMPTY_WINDOW_CHROME: WindowChromeState = {
+  overlay: false,
+  insetLeft: 0,
+  insetRight: 0,
+  titleBarHeight: 0,
+  isFullScreen: false,
+};
+
 export type UpdateReadyAction = 'shown' | 'later' | 'restart';
 // A downloaded and verified desktop update. `dismissed` only hides the notice.
 export interface UpdateReadyState { version: string; dismissed: boolean }
@@ -79,12 +111,12 @@ export function parseUpdateReady(value: unknown): UpdateReadyState | null {
   return typeof version === 'string' && /^v?\d+\.\d+\.\d+[\w.+-]{0,48}$/.test(version) && typeof dismissed === 'boolean'
     ? { version, dismissed } : null;
 }
-
 export interface ProductHost extends UniversalHostBridge {
   available: ShellSdk['available'];
   platform: ClientPlatform;
   surface: 'web' | 'desktop';
   insets?: { paddingLeft?: number; paddingRight?: number };
+  windowChrome?: () => WindowChromeState;
 }
 
 function clientPlatform(nav?: HostWindow['navigator']): ClientPlatform {
@@ -109,8 +141,60 @@ export function createStandaloneHost(win?: HostWindow): ProductHost {
   const select = desktop?.selectFolder ?? win?.opentvDesktop?.selectFolder;
   const platform = desktop?.platform ?? clientPlatform(win?.navigator);
   const insets = desktop
-    ? desktop.platform === 'win32' ? { paddingRight: 138 } : { paddingLeft: desktop.insetLeft ?? 76 }
+    ? platform === 'win32'
+      ? { paddingRight: desktop.insetRight ?? 138 }
+      : { paddingLeft: desktop.insetLeft ?? (platform === 'darwin' ? 76 : 0) }
     : undefined;
+
+  let isFullScreen = false;
+  const computeChromeState = (fullScreen: boolean): WindowChromeState => {
+    if (!desktop || fullScreen) {
+      return { overlay: false, insetLeft: 0, insetRight: 0, titleBarHeight: 0, isFullScreen: fullScreen };
+    }
+    if (platform === 'win32') {
+      const wco = win?.navigator?.windowControlsOverlay;
+      const winWidth = win?.innerWidth ?? 0;
+      if (wco?.visible && typeof wco.getTitlebarAreaRect === 'function' && winWidth > 0) {
+        const rect = wco.getTitlebarAreaRect();
+        if (rect && rect.width > 0 && rect.height > 0) {
+          const insetLeft = Math.max(0, Math.round(rect.x));
+          const insetRight = Math.max(0, Math.round(winWidth - (rect.x + rect.width)));
+          const titleBarHeight = Math.max(36, Math.round(rect.height));
+          if (insetLeft > 0 || insetRight > 0) {
+            return { overlay: true, insetLeft, insetRight, titleBarHeight, isFullScreen: false };
+          }
+        }
+      }
+      const right = Math.max(0, desktop.insetRight ?? 138);
+      return {
+        overlay: right > 0,
+        insetLeft: 0,
+        insetRight: right,
+        titleBarHeight: right > 0 ? (desktop.titleBarHeight ?? 40) : 0,
+        isFullScreen: false,
+      };
+    }
+    if (platform === 'darwin') {
+      const left = Math.max(0, desktop.insetLeft ?? 76);
+      return {
+        overlay: left > 0,
+        insetLeft: left,
+        insetRight: 0,
+        titleBarHeight: left > 0 ? (desktop.titleBarHeight ?? 40) : 0,
+        isFullScreen: false,
+      };
+    }
+    const left = Math.max(0, desktop.insetLeft ?? 0);
+    const right = Math.max(0, desktop.insetRight ?? 0);
+    const overlay = left > 0 || right > 0;
+    return {
+      overlay,
+      insetLeft: left,
+      insetRight: right,
+      titleBarHeight: overlay ? (desktop.titleBarHeight ?? 40) : 0,
+      isFullScreen: false,
+    };
+  };
 
   const providers: Provider[] = [];
   // Electron calls flushCanvasSaves before showing its native discard dialog.
@@ -121,7 +205,16 @@ export function createStandaloneHost(win?: HostWindow): ProductHost {
   }
   const { getAppInfo, setLocale, setTheme, openExternal, subscribeMenuActions } = desktop ?? {};
   if (typeof select === 'function') providers.push({ id: folder, methods: { selectFolder: async () => hostOk(await select()) } });
-  if (insets) providers.push({ id: titleBar, methods: { getInsets: () => hostOk(insets) } });
+  if (insets) {
+    providers.push({
+      id: titleBar,
+      methods: {
+        getInsets: () => hostOk(insets),
+        getChromeState: () => hostOk(computeChromeState(isFullScreen)),
+      },
+      events: ['change'],
+    });
+  }
   const switchEnvironment = desktop?.switchApiEnvironment;
   if (switchEnvironment) {
     providers.push({
@@ -256,6 +349,7 @@ export function createStandaloneHost(win?: HostWindow): ProductHost {
 
   return {
     platform, insets, surface: desktop ? 'desktop' : 'web',
+    windowChrome: () => computeChromeState(isFullScreen),
     info: async () => ({
       // A legacy folder picker alone does not establish a desktop surface.
       hostKind: desktop ? 'electron' : 'web',
@@ -280,6 +374,68 @@ export function createStandaloneHost(win?: HostWindow): ProductHost {
       }
     },
     subscribe(id, event, callback) {
+      if (id === titleBar && event === 'change') {
+        if (!desktop) return noop;
+        let disposed = false;
+        let current = computeChromeState(isFullScreen);
+        const emit = () => {
+          if (disposed) return;
+          const next = computeChromeState(isFullScreen);
+          if (
+            next.overlay !== current.overlay ||
+            next.insetLeft !== current.insetLeft ||
+            next.insetRight !== current.insetRight ||
+            next.titleBarHeight !== current.titleBarHeight ||
+            next.isFullScreen !== current.isFullScreen
+          ) {
+            current = next;
+            callback(next);
+          }
+        };
+        let unsubWinState: (() => void) | undefined;
+        try {
+          unsubWinState = desktop.subscribeWindowState?.((state) => {
+            isFullScreen = Boolean(state?.isFullScreen);
+            emit();
+          });
+        } catch {
+          unsubWinState = undefined;
+        }
+        try {
+          void desktop.getWindowState?.().then((state) => {
+            if (disposed) return;
+            isFullScreen = Boolean(state?.isFullScreen);
+            emit();
+          }).catch(() => undefined);
+        } catch {
+          // Ignore preload invocation errors.
+        }
+        const wco = platform === 'win32' ? win?.navigator?.windowControlsOverlay : undefined;
+        const onGeometryChange = () => emit();
+        const onResize = () => {
+          if (wco?.visible) emit();
+        };
+        if (wco && typeof wco.addEventListener === 'function') {
+          wco.addEventListener('geometrychange', onGeometryChange);
+        }
+        if (platform === 'win32' && typeof win?.addEventListener === 'function') {
+          win.addEventListener('resize', onResize);
+        }
+        return () => {
+          disposed = true;
+          try {
+            unsubWinState?.();
+          } catch {
+            // Ignore unsubscribe errors.
+          }
+          if (wco && typeof wco.removeEventListener === 'function') {
+            wco.removeEventListener('geometrychange', onGeometryChange);
+          }
+          if (platform === 'win32' && typeof win?.removeEventListener === 'function') {
+            win.removeEventListener('resize', onResize);
+          }
+        };
+      }
       try {
         if (id === appUpdates && event === 'checking' && checkForUpdates) return subscribeUpdateChecking?.(callback) ?? noop;
         if (id === appUpdates && event === 'ready' && checkForUpdates && updateReadyAction) {
@@ -291,6 +447,25 @@ export function createStandaloneHost(win?: HostWindow): ProductHost {
         return noop;
       }
     },
+  };
+}
+
+export function readWindowChrome(host: ProductHost = getHost()): WindowChromeState {
+  if (!host.available(titleBar) || host.surface !== 'desktop') {
+    return EMPTY_WINDOW_CHROME;
+  }
+  if (typeof host.windowChrome === 'function') {
+    return host.windowChrome();
+  }
+  const insetLeft = Math.max(0, host.insets?.paddingLeft ?? 0);
+  const insetRight = Math.max(0, host.insets?.paddingRight ?? 0);
+  const overlay = insetLeft > 0 || insetRight > 0;
+  return {
+    overlay,
+    insetLeft,
+    insetRight,
+    titleBarHeight: overlay ? 40 : 0,
+    isFullScreen: false,
   };
 }
 

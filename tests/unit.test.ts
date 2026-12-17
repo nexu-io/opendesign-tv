@@ -904,4 +904,174 @@ describe('OpenDesign TV Stage B Unit Tests', () => {
     assert.equal(listedAssets.length, 1, 'thumbnail cover should not pollute listProjectAssets');
     assert.equal(listedAssets[0]?.kind, 'video');
   });
+
+  it('skips spawning a stray director node on POST /api/projects when skipDirectorNode is true', async () => {
+    const root = await makeTempDir('opentv-skip-director-');
+    const handle = await createServer({
+      projectsDir: path.join(root, 'projects'),
+      configPath: path.join(root, 'config.json'),
+      enableWatcher: false,
+    });
+    try {
+      const { url } = await handle.listen(0);
+      const skippedRes = await fetch(`${url}/api/projects`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: 'Agent Remix Project',
+          initialPrompt: 'Remix prompt intended for right-side Agent',
+          skipDirectorNode: true,
+        }),
+      });
+      assert.equal(skippedRes.status, 201);
+      const skippedBody = (await skippedRes.json()) as { canvas: { nodes: unknown[] } };
+      assert.equal(skippedBody.canvas.nodes.length, 0);
+
+      const legacyRes = await fetch(`${url}/api/projects`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: 'Legacy Director Project',
+          initialPrompt: 'Legacy prompt creating director node',
+        }),
+      });
+      assert.equal(legacyRes.status, 201);
+      const legacyBody = (await legacyRes.json()) as { canvas: { nodes: Array<{ type: string }> } };
+      assert.equal(legacyBody.canvas.nodes.length, 1);
+      assert.equal(legacyBody.canvas.nodes[0]?.type, 'director');
+    } finally {
+      await handle.close();
+    }
+  });
+
+  it('duplicates a canvas within the same project and duplicates an entire project cleanly', async () => {
+    const root = await makeTempDir('opentv-duplicate-');
+    const projectsDir = path.join(root, 'projects');
+    const handle = await createServer({
+      projectsDir,
+      configPath: path.join(root, 'config.json'),
+      enableWatcher: false,
+    });
+    try {
+      const { url } = await handle.listen(0);
+      const createRes = await fetch(`${url}/api/projects`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'Source Film Project', kind: 'short-drama', aspectRatio: '9:16' }),
+      });
+      assert.equal(createRes.status, 201);
+      const { project, canvas } = (await createRes.json()) as {
+        project: { id: string; rootDir: string };
+        canvas: { id: string; revision: string };
+      };
+
+      // Upload an asset via the job-backed endpoint + save canvas nodes with transient states
+      const form = new FormData();
+      form.append('file', new Blob([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], { type: 'image/png' }), 'poster.png');
+      const { asset } = await pollJob<{ asset: { relativePath: string } }>(
+        async (route, init) => {
+          const response = await fetch(`${url}/api${route}`, init);
+          assert.equal(response.status, init.method === 'POST' ? 202 : 200);
+          return response.json();
+        },
+        `/projects/${encodeURIComponent(project.id)}/assets`,
+        { method: 'POST', body: form },
+      );
+
+      const saveRes = await fetch(`${url}/api/projects/${encodeURIComponent(project.id)}/canvases/${encodeURIComponent(canvas.id)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nodes: [
+            {
+              id: 'img-1',
+              type: 'image',
+              position: { x: 100, y: 100 },
+              data: {
+                label: 'Hero Still',
+                nodeType: 'image',
+                status: 'running',
+                lastJobId: 'stale-job-1',
+                errorMessage: 'transient',
+                prompt: 'Cyberpunk hero portrait',
+                outputAssets: [{ kind: 'image', relativePath: asset.relativePath, name: 'poster.png' }],
+              },
+            },
+            {
+              id: 'vid-1',
+              type: 'video',
+              position: { x: 600, y: 100 },
+              data: {
+                label: 'Hero Video',
+                nodeType: 'video',
+                status: 'error',
+                lastJobId: 'stale-job-2',
+                errorMessage: 'failed run',
+              },
+            },
+          ],
+          edges: [{ id: 'e-1', source: 'img-1', target: 'vid-1' }],
+        }),
+      });
+      assert.equal(saveRes.status, 200);
+
+      // 1) Duplicate canvas inside same project
+      const dupCanvasRes = await fetch(
+        `${url}/api/projects/${encodeURIComponent(project.id)}/canvases/${encodeURIComponent(canvas.id)}/duplicate`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({}),
+        },
+      );
+      assert.equal(dupCanvasRes.status, 201);
+      const dupCanvasBody = (await dupCanvasRes.json()) as {
+        canvas: { id: string; name: string; nodes: unknown[]; edges: unknown[] };
+        project: { canvases: Array<{ id: string }> };
+      };
+      assert.notEqual(dupCanvasBody.canvas.id, canvas.id);
+      assert.equal(dupCanvasBody.canvas.name, '画布 1 副本');
+      assert.equal(dupCanvasBody.canvas.nodes.length, 2);
+      assert.equal(dupCanvasBody.canvas.edges.length, 1);
+      assert.equal(dupCanvasBody.project.canvases.length, 2);
+
+      // Tag the source project as an adaptation to verify duplication strips the adaptation marker
+      await handle.store.updateProject(project.id, { tags: ['adaptation', 'cyberpunk'] });
+
+      // 2) Duplicate whole project
+      const dupProjRes = await fetch(`${url}/api/projects/${encodeURIComponent(project.id)}/duplicate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      assert.equal(dupProjRes.status, 201);
+      const dupProjBody = (await dupProjRes.json()) as {
+        project: { id: string; name: string; totalCostUsd: number; rootDir: string; tags?: string[]; adaptationMeta?: unknown; canvases: Array<{ id: string }> };
+        canvas: { projectId: string; nodes: Array<{ id: string; data: { status: string; lastJobId?: string; errorMessage?: string } }>; edges: unknown[] };
+      };
+      assert.notEqual(dupProjBody.project.id, project.id);
+      assert.equal(dupProjBody.project.name, 'Source Film Project 副本');
+      assert.equal(dupProjBody.project.totalCostUsd, 0);
+      assert.deepEqual(dupProjBody.project.tags, ['cyberpunk']);
+      assert.equal(dupProjBody.project.adaptationMeta, undefined);
+      assert.equal(dupProjBody.project.canvases.length, 2);
+      assert.equal(dupProjBody.canvas.projectId, dupProjBody.project.id);
+      assert.equal(dupProjBody.canvas.nodes.length, 2);
+      assert.equal(dupProjBody.canvas.edges.length, 1);
+
+      const imgNode = dupProjBody.canvas.nodes.find((n) => n.id === 'img-1')!;
+      const vidNode = dupProjBody.canvas.nodes.find((n) => n.id === 'vid-1')!;
+      assert.equal(imgNode.data.status, 'completed');
+      assert.equal(imgNode.data.lastJobId, undefined);
+      assert.equal(imgNode.data.errorMessage, undefined);
+      assert.equal(vidNode.data.status, 'idle');
+
+      // Copied asset file exists independently in duplicated project directory
+      const copiedAssetPath = path.join(dupProjBody.project.rootDir, asset.relativePath);
+      const copiedStat = await stat(copiedAssetPath);
+      assert.ok(copiedStat.size > 0);
+    } finally {
+      await handle.close();
+    }
+  });
 });

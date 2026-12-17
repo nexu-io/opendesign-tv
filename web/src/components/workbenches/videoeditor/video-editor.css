@@ -17,8 +17,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--od-space-12);
-  height: 52px;
-  padding: 0 var(--od-space-16);
+  height: 46px;
+  padding: 0 calc(var(--otv-win-inset-right, 0px) + var(--od-space-16)) 0 calc(var(--otv-win-inset-left, 0px) + var(--od-space-16));
   background: var(--otv-surface-1);
   border-bottom: 1px solid var(--otv-border);
   flex-shrink: 0;
@@ -27,11 +27,13 @@
 }
 
 .otv-ve-header button,
+.otv-ve-header a,
 .otv-ve-header input,
 .otv-ve-header select,
-.otv-ve-header a,
 .otv-ve-header [role='button'],
-.otv-ve-header [role='tab'] {
+.otv-ve-header [role='tab'],
+.otv-ve-header .otv-ve-seg-group,
+.otv-ve-header .otv-popover {
   -webkit-app-region: no-drag;
 }
 
@@ -1469,6 +1471,10 @@
 @media (max-width: 1240px) {
   .otv-ve-save-pill span {
     display: none;
+  }
+
+  .otv-ve-node-badge {
+    max-width: 140px;
   }
 }
 

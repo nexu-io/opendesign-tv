@@ -14,40 +14,19 @@
   background: var(--otv-text-2);
 }
 
-.otv-port-ch-text {
+.otv-port-ch-text,
+.otv-port-ch-image,
+.otv-port-ch-video,
+.otv-port-ch-audio {
   color: var(--otv-text-2);
   border-color: var(--otv-border);
 }
 
-.otv-port-ch-image {
-  color: var(--otv-accent);
-  border-color: var(--otv-accent);
-}
-
-.otv-port-ch-video {
-  color: var(--otv-cyan);
-  border-color: var(--otv-cyan);
-}
-
-.otv-port-ch-audio {
-  color: var(--otv-gold);
-  border-color: var(--otv-gold);
-}
-
-.otv-port-dot.otv-port-ch-text {
-  background: var(--otv-text-2);
-}
-
-.otv-port-dot.otv-port-ch-image {
-  background: var(--otv-accent);
-}
-
-.otv-port-dot.otv-port-ch-video {
-  background: var(--otv-cyan);
-}
-
+.otv-port-dot.otv-port-ch-text,
+.otv-port-dot.otv-port-ch-image,
+.otv-port-dot.otv-port-ch-video,
 .otv-port-dot.otv-port-ch-audio {
-  background: var(--otv-gold);
+  background: var(--otv-text-2);
 }
 
 /* ==================== Multi-Port Handles Inside .otv-node ==================== */
@@ -99,62 +78,30 @@
   z-index: 7;
 }
 
-.otv-node .otv-handle-port.otv-port-ch-text.react-flow__handle:hover {
+.otv-node .otv-handle-port.otv-port-ch-text.react-flow__handle:hover,
+.otv-node .otv-handle-port.otv-port-ch-image.react-flow__handle:hover,
+.otv-node .otv-handle-port.otv-port-ch-video.react-flow__handle:hover,
+.otv-node .otv-handle-port.otv-port-ch-audio.react-flow__handle:hover {
   background: var(--otv-cta-bg);
   border-color: var(--otv-cta-bg);
   color: var(--otv-cta-text);
-}
-
-.otv-node .otv-handle-port.otv-port-ch-image.react-flow__handle:hover {
-  background: var(--otv-accent);
-  border-color: var(--otv-accent);
-  color: var(--otv-text-on-accent);
-}
-
-.otv-node .otv-handle-port.otv-port-ch-video.react-flow__handle:hover {
-  background: var(--otv-cyan);
-  border-color: var(--otv-cyan);
-  color: var(--otv-text-on-accent);
-}
-
-.otv-node .otv-handle-port.otv-port-ch-audio.react-flow__handle:hover {
-  background: var(--otv-gold);
-  border-color: var(--otv-gold);
-  color: var(--otv-text-inverse);
 }
 
 .otv-node .otv-handle-port.compatible.react-flow__handle {
   opacity: 1;
   z-index: 6;
   animation: otv-port-pulse 1.1s ease-in-out infinite;
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--otv-accent) 20%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--od-strong) 20%, transparent);
 }
 
-.otv-node .otv-handle-port.otv-port-ch-text.compatible.react-flow__handle {
-  border-color: var(--otv-focus);
-  color: var(--otv-text-1);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--otv-focus) 20%, transparent);
-}
-
-.otv-node .otv-handle-port.otv-port-ch-image.compatible.react-flow__handle {
-  background: var(--otv-accent-soft);
-  border-color: var(--otv-accent);
-  color: var(--otv-accent);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--otv-accent) 20%, transparent);
-}
-
-.otv-node .otv-handle-port.otv-port-ch-video.compatible.react-flow__handle {
-  background: var(--otv-cyan-soft);
-  border-color: var(--otv-cyan);
-  color: var(--otv-cyan);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--otv-cyan) 20%, transparent);
-}
-
+.otv-node .otv-handle-port.otv-port-ch-text.compatible.react-flow__handle,
+.otv-node .otv-handle-port.otv-port-ch-image.compatible.react-flow__handle,
+.otv-node .otv-handle-port.otv-port-ch-video.compatible.react-flow__handle,
 .otv-node .otv-handle-port.otv-port-ch-audio.compatible.react-flow__handle {
-  background: var(--otv-gold-soft);
-  border-color: var(--otv-gold);
-  color: var(--otv-gold);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--otv-gold) 20%, transparent);
+  background: var(--otv-surface-2);
+  border-color: var(--od-strong);
+  color: var(--otv-text-1);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--od-strong) 20%, transparent);
 }
 
 .otv-node .otv-handle-port.incompatible.react-flow__handle {
@@ -166,24 +113,12 @@
   z-index: 6;
 }
 
-.otv-node .otv-handle-port.otv-port-ch-text.otv-handle-pending.react-flow__handle {
-  border-color: var(--otv-focus);
-  color: var(--otv-text-1);
-}
-
-.otv-node .otv-handle-port.otv-port-ch-image.otv-handle-pending.react-flow__handle {
-  border-color: var(--otv-accent);
-  color: var(--otv-accent);
-}
-
-.otv-node .otv-handle-port.otv-port-ch-video.otv-handle-pending.react-flow__handle {
-  border-color: var(--otv-cyan);
-  color: var(--otv-cyan);
-}
-
+.otv-node .otv-handle-port.otv-port-ch-text.otv-handle-pending.react-flow__handle,
+.otv-node .otv-handle-port.otv-port-ch-image.otv-handle-pending.react-flow__handle,
+.otv-node .otv-handle-port.otv-port-ch-video.otv-handle-pending.react-flow__handle,
 .otv-node .otv-handle-port.otv-port-ch-audio.otv-handle-pending.react-flow__handle {
-  border-color: var(--otv-gold);
-  color: var(--otv-gold);
+  border-color: var(--od-strong);
+  color: var(--otv-text-1);
 }
 
 .otv-handle-zone {
@@ -309,7 +244,7 @@
   border-color: color-mix(in srgb, var(--otv-text-1) 20%, transparent);
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--otv-text-1) 20%, transparent),
-    0 0 22px color-mix(in srgb, var(--otv-cyan) 20%, transparent),
+    0 0 22px color-mix(in srgb, var(--otv-text-1) 14%, transparent),
     var(--otv-shadow-md);
 }
 
@@ -332,11 +267,11 @@
   background: conic-gradient(
     from var(--otv-glow-angle),
     transparent 0deg 210deg,
-    color-mix(in srgb, var(--otv-cyan) 20%, transparent) 250deg,
-    var(--otv-cyan) 285deg,
+    color-mix(in srgb, var(--otv-text-1) 20%, transparent) 250deg,
+    var(--otv-text-2) 285deg,
     var(--otv-text-1) 310deg,
-    var(--otv-cyan) 335deg,
-    color-mix(in srgb, var(--otv-cyan) 20%, transparent) 350deg,
+    var(--otv-text-2) 335deg,
+    color-mix(in srgb, var(--otv-text-1) 20%, transparent) 350deg,
     transparent 360deg
   );
   -webkit-mask:
@@ -785,78 +720,43 @@
   padding: var(--od-space-4) var(--od-space-6) var(--od-space-2);
 }
 
-/* ==================== Semantic Edges & Label Pills ==================== */
+/* ==================== Semantic Edges & Label Pills (Monochrome) ==================== */
 .otv-flow-wrap .react-flow__edge-path.otv-semantic-edge-path {
-  stroke-width: 1.75;
+  stroke: var(--otv-edge-stroke);
+  stroke-width: 1.5;
+  opacity: 0.9;
   transition: stroke 140ms ease, stroke-width 140ms ease, opacity 140ms ease;
 }
 
-.otv-flow-wrap .react-flow__edge-path.otv-edge-ch-text {
-  stroke: var(--otv-edge-stroke);
-}
-
-.otv-flow-wrap .react-flow__edge-path.otv-edge-ch-image {
-  stroke: var(--otv-accent);
-  opacity: 0.78;
-}
-
-.otv-flow-wrap .react-flow__edge-path.otv-edge-ch-video {
-  stroke: var(--otv-cyan);
-  opacity: 0.82;
-}
-
+.otv-flow-wrap .react-flow__edge-path.otv-edge-ch-text,
+.otv-flow-wrap .react-flow__edge-path.otv-edge-ch-image,
+.otv-flow-wrap .react-flow__edge-path.otv-edge-ch-video,
 .otv-flow-wrap .react-flow__edge-path.otv-edge-ch-audio {
-  stroke: var(--otv-gold);
-  opacity: 0.85;
+  stroke: var(--otv-edge-stroke);
+  opacity: 0.9;
 }
 
-.otv-flow-wrap .react-flow__edge:hover .react-flow__edge-path.otv-semantic-edge-path,
+.otv-flow-wrap .react-flow__edge:hover .react-flow__edge-path.otv-semantic-edge-path {
+  stroke: var(--otv-edge-stroke-hover);
+  stroke-width: 2;
+  opacity: 1;
+}
+
 .otv-flow-wrap .react-flow__edge.selected .react-flow__edge-path.otv-semantic-edge-path,
 .otv-flow-wrap .react-flow__edge.animated .react-flow__edge-path.otv-semantic-edge-path {
+  stroke: var(--otv-edge-stroke-active);
   stroke-width: 2.25;
   opacity: 1;
 }
 
-.otv-flow-wrap .react-flow__edge.selected .react-flow__edge-path.otv-edge-ch-text,
-.otv-flow-wrap .react-flow__edge.animated .react-flow__edge-path.otv-edge-ch-text {
-  stroke: var(--otv-accent);
-}
-
-.otv-flow-wrap .react-flow__edge.selected .react-flow__edge-path.otv-edge-ch-image,
-.otv-flow-wrap .react-flow__edge.animated .react-flow__edge-path.otv-edge-ch-image {
-  stroke: var(--otv-accent);
-}
-
-.otv-flow-wrap .react-flow__edge.selected .react-flow__edge-path.otv-edge-ch-video,
-.otv-flow-wrap .react-flow__edge.animated .react-flow__edge-path.otv-edge-ch-video {
-  stroke: var(--otv-cyan);
-}
-
-.otv-flow-wrap .react-flow__edge.selected .react-flow__edge-path.otv-edge-ch-audio,
-.otv-flow-wrap .react-flow__edge.animated .react-flow__edge-path.otv-edge-ch-audio {
-  stroke: var(--otv-gold);
-}
-
-.otv-flow-wrap .react-flow__connection-path {
-  fill: none;
-  stroke: var(--otv-edge-stroke);
-  stroke-width: 1.75;
-}
-
-.otv-flow-wrap[data-connect-channel='text'] .react-flow__connection-path {
-  stroke: var(--otv-edge-stroke);
-}
-
-.otv-flow-wrap[data-connect-channel='image'] .react-flow__connection-path {
-  stroke: var(--otv-accent);
-}
-
-.otv-flow-wrap[data-connect-channel='video'] .react-flow__connection-path {
-  stroke: var(--otv-cyan);
-}
-
+.otv-flow-wrap .react-flow__connection-path,
+.otv-flow-wrap[data-connect-channel='text'] .react-flow__connection-path,
+.otv-flow-wrap[data-connect-channel='image'] .react-flow__connection-path,
+.otv-flow-wrap[data-connect-channel='video'] .react-flow__connection-path,
 .otv-flow-wrap[data-connect-channel='audio'] .react-flow__connection-path {
-  stroke: var(--otv-gold);
+  fill: none;
+  stroke: var(--otv-edge-stroke-hover);
+  stroke-width: 1.75;
 }
 
 .otv-pending-connection-layer {
@@ -870,48 +770,24 @@
   z-index: 1001;
 }
 
-.otv-pending-connection-path {
+.otv-pending-connection-path,
+.otv-pending-connection-path.otv-edge-ch-text,
+.otv-pending-connection-path.otv-edge-ch-image,
+.otv-pending-connection-path.otv-edge-ch-video,
+.otv-pending-connection-path.otv-edge-ch-audio {
   fill: none;
-  stroke: var(--otv-edge-stroke);
+  stroke: var(--otv-edge-stroke-hover);
   stroke-width: 1.75;
 }
 
-.otv-pending-connection-path.otv-edge-ch-text {
-  stroke: var(--otv-edge-stroke);
-}
-
-.otv-pending-connection-path.otv-edge-ch-image {
-  stroke: var(--otv-accent);
-}
-
-.otv-pending-connection-path.otv-edge-ch-video {
-  stroke: var(--otv-cyan);
-}
-
-.otv-pending-connection-path.otv-edge-ch-audio {
-  stroke: var(--otv-gold);
-}
-
-.otv-pending-connection-dot {
-  fill: var(--otv-edge-stroke);
+.otv-pending-connection-dot,
+.otv-pending-connection-dot.otv-edge-ch-text,
+.otv-pending-connection-dot.otv-edge-ch-image,
+.otv-pending-connection-dot.otv-edge-ch-video,
+.otv-pending-connection-dot.otv-edge-ch-audio {
+  fill: var(--otv-edge-stroke-active);
   stroke: var(--otv-canvas-bg);
   stroke-width: 1.5;
-}
-
-.otv-pending-connection-dot.otv-edge-ch-text {
-  fill: var(--otv-edge-stroke);
-}
-
-.otv-pending-connection-dot.otv-edge-ch-image {
-  fill: var(--otv-accent);
-}
-
-.otv-pending-connection-dot.otv-edge-ch-video {
-  fill: var(--otv-cyan);
-}
-
-.otv-pending-connection-dot.otv-edge-ch-audio {
-  fill: var(--otv-gold);
 }
 
 @keyframes otv-edge-flow {
@@ -924,10 +800,18 @@
 }
 
 .otv-connection-flow-overlay,
-.otv-edge-flow-overlay {
+.otv-edge-flow-overlay,
+.otv-flow-wrap[data-connect-channel='text'] .otv-connection-flow-overlay,
+.otv-edge-flow-overlay.otv-edge-ch-text,
+.otv-flow-wrap[data-connect-channel='image'] .otv-connection-flow-overlay,
+.otv-edge-flow-overlay.otv-edge-ch-image,
+.otv-flow-wrap[data-connect-channel='video'] .otv-connection-flow-overlay,
+.otv-edge-flow-overlay.otv-edge-ch-video,
+.otv-flow-wrap[data-connect-channel='audio'] .otv-connection-flow-overlay,
+.otv-edge-flow-overlay.otv-edge-ch-audio {
   fill: none;
-  stroke: var(--otv-cyan);
-  stroke-width: 2.2;
+  stroke: var(--otv-edge-flow);
+  stroke-width: 2;
   stroke-linecap: round;
   stroke-dasharray: 16 44;
   pointer-events: none;
@@ -936,26 +820,6 @@
 
 .otv-connection-flow-overlay.is-reverse {
   animation-direction: reverse;
-}
-
-.otv-flow-wrap[data-connect-channel='text'] .otv-connection-flow-overlay,
-.otv-edge-flow-overlay.otv-edge-ch-text {
-  stroke: var(--otv-cyan);
-}
-
-.otv-flow-wrap[data-connect-channel='image'] .otv-connection-flow-overlay,
-.otv-edge-flow-overlay.otv-edge-ch-image {
-  stroke: var(--otv-accent);
-}
-
-.otv-flow-wrap[data-connect-channel='video'] .otv-connection-flow-overlay,
-.otv-edge-flow-overlay.otv-edge-ch-video {
-  stroke: var(--otv-cyan);
-}
-
-.otv-flow-wrap[data-connect-channel='audio'] .otv-connection-flow-overlay,
-.otv-edge-flow-overlay.otv-edge-ch-audio {
-  stroke: var(--otv-gold);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1040,20 +904,14 @@
 
 .otv-edge-label-pill.otv-edge-pill-ch-image.selected,
 .otv-edge-label-pill.otv-edge-pill-ch-image.hovered,
-.otv-edge-label-pill.otv-edge-pill-ch-image:hover {
-  border-color: var(--otv-accent);
-}
-
+.otv-edge-label-pill.otv-edge-pill-ch-image:hover,
 .otv-edge-label-pill.otv-edge-pill-ch-video.selected,
 .otv-edge-label-pill.otv-edge-pill-ch-video.hovered,
-.otv-edge-label-pill.otv-edge-pill-ch-video:hover {
-  border-color: var(--otv-cyan);
-}
-
+.otv-edge-label-pill.otv-edge-pill-ch-video:hover,
 .otv-edge-label-pill.otv-edge-pill-ch-audio.selected,
 .otv-edge-label-pill.otv-edge-pill-ch-audio.hovered,
 .otv-edge-label-pill.otv-edge-pill-ch-audio:hover {
-  border-color: var(--otv-gold);
+  border-color: var(--otv-edge-label-border);
 }
 
 .react-flow__edge:hover .otv-edge-label-pill .otv-edge-delete-btn,

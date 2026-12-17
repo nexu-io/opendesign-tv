@@ -156,11 +156,12 @@
 /* ==================== EMPTY STATE ==================== */
 
 .otv-agent-empty-title {
-  margin-left: var(--od-space-8);
+  margin-left: 0;
   font-size: var(--od-text-md);
   font-weight: 600;
   color: var(--otv-text-1);
   line-height: 1.35;
+  text-align: center;
 }
 
 .otv-agent-empty-desc {
@@ -204,17 +205,21 @@
   flex: 1 1 auto;
 }
 
-.otv-agent-prompt-dot {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--otv-text-3);
+.otv-agent-prompt-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--otv-radius-xs);
+  background: var(--otv-surface-2);
+  color: var(--otv-text-2);
   flex-shrink: 0;
-  transition: background 120ms ease;
+  transition: background var(--od-duration-fast) ease, color var(--od-duration-fast) ease;
 }
 
-.otv-agent-prompt-card:hover .otv-agent-prompt-dot {
-  background: var(--otv-text-1);
+.otv-agent-prompt-card:hover .otv-agent-prompt-icon {
+  color: var(--otv-text-1);
 }
 
 .otv-agent-prompt-title {
@@ -3637,7 +3642,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--od-space-20);
+  padding: max(var(--od-space-20), var(--otv-win-safe-top, 0px)) var(--od-space-20) var(--od-space-20);
 }
 
 .otv-file-modal {
@@ -3926,4 +3931,24 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--od-space-4);
+}
+
+.otv-composer-draft-notice {
+  display: flex;
+  align-items: center;
+  gap: var(--od-space-6);
+  padding: var(--od-space-6) var(--od-space-10);
+  margin: var(--od-space-6) var(--od-space-6) 0;
+  border-radius: var(--otv-radius-sm);
+  background: var(--otv-surface-2);
+  color: var(--otv-text-2);
+  font-size: var(--od-text-xs);
+}
+
+.otv-composer-draft-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

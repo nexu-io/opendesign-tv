@@ -159,7 +159,12 @@
   --otv-border: var(--od-border);
   --otv-border-subtle: color-mix(in srgb, var(--od-border) 55%, transparent);
   --otv-node-selected: color-mix(in srgb, var(--od-strong) 88%, var(--od-bg));
-  --otv-edge-stroke: var(--od-border-strong);
+  --otv-edge-stroke: color-mix(in srgb, var(--od-strong) 34%, transparent);
+  --otv-edge-stroke-hover: color-mix(in srgb, var(--od-strong) 68%, transparent);
+  --otv-edge-stroke-active: var(--od-strong);
+  --otv-edge-flow: var(--od-strong);
+  --otv-edge-label-bg: var(--otv-surface-1);
+  --otv-edge-label-border: color-mix(in srgb, var(--od-strong) 18%, transparent);
   --otv-focus: var(--od-focus);
   --otv-scrollbar-thumb: color-mix(in srgb, var(--od-border-strong) 55%, transparent);
   --otv-scrollbar-thumb-hover: color-mix(in srgb, var(--od-border-strong) 80%, transparent);
@@ -171,12 +176,67 @@
     var(--color-brand-gradient-from, var(--od-accent)) 0%,
     var(--color-brand-gradient-to, var(--od-success)) 100%
   );
+  /* Creative Agent swirling bubble orb & hero badge (purely token-derived) */
+  --otv-orb-base: radial-gradient(
+    circle at 32% 28%,
+    color-mix(in srgb, var(--od-neutral-n0) 92%, var(--od-tag-1)) 0%,
+    var(--od-tag-1) 34%,
+    var(--od-info) 74%,
+    color-mix(in srgb, var(--od-tag-3) 34%, var(--od-info)) 100%
+  );
+  --otv-orb-swirl: conic-gradient(
+    from 20deg at 50% 50%,
+    color-mix(in srgb, var(--od-tag-1) 92%, transparent) 0deg,
+    color-mix(in srgb, var(--od-tag-2) 86%, transparent) 68deg,
+    color-mix(in srgb, var(--od-neutral-n0) 82%, transparent) 128deg,
+    color-mix(in srgb, var(--od-info) 92%, transparent) 205deg,
+    color-mix(in srgb, var(--od-tag-3) 76%, transparent) 280deg,
+    color-mix(in srgb, var(--od-tag-1) 92%, transparent) 360deg
+  );
+  --otv-orb-bubble: radial-gradient(
+    circle at 38% 36%,
+    color-mix(in srgb, var(--od-neutral-n0) 86%, transparent) 0%,
+    color-mix(in srgb, var(--od-tag-1) 52%, transparent) 34%,
+    transparent 68%
+  );
+  --otv-orb-gloss:
+    radial-gradient(
+      64% 48% at 32% 22%,
+      color-mix(in srgb, var(--od-neutral-n0) 78%, transparent) 0%,
+      color-mix(in srgb, var(--od-neutral-n0) 24%, transparent) 52%,
+      transparent 100%
+    ),
+    radial-gradient(
+      85% 85% at 50% 50%,
+      transparent 66%,
+      color-mix(in srgb, var(--od-neutral-n11) 18%, transparent) 100%
+    );
+  --otv-orb-shadow:
+    inset 0 1px 2px color-mix(in srgb, var(--od-neutral-n0) 65%, transparent),
+    0 4px 14px -2px color-mix(in srgb, var(--od-info) 44%, transparent),
+    0 0 10px color-mix(in srgb, var(--od-tag-1) 34%, transparent);
+  --otv-orb-shadow-hover:
+    inset 0 1px 2px color-mix(in srgb, var(--od-neutral-n0) 80%, transparent),
+    0 6px 18px -2px color-mix(in srgb, var(--od-info) 58%, transparent),
+    0 0 16px color-mix(in srgb, var(--od-tag-1) 52%, transparent);
+  --otv-agent-hero-bg:
+    radial-gradient(
+      90% 80% at 24% 18%,
+      color-mix(in srgb, var(--od-neutral-n0) 42%, transparent) 0%,
+      transparent 62%
+    ),
+    linear-gradient(145deg, var(--od-tag-1) 0%, var(--od-info) 100%);
+  --otv-agent-hero-ink: var(--od-neutral-n0);
+  --otv-agent-hero-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--od-neutral-n0) 48%, transparent),
+    0 8px 20px -6px color-mix(in srgb, var(--od-info) 48%, transparent),
+    0 2px 6px color-mix(in srgb, var(--od-tag-1) 24%, transparent);
   --otv-grad-banner: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--color-brand-gradient-to, var(--od-success)) 14%, var(--otv-surface-1)) 0%,
-    color-mix(in srgb, var(--color-brand-gradient-from, var(--od-accent)) 14%, var(--otv-surface-1)) 100%
+    var(--otv-surface-2) 0%,
+    var(--otv-surface-1) 100%
   );
-  --otv-banner-border: var(--otv-member-border);
+  --otv-banner-border: var(--otv-border);
   --otv-banner-text: var(--otv-text-1);
   --otv-banner-text-muted: var(--otv-text-2);
   --otv-banner-accent: var(--otv-member-ink);
@@ -203,7 +263,11 @@
   --otv-control-h-sm: var(--od-space-24);
   --otv-control-h-md: var(--od-control-sm);
   --otv-control-h: var(--od-control);
-  --otv-row-1-h: 36px;
+  --otv-win-inset-left: 0px;
+  --otv-win-inset-right: 0px;
+  --otv-win-titlebar-h: 0px;
+  --otv-win-safe-top: 0px;
+  --otv-row-1-h: max(36px, var(--otv-win-titlebar-h, 0px));
   --otv-row-1-home-h: 46px;
   --otv-row-2-h: 42px;
   --otv-rail-w: 54px;
@@ -307,7 +371,7 @@
   :root {
     --otv-rail-w: 44px;
     --otv-rail-btn-w: 36px;
-    --otv-row-1-h: 36px;
+    --otv-row-1-h: max(36px, var(--otv-win-titlebar-h, 0px));
     --otv-row-1-home-h: 42px;
     --otv-row-2-h: 40px;
   }
@@ -363,4 +427,8 @@
     inset 0 -1px 0 0 color-mix(in srgb, var(--od-neutral-n11) 28%, transparent),
     0 14px 32px -10px color-mix(in srgb, var(--od-neutral-n11) 76%, transparent),
     0 4px 10px color-mix(in srgb, var(--od-neutral-n11) 42%, transparent);
+}
+
+.otv-app[data-window-chrome='overlay'] {
+  --otv-row-1-h: max(36px, var(--otv-win-titlebar-h, 40px));
 }

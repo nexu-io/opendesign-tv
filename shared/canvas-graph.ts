@@ -7,38 +7,71 @@ const LAYOUT_START_X = 80;
 const LAYOUT_START_Y = 80;
 const LAYOUT_COLUMN_GAP = 96;
 const LAYOUT_ROW_GAP = 48;
-const OVERLAP_MIN_GAP_X = 16;
-const OVERLAP_MIN_GAP_Y = 32;
+const OVERLAP_MIN_GAP_X = 24;
+const OVERLAP_MIN_GAP_Y = 36;
 const QUICK_SPAWN_X_GAP = 110;
 const QUICK_SPAWN_X_PAD = 24;
 
 export function getDefaultNodeDimensions(
   nodeType: NodeType,
   aspectRatio?: AspectRatio,
+  node?: CanvasNode,
 ): { width: number; height: number } {
+  const hasMedia = node
+    ? Boolean(node.data.outputAssets?.length || node.data.inputAssets?.length)
+    : undefined;
   if (nodeType === 'image' || nodeType === 'video' || nodeType === 'editor') {
-    if (aspectRatio === '9:16') return { width: 312, height: 555 };
-    if (aspectRatio === '2:3') return { width: 336, height: 504 };
-    if (aspectRatio === '3:4') return { width: 356, height: 475 };
-    if (aspectRatio === '1:1') return { width: 420, height: 420 };
-    if (aspectRatio === '4:3') return { width: 460, height: 345 };
-    if (aspectRatio === '3:2') return { width: 480, height: 320 };
-    if (aspectRatio === '16:9') return { width: 520, height: 293 };
-    if (aspectRatio === '21:9') return { width: 540, height: 232 };
-    if (aspectRatio === 'auto') return { width: 500, height: 282 };
-    return { width: 500, height: 282 };
+    let stage: { width: number; height: number };
+    if (aspectRatio === '9:16') stage = { width: 312, height: 555 };
+    else if (aspectRatio === '2:3') stage = { width: 336, height: 504 };
+    else if (aspectRatio === '3:4') stage = { width: 356, height: 475 };
+    else if (aspectRatio === '1:1') stage = { width: 420, height: 420 };
+    else if (aspectRatio === '4:3') stage = { width: 460, height: 345 };
+    else if (aspectRatio === '3:2') stage = { width: 480, height: 320 };
+    else if (aspectRatio === '16:9') stage = { width: 520, height: 293 };
+    else if (aspectRatio === '21:9') stage = { width: 540, height: 232 };
+    else stage = { width: 500, height: 282 };
+
+    if (nodeType === 'editor') {
+      if (node) {
+        return {
+          width: Math.max(420, stage.width),
+          height: hasMedia ? stage.height + 56 : 260,
+        };
+      }
+      return { width: Math.max(420, stage.width), height: Math.max(260, stage.height) };
+    }
+
+    if (node) {
+      if (!hasMedia) {
+        return nodeType === 'image'
+          ? { width: Math.max(420, stage.width), height: 364 }
+          : { width: 320, height: 404 };
+      }
+      return { width: stage.width, height: stage.height + 44 };
+    }
+
+    return stage;
   }
-  const width =
-    nodeType === 'director'
-      ? 480
-      : nodeType === 'script'
-        ? 440
-        : nodeType === 'stage3d'
-          ? 424
-          : nodeType === 'audio'
-            ? 400
-            : 380;
-  return { width, height: 248 };
+  if (nodeType === 'director') return { width: 480, height: 320 };
+  if (nodeType === 'script') return { width: 440, height: 280 };
+  if (nodeType === 'stage3d') return { width: 424, height: 310 };
+  if (nodeType === 'audio') {
+    return hasMedia ? { width: 400, height: 180 } : { width: 400, height: 420 };
+  }
+  return { width: 380, height: 260 };
+}
+
+export function getEmptyNodeDimensions(
+  nodeType: NodeType,
+  aspectRatio?: AspectRatio,
+): { width: number; height: number } {
+  return getDefaultNodeDimensions(nodeType, aspectRatio, {
+    id: '',
+    type: nodeType,
+    position: { x: 0, y: 0 },
+    data: { label: '', nodeType, status: 'idle', aspectRatio },
+  });
 }
 
 function getNodeDimensions(
@@ -46,7 +79,7 @@ function getNodeDimensions(
   measured: Record<string, { width?: number; height?: number }>,
 ): { width: number; height: number } {
   const m = measured[node.id];
-  const fallback = getDefaultNodeDimensions(node.type, node.data.aspectRatio);
+  const fallback = getDefaultNodeDimensions(node.type, node.data.aspectRatio, node);
   const width =
     typeof m?.width === 'number' && Number.isFinite(m.width) && m.width > 0
       ? m.width
@@ -76,7 +109,7 @@ export function computeNonOverlappingPosition(
     return { x: candidateX, y: candidateY };
   }
 
-  const newDim = getDefaultNodeDimensions(nodeType, aspectRatio);
+  const newDim = getEmptyNodeDimensions(nodeType, aspectRatio);
   const gapX = opts.gapX ?? 64;
   const gapY = opts.gapY ?? LAYOUT_ROW_GAP;
   const maxIterations = nodes.length + 2;
@@ -114,7 +147,7 @@ export function computeQuickSpawnPosition(
   targetAspectRatio?: AspectRatio,
 ): { x: number; y: number } {
   const anchorDim = getNodeDimensions(anchor, measured);
-  const targetDim = getDefaultNodeDimensions(targetType, targetAspectRatio);
+  const targetDim = getEmptyNodeDimensions(targetType, targetAspectRatio);
   const candidateX =
     direction === 'downstream'
       ? Math.round(anchor.position.x + anchorDim.width + QUICK_SPAWN_X_GAP)
@@ -468,6 +501,7 @@ export function computeCompactAutoLayout(
 
   const placedY = new Map<string, number>();
   const newPositions = new Map<string, { x: number; y: number }>();
+  const columnSummaries: Array<{ nodes: CanvasNode[]; height: number }> = [];
   let cursorX = LAYOUT_START_X;
 
   for (let level = 0; level <= maxLevel; level++) {
@@ -514,7 +548,21 @@ export function computeCompactAutoLayout(
       }
     }
 
+    const colHeight = Math.max(0, cursorY - LAYOUT_ROW_GAP - LAYOUT_START_Y);
+    columnSummaries.push({ nodes: sortedCol, height: colHeight });
     cursorX += maxColWidth + LAYOUT_COLUMN_GAP;
+  }
+
+  const maxColHeight = columnSummaries.reduce((max, col) => Math.max(max, col.height), 0);
+  for (const col of columnSummaries) {
+    const offsetY = Math.round(Math.max(0, (maxColHeight - col.height) / 2));
+    if (offsetY === 0) continue;
+    for (const node of col.nodes) {
+      const prev = newPositions.get(node.id);
+      if (prev) {
+        newPositions.set(node.id, { x: prev.x, y: prev.y + offsetY });
+      }
+    }
   }
 
   return nodes.map((node) => {
@@ -630,6 +678,82 @@ export function ensureNonOverlappingLayout(
   if (nodes.length < 2 || !hasOverlappingNodes(nodes, measured, opts)) {
     return { nodes, relaidOut: false };
   }
+
+  // Preserve curated multi-column layouts when only localized same-column vertical
+  // collisions occur (e.g. tall portrait media expanding below stored row pitch).
+  const gapX = opts.gapX ?? OVERLAP_MIN_GAP_X;
+  const gapY = opts.gapY ?? OVERLAP_MIN_GAP_Y;
+  const boxes = nodes.map((node, index) => {
+    const dim = getNodeDimensions(node, measured);
+    return {
+      index,
+      id: node.id,
+      x: node.position.x,
+      y: node.position.y,
+      width: dim.width,
+      height: dim.height,
+    };
+  });
+  const overlapsXY = (
+    a: { x: number; y: number; width: number; height: number },
+    b: { x: number; y: number; width: number; height: number },
+  ) =>
+    a.x < b.x + b.width + gapX &&
+    b.x < a.x + a.width + gapX &&
+    a.y < b.y + b.height + gapY &&
+    b.y < a.y + a.height + gapY;
+
+  const collidingIds = new Set<string>();
+  let allSameColumn = true;
+  for (let i = 0; i < boxes.length; i += 1) {
+    for (let j = i + 1; j < boxes.length; j += 1) {
+      if (overlapsXY(boxes[i], boxes[j])) {
+        collidingIds.add(boxes[i].id);
+        collidingIds.add(boxes[j].id);
+        if (Math.abs(boxes[i].x - boxes[j].x) > Math.min(boxes[i].width, boxes[j].width) * 0.5) {
+          allSameColumn = false;
+        }
+      }
+    }
+  }
+
+  if (nodes.length >= 6 && allSameColumn && collidingIds.size <= Math.floor(nodes.length * 0.6)) {
+    const ordered = boxes
+      .map((box) => ({ ...box }))
+      .sort((a, b) => a.y - b.y || a.x - b.x || a.id.localeCompare(b.id));
+
+    for (let pass = 0; pass < ordered.length; pass += 1) {
+      let changed = false;
+      for (let i = 0; i < ordered.length; i += 1) {
+        const b = ordered[i];
+        for (let j = 0; j < i; j += 1) {
+          const a = ordered[j];
+          if (overlapsXY(a, b)) {
+            const minNextY = Math.ceil(a.y + a.height + gapY);
+            if (b.y < minNextY) {
+              b.y = minNextY;
+              changed = true;
+            }
+          }
+        }
+      }
+      if (!changed) break;
+    }
+
+    const nudgedYByIndex = new Map(ordered.map((box) => [box.index, Math.round(box.y)]));
+    const nudgedNodes = nodes.map((node, index) => {
+      const nextY = nudgedYByIndex.get(index);
+      if (nextY === undefined || nextY === node.position.y) return node;
+      return {
+        ...node,
+        position: { x: node.position.x, y: nextY },
+      };
+    });
+    if (!hasOverlappingNodes(nudgedNodes, measured, opts)) {
+      return { nodes: nudgedNodes, relaidOut: true };
+    }
+  }
+
   return {
     nodes: computeCompactAutoLayout(nodes, edges, measured),
     relaidOut: true,

@@ -358,6 +358,7 @@ export const api = {
     description?: string;
     rootDir?: string;
     initialPrompt?: string;
+    skipDirectorNode?: boolean;
   }): Promise<{ project: ProjectMetadata; canvas?: CanvasDocument }> {
     const data = await request<Record<string, unknown>>('/projects', {
       method: 'POST',
@@ -397,6 +398,23 @@ export const api = {
 
   async deleteProject(projectId: string): Promise<void> {
     await request(`/projects/${encodeURIComponent(projectId)}`, { method: 'DELETE' });
+  },
+
+  async duplicateProject(
+    projectId: string,
+    name?: string,
+  ): Promise<{ project: ProjectMetadata; canvas: CanvasDocument }> {
+    const data = await request<Record<string, unknown>>(
+      `/projects/${encodeURIComponent(projectId)}/duplicate`,
+      {
+        method: 'POST',
+        body: JSON.stringify(name ? { name } : {}),
+      },
+    );
+    return {
+      project: unwrap<ProjectMetadata>(data, 'project'),
+      canvas: unwrap<CanvasDocument>(data, 'canvas'),
+    };
   },
 
   async linkLocalFolder(rootDir: string, name?: string): Promise<{ project: ProjectMetadata; canvas?: CanvasDocument }> {
@@ -454,6 +472,23 @@ export const api = {
       body: JSON.stringify({ name }),
     });
     return unwrap<CanvasDocument>(data, 'canvas');
+  },
+
+  async duplicateCanvas(
+    projectId: string,
+    canvasId: string,
+    name?: string,
+  ): Promise<{ canvas: CanvasDocument; project?: ProjectMetadata }> {
+    const data = await request<Record<string, unknown>>(
+      `/projects/${encodeURIComponent(projectId)}/canvases/${encodeURIComponent(canvasId)}/duplicate`,
+      {
+        method: 'POST',
+        body: JSON.stringify(name ? { name } : {}),
+      },
+    );
+    const canvas = unwrap<CanvasDocument>(data, 'canvas');
+    const project = 'project' in data && data.project ? unwrap<ProjectMetadata>(data, 'project') : undefined;
+    return { canvas, project };
   },
 
   async getCanvas(projectId: string, canvasId: string, signal?: AbortSignal): Promise<CanvasDocument> {

@@ -1,7 +1,7 @@
 .otv-tpl-dialog {
   width: min(1180px, 94vw);
   max-width: 94vw;
-  max-height: 90vh;
+  max-height: min(90vh, calc(100vh - var(--otv-win-safe-top, 0px) - 32px));
   padding: 0;
   margin: auto;
   overflow: hidden;

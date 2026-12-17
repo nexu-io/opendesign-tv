@@ -11,14 +11,22 @@
   "posterGradient": "linear-gradient(135deg, #12101a 0%, #271b3d 52%, #592616 100%)",
   "posterAccent": "#f0b429",
   "posterTag": "国风赛博",
-  "tags": ["漫剧", "国风赛博", "Toonflow"],
+  "tags": [
+    "漫剧",
+    "国风赛博",
+    "Toonflow"
+  ],
   "i18n": {
     "en-US": {
       "name": "Cyber Chang'an · 16:9 Guofeng Motion Comic",
       "description": "Turn script beats into ink-cyber comic panels with GPT Image 2.5 / Nano Banana 3, animate with H3 & MAGI-2, and stitch voiceover in 16:9.",
       "badge": "Comic",
       "posterTag": "GUOFENG COMIC",
-      "tags": ["comic-drama", "guofeng", "cyberpunk"]
+      "tags": [
+        "comic-drama",
+        "guofeng",
+        "cyberpunk"
+      ]
     }
   },
   "createdAt": "2026-01-01T00:00:00.000Z",
@@ -26,7 +34,10 @@
     {
       "id": "c-script",
       "type": "script",
-      "position": { "x": 80, "y": 360 },
+      "position": {
+        "x": 80,
+        "y": 360
+      },
       "data": {
         "label": "漫剧分镜脚本",
         "nodeType": "script",
@@ -42,7 +53,10 @@
     {
       "id": "c-panel-1",
       "type": "image",
-      "position": { "x": 620, "y": 80 },
+      "position": {
+        "x": 620,
+        "y": 80
+      },
       "data": {
         "label": "漫剧画格 1",
         "nodeType": "image",
@@ -55,7 +69,10 @@
     {
       "id": "c-panel-2",
       "type": "image",
-      "position": { "x": 620, "y": 440 },
+      "position": {
+        "x": 620,
+        "y": 500
+      },
       "data": {
         "label": "漫剧画格 2",
         "nodeType": "image",
@@ -68,7 +85,10 @@
     {
       "id": "c-vid-1",
       "type": "video",
-      "position": { "x": 1240, "y": 80 },
+      "position": {
+        "x": 1240,
+        "y": 80
+      },
       "data": {
         "label": "动态漫片段 1",
         "nodeType": "video",
@@ -82,7 +102,10 @@
     {
       "id": "c-vid-2",
       "type": "video",
-      "position": { "x": 1240, "y": 440 },
+      "position": {
+        "x": 1240,
+        "y": 540
+      },
       "data": {
         "label": "动态漫片段 2 · MAGI-2",
         "nodeType": "video",
@@ -96,7 +119,10 @@
     {
       "id": "c-tts",
       "type": "audio",
-      "position": { "x": 1240, "y": 800 },
+      "position": {
+        "x": 1240,
+        "y": 1000
+      },
       "data": {
         "label": "侠客旁白配音",
         "nodeType": "audio",
@@ -113,7 +139,10 @@
     {
       "id": "c-editor",
       "type": "editor",
-      "position": { "x": 1860, "y": 360 },
+      "position": {
+        "x": 1860,
+        "y": 360
+      },
       "data": {
         "label": "漫剧合成器",
         "nodeType": "editor",
@@ -124,13 +153,45 @@
     }
   ],
   "edges": [
-    { "id": "ce-1", "source": "c-script", "target": "c-panel-1" },
-    { "id": "ce-2", "source": "c-script", "target": "c-panel-2" },
-    { "id": "ce-3", "source": "c-panel-1", "target": "c-vid-1" },
-    { "id": "ce-4", "source": "c-panel-2", "target": "c-vid-2" },
-    { "id": "ce-5", "source": "c-script", "target": "c-tts" },
-    { "id": "ce-6", "source": "c-vid-1", "target": "c-editor" },
-    { "id": "ce-7", "source": "c-vid-2", "target": "c-editor" },
-    { "id": "ce-8", "source": "c-tts", "target": "c-editor" }
+    {
+      "id": "ce-1",
+      "source": "c-script",
+      "target": "c-panel-1"
+    },
+    {
+      "id": "ce-2",
+      "source": "c-script",
+      "target": "c-panel-2"
+    },
+    {
+      "id": "ce-3",
+      "source": "c-panel-1",
+      "target": "c-vid-1"
+    },
+    {
+      "id": "ce-4",
+      "source": "c-panel-2",
+      "target": "c-vid-2"
+    },
+    {
+      "id": "ce-5",
+      "source": "c-script",
+      "target": "c-tts"
+    },
+    {
+      "id": "ce-6",
+      "source": "c-vid-1",
+      "target": "c-editor"
+    },
+    {
+      "id": "ce-7",
+      "source": "c-vid-2",
+      "target": "c-editor"
+    },
+    {
+      "id": "ce-8",
+      "source": "c-tts",
+      "target": "c-editor"
+    }
   ]
 }

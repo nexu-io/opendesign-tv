@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import RiArrowLeftSLine from 'open-design-ui/icons/arrow-left-s-line';
 import RiArrowRightSLine from 'open-design-ui/icons/arrow-right-s-line';
+import RiFileCopyLine from 'open-design-ui/icons/file-copy-line';
 import { Button } from 'open-design-ui/button';
 import { IconButton } from 'open-design-ui/icon-button';
 import type { ProjectMetadata } from '@shared/types';
@@ -11,7 +12,10 @@ import { useI18n } from '../../store/useI18n';
 import { ProjectCover, useProjectCovers } from './CardCover';
 
 export function RecentProjects({ projects }: { projects: ProjectMetadata[] }) {
+  const navigate = useNavigate();
+  const duplicateProject = useAppStore((s) => s.duplicateProject);
   const covers = useProjectCovers(projects);
+  const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
   const recent = useMemo(() => [...projects]
     .sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''))
     .slice(0, 8), [projects]);
@@ -22,6 +26,18 @@ export function RecentProjects({ projects }: { projects: ProjectMetadata[] }) {
       updatedAt: project.updatedAt,
       sources: covers.get(project.id)!,
       to: buildWorkspacePath(project.id, 'canvas', project.activeCanvasId ?? project.canvases?.[0]?.id),
+      duplicating: duplicatingId === project.id,
+      onDuplicate: () => void (async () => {
+        setDuplicatingId(project.id);
+        try {
+          const copy = await duplicateProject(project.id);
+          if (copy) {
+            void navigate(buildWorkspacePath(copy.id, 'canvas', copy.activeCanvasId));
+          }
+        } finally {
+          setDuplicatingId((curr) => (curr === project.id ? null : curr));
+        }
+      })(),
     }))} />
   );
 }
@@ -31,6 +47,8 @@ type RecentItem = {
   name: string;
   updatedAt: string;
   sources: string[];
+  duplicating?: boolean;
+  onDuplicate?: () => void;
 } & (
   | { to: string }
   | { onOpen: () => void; details: string; disabled: boolean; loading: boolean; testId: string }
@@ -79,6 +97,7 @@ export function RecentProjectTrack({ items }: { items: RecentItem[] }) {
         {items.map(item => {
           const updated = Date.parse(item.updatedAt);
           const timestamp = Number.isFinite(updated) ? date.format(updated) : '';
+          const zh = locale === 'zh-CN';
           const label = `${t.app.open} ${item.name} ${timestamp}`;
           const content = (
             <>
@@ -89,7 +108,7 @@ export function RecentProjectTrack({ items }: { items: RecentItem[] }) {
               </span>
             </>
           );
-          return 'to' in item ? (
+          const trigger = 'to' in item ? (
             <Link key={item.id} className="otv-recent-project" to={item.to} title={item.name} aria-label={label}>
               {content}
             </Link>
@@ -108,6 +127,24 @@ export function RecentProjectTrack({ items }: { items: RecentItem[] }) {
             >
               {content}
             </Button>
+          );
+          if (!item.onDuplicate) return trigger;
+          return (
+            <div key={item.id} className="otv-recent-project-wrap">
+              {trigger}
+              <IconButton
+                type="button"
+                variant="plain"
+                size="xs"
+                className="otv-recent-duplicate-btn"
+                data-testid={`duplicate-recent-project-${item.id}`}
+                title={zh ? '复制项目' : 'Duplicate project'}
+                aria-label={zh ? `复制项目 ${item.name}` : `Duplicate project ${item.name}`}
+                disabled={item.duplicating}
+                icon={<RiFileCopyLine size={13} aria-hidden="true" />}
+                onClick={item.onDuplicate}
+              />
+            </div>
           );
         })}
       </div>

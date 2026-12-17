@@ -1024,7 +1024,7 @@ test('model picker keeps search visible and restores the selected model in a lon
   await isolateAccountPicker(page, url);
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-testid="home-composer-input"]');
-  assert.equal(await page.$('.otv-row1-start button'), null);
+  assert.ok(await page.$('[data-testid="tab-home-btn"][aria-current="page"]'));
   await page.hover('[data-testid="home-composer-launch"]:disabled');
   const launchTip = await page.waitForSelector('[role="tooltip"]:popover-open');
   assert.match(await launchTip!.evaluate(el => el.textContent!), /立即创作|Start Creating/);

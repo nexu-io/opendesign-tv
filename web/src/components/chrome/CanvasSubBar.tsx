@@ -15,8 +15,15 @@ import RiArrowGoBackLine from 'open-design-ui/icons/arrow-go-back-line';
 import RiArrowGoForwardLine from 'open-design-ui/icons/arrow-go-forward-line';
 import RiBookmark2Line from 'open-design-ui/icons/bookmark-2-line';
 import RiDeleteBinLine from 'open-design-ui/icons/delete-bin-line';
+import RiFileCopyLine from 'open-design-ui/icons/file-copy-line';
+import RiFolderLine from 'open-design-ui/icons/folder-line';
+import RiHome4Line from 'open-design-ui/icons/home-4-line';
+import RiMenuLine from 'open-design-ui/icons/menu-line';
 import RiMoreLine from 'open-design-ui/icons/more-line';
 import RiPencilLine from 'open-design-ui/icons/pencil-line';
+import RiCloseLine from 'open-design-ui/icons/close-line';
+import RiPulseLine from 'open-design-ui/icons/pulse-line';
+import RiRefreshLine from 'open-design-ui/icons/refresh-line';
 import RiShareLine from 'open-design-ui/icons/share-line';
 import RiStopFill from 'open-design-ui/icons/stop-fill';
 import { Badge } from 'open-design-ui/badge';
@@ -92,7 +99,12 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
   const canRedo = useAppStore((s) => s.canRedo);
 
   const createCanvas = useAppStore((s) => s.createCanvas);
+  const duplicateCanvas = useAppStore((s) => s.duplicateCanvas);
+  const duplicateProject = useAppStore((s) => s.duplicateProject);
   const deleteCanvas = useAppStore((s) => s.deleteCanvas);
+  const deleteProject = useAppStore((s) => s.deleteProject);
+  const refreshActiveProject = useAppStore((s) => s.refreshActiveProject);
+  const pushToast = useAppStore((s) => s.pushToast);
   const undo = useAppStore((s) => s.undo);
   const redo = useAppStore((s) => s.redo);
   const cancelJob = useAppStore((s) => s.cancelJob);
@@ -102,6 +114,7 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
   const openModal = useAppStore((s) => s.openModal);
   const portalContainer = use(PortalContainer);
 
+  const [navMenuOpen, setNavMenuOpen] = useState(false);
   const [canvasMenuOpen, setCanvasMenuOpen] = useState(false);
   const [creatingCanvas, setCreatingCanvas] = useState(false);
   const [jobsMenuOpen, setJobsMenuOpen] = useState(false);
@@ -116,6 +129,9 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
   const [pendingDelete, setPendingDelete] = useState<PendingCanvasDelete | null>(null);
   const [deletingCanvas, setDeletingCanvas] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [pendingProjectDelete, setPendingProjectDelete] = useState(false);
+  const [deletingProject, setDeletingProject] = useState(false);
+  const [projectDeleteError, setProjectDeleteError] = useState<string | null>(null);
   const deletingRef = useRef(false);
   const switcherBtnRef = useRef<HTMLButtonElement | null>(null);
   const moreBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -151,7 +167,6 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
   if (!project) return null;
 
   const canvases = project.canvases ?? [];
-  const currentCanvas = canvases.find(c => c.id === activeCanvasId);
   // The durable receipt below replaces local timeout entries, which would
   // otherwise keep saying "waiting" after the video was recovered.
   const jobs = allJobs.filter(job => job.projectId === project.id && job.status !== 'waiting');
@@ -308,7 +323,7 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
     : syncState === 'syncing' ? t.workspace.syncing : t.workspace.synced;
   const jobsLabel = t.workspace.activityLabel;
   const jobsTitle = totalRunningCount ? `${jobsLabel} (${totalRunningCount})` : jobsLabel;
-  const anyPopoverOpen = canvasMenuOpen || jobsMenuOpen || saveTemplateOpen;
+  const anyPopoverOpen = navMenuOpen || canvasMenuOpen || jobsMenuOpen || saveTemplateOpen;
 
   const showSyncInMore = moreMenuWidth <= SUBBAR_BP.COMPACT_ACTIONS && saveStatus !== 'error';
   const showUndoRedoInMore = moreMenuWidth <= SUBBAR_BP.COLLAPSE_UTILITIES;
@@ -327,13 +342,121 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
       <LazyStyle id="canvas-subbar" css={canvasSubbarCss} />
       <div className="otv-row2-left">
         {!hostChrome && (
-        <div
-          className="otv-brand-emblem"
-          title="OpenDesign TV Studio"
-          style={{ padding: 0, border: 'none', background: 'transparent', color: 'var(--otv-text-1)' }}
-        >
-          <OpenTvMark size={24} decorative={false} title="OpenDesign TV" style={{ display: 'block' }} />
-        </div>
+          <>
+            <Dropdown
+              open={navMenuOpen}
+              onOpenChange={setNavMenuOpen}
+              triggerMode="hover"
+            >
+              <DropdownTrigger
+                delay={80}
+                closeDelay={160}
+                render={
+                  <Button
+                    type="button"
+                    variant="plain"
+                    size="xs"
+                    className="otv-canvas-brand-trigger"
+                    data-testid="canvas-nav-menu-btn"
+                    aria-label={isZh ? '项目与画布导航菜单' : 'Project & workspace menu'}
+                    title={isZh ? `${project.name} · 悬停或点击打开菜单` : `${project.name} · Hover or click for menu`}
+                  >
+                    <span className="otv-canvas-brand-slot" aria-hidden="true">
+                      <span className="otv-canvas-brand-logo">
+                        <OpenTvMark size={20} />
+                      </span>
+                      <span className="otv-canvas-brand-menu-icon">
+                        <RiMenuLine size={16} />
+                      </span>
+                    </span>
+                  </Button>
+                }
+              />
+              <DropdownContent
+                container={portalContainer}
+                placement="bottom-start"
+                sideOffset={6}
+                positionerClassName="otv-od-positioner"
+                className="otv-canvas-nav-dropdown"
+                data-testid="canvas-nav-menu"
+              >
+                <DropdownItem
+                  icon={<RiHome4Line size={14} aria-hidden="true" />}
+                  data-testid="canvas-menu-home"
+                  onClick={() => void (async () => {
+                    if (await confirmCanvasLeave()) void navigate('/');
+                  })()}
+                >
+                  {isZh ? '回到主页' : 'Back to Home'}
+                </DropdownItem>
+                <DropdownItem
+                  icon={<RiFolderLine size={14} aria-hidden="true" />}
+                  data-testid="canvas-menu-projects"
+                  onClick={() => void (async () => {
+                    if (await confirmCanvasLeave()) void navigate('/projects');
+                  })()}
+                >
+                  {isZh ? '全部项目' : 'All Projects'}
+                </DropdownItem>
+                <DropdownSeparator />
+                <DropdownItem
+                  icon={<RiAddLine size={14} aria-hidden="true" />}
+                  data-testid="canvas-menu-new-project"
+                  onClick={() => void (async () => {
+                    if (!await confirmCanvasLeave()) return;
+                    const created = await createProject({
+                      name: isZh ? `新建项目 ${projects.length + 1}` : `Project ${projects.length + 1}`,
+                      kind: 'short-drama',
+                      aspectRatio: '9:16',
+                    });
+                    if (created) void navigate(buildWorkspacePath(created.id, currentViewMode, created.activeCanvasId));
+                  })()}
+                >
+                  {isZh ? '创建新项目' : 'New Project'}
+                </DropdownItem>
+                <DropdownItem
+                  icon={<RiFileCopyLine size={14} aria-hidden="true" />}
+                  data-testid="canvas-menu-duplicate-project"
+                  onClick={() => void (async () => {
+                    const duplicated = await duplicateProject(project.id);
+                    if (duplicated) {
+                      void navigate(
+                        buildWorkspacePath(duplicated.id, currentViewMode, duplicated.activeCanvasId),
+                      );
+                    }
+                  })()}
+                >
+                  {isZh ? '复制当前项目' : 'Duplicate Project'}
+                </DropdownItem>
+                <DropdownItem
+                  icon={<RiRefreshLine size={14} aria-hidden="true" />}
+                  data-testid="canvas-menu-refresh"
+                  onClick={() => void (async () => {
+                    const ok = await refreshActiveProject();
+                    if (ok) {
+                      pushToast(isZh ? '已刷新当前项目' : 'Project refreshed', 'success');
+                    }
+                  })()}
+                >
+                  {isZh ? '刷新当前项目' : 'Refresh Project'}
+                </DropdownItem>
+                <DropdownSeparator />
+                <DropdownItem
+                  icon={<RiDeleteBinLine size={14} aria-hidden="true" />}
+                  className="otv-dropdown-item-danger"
+                  data-testid="canvas-menu-delete-project"
+                  onClick={() => {
+                    setProjectDeleteError(null);
+                    setPendingProjectDelete(true);
+                  }}
+                >
+                  {isZh ? '删除当前项目' : 'Delete Project'}
+                </DropdownItem>
+              </DropdownContent>
+            </Dropdown>
+            <span className="otv-canvas-nav-project" title={project.name}>{project.name}</span>
+            <span className="otv-row2-divider" aria-hidden="true" />
+          </>
         )}
 
         {hostChrome && (
@@ -377,12 +500,75 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
           </div>
         )}
 
-        {currentCanvas && (
-          <div className="otv-current-canvas" title={currentCanvas.name}>
-            <RiArtboard2Line size={14} aria-hidden="true" />
-            <span className="otv-tab-label">{currentCanvas.name}</span>
-          </div>
-        )}
+        <div className="otv-canvas-tabs" role="tablist" aria-label={isZh ? '项目画布列表' : 'Project canvases'}>
+          {canvases.map((c, idx) => {
+            const isActive = c.id === activeCanvasId;
+            const liveDoc = loadedCanvases[`${project.id}:${c.id}`];
+            const displayNodeCount = liveDoc ? liveDoc.nodes.length : (c.nodeCount ?? 0);
+            const canvasRunningCount = activeJobs.filter((j) => j.canvasId === c.id).length;
+            const hasDuplicateName = (canvasNameCounts.get(c.name) ?? 0) > 1;
+            const positionIndex = idx + 1;
+            const tooltip = [
+              c.name,
+              isZh ? `${displayNodeCount} 个节点` : `${displayNodeCount} nodes`,
+              canvasRunningCount > 0 ? (isZh ? `${canvasRunningCount} 个任务运行中` : `${canvasRunningCount} running`) : null,
+              isZh ? '双击重命名' : 'Double-click to rename',
+            ].filter(Boolean).join(' · ');
+            return (
+              <div
+                key={c.id}
+                role="tab"
+                aria-selected={isActive}
+                className={cn('otv-canvas-tab', isActive && 'otv-current-canvas active')}
+                title={tooltip}
+                data-testid={`canvas-tab-${c.id}`}
+                data-running={canvasRunningCount > 0 ? 'true' : undefined}
+                onClick={() => {
+                  if (isActive) return;
+                  void (async () => {
+                    if (await confirmCanvasLeave()) {
+                      void navigate(buildWorkspacePath(project.id, currentViewMode, c.id));
+                    }
+                  })();
+                }}
+                onDoubleClick={(e) => {
+                  e.stopPropagation();
+                  setRenameTarget({ projectId: project.id, id: c.id });
+                }}
+              >
+                {canvasRunningCount > 0 ? (
+                  <span className="otv-tab-status-dot is-running" aria-hidden="true" />
+                ) : (
+                  <RiArtboard2Line size={13} aria-hidden="true" />
+                )}
+                <span className="otv-tab-label">{c.name}</span>
+                {canvases.length > 1 && (
+                  <Button
+                    type="button"
+                    variant="plain"
+                    className="otv-canvas-tab-close"
+                    aria-label={isZh ? `删除画布 ${c.name}` : `Delete canvas ${c.name}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setDeleteError(null);
+                      setPendingDelete({
+                        projectId: project.id,
+                        canvasId: c.id,
+                        name: c.name,
+                        positionIndex,
+                        nodeCount: displayNodeCount,
+                        isActive,
+                        hasDuplicateName,
+                      });
+                    }}
+                  >
+                    <RiCloseLine size={11} aria-hidden="true" />
+                  </Button>
+                )}
+              </div>
+            );
+          })}
+        </div>
         <Button
           type="button"
           variant="plain"
@@ -484,6 +670,24 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
                     </span>
                     <span className="otv-canvas-switcher-count">{displayNodeCount}</span>
                   </Button>
+                  <IconButton
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    title={locale === 'zh-CN' ? '复制画布' : 'Duplicate canvas'}
+                    aria-label={locale === 'zh-CN' ? `复制画布 ${positionIndex} · ${c.name}` : `Duplicate canvas ${positionIndex} · ${c.name}`}
+                    data-testid={`duplicate-canvas-btn-${c.id}`}
+                    icon={<RiFileCopyLine size={13} aria-hidden="true" />}
+                    onClick={() => {
+                      setCanvasMenuOpen(false);
+                      void (async () => {
+                        const duplicated = await duplicateCanvas(project.id, c.id);
+                        if (duplicated) {
+                          void navigate(buildWorkspacePath(project.id, viewMode, duplicated.id));
+                        }
+                      })();
+                    }}
+                  />
                   <IconButton
                     type="button"
                     variant="ghost"
@@ -1224,6 +1428,52 @@ export function CanvasSubBar({ hostChrome = false }: { hostChrome?: boolean }) {
         finalFocusRef={switcherBtnRef}
         onConfirm={() => void handleConfirmDelete()}
         onCancel={handleCancelDelete}
+      />
+      <ConfirmDialog
+        open={pendingProjectDelete}
+        title={isZh ? '删除当前项目' : 'Delete Project'}
+        description={
+          isZh
+            ? `确定要删除项目「${project.name}」吗？此操作会移除该项目目录及画布文件，无法撤销。`
+            : `Delete "${project.name}"? This removes the project folder and all its canvases and cannot be undone.`
+        }
+        error={projectDeleteError}
+        confirmLabel={isZh ? '确认删除' : 'Delete Project'}
+        loadingLabel={isZh ? '删除中…' : 'Deleting…'}
+        cancelLabel={t.app.cancel}
+        closeLabel={t.app.close}
+        confirmVariant="danger"
+        loading={deletingProject}
+        testId="delete-project-confirm-dialog"
+        onConfirm={() => void (async () => {
+          if (deletingProject) return;
+          setDeletingProject(true);
+          setProjectDeleteError(null);
+          try {
+            const ok = await deleteProject(project.id);
+            if (!ok) {
+              setProjectDeleteError(isZh ? '删除项目失败，请重试' : 'Failed to delete project');
+              return;
+            }
+            setPendingProjectDelete(false);
+            const remainingOpen = useAppStore.getState().openProjectIds;
+            const nextId = remainingOpen[remainingOpen.length - 1];
+            if (nextId) {
+              const nextProj = useAppStore.getState().projects.find((p) => p.id === nextId);
+              const nextCid = nextProj?.activeCanvasId ?? nextProj?.canvases?.[0]?.id;
+              void navigate(buildWorkspacePath(nextId, currentViewMode, nextCid), { replace: true });
+            } else {
+              void navigate('/', { replace: true });
+            }
+          } finally {
+            setDeletingProject(false);
+          }
+        })()}
+        onCancel={() => {
+          if (deletingProject) return;
+          setPendingProjectDelete(false);
+          setProjectDeleteError(null);
+        }}
       />
     </div>
   );

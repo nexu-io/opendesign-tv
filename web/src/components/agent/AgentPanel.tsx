@@ -11,6 +11,7 @@ import RiArrowUpLine from 'open-design-ui/icons/arrow-up-line';
 import RiAtLine from 'open-design-ui/icons/at-line';
 import RiAttachment2 from 'open-design-ui/icons/attachment-2';
 import RiBrainLine from 'open-design-ui/icons/brain-line';
+import RiClapperboardAiLine from 'open-design-ui/icons/clapperboard-ai-line';
 import RiCloseLine from 'open-design-ui/icons/close-line';
 import RiCompass3Line from 'open-design-ui/icons/compass-3-line';
 import RiDeleteBinLine from 'open-design-ui/icons/delete-bin-line';
@@ -25,6 +26,7 @@ import RiGroupLine from 'open-design-ui/icons/group-line';
 import RiLayoutRightLine from 'open-design-ui/icons/layout-right-line';
 import RiLoader4Line from 'open-design-ui/icons/loader-4-line';
 import RiMagicLine from 'open-design-ui/icons/magic-line';
+import RiNavigationFill from 'open-design-ui/icons/navigation-fill';
 import RiPictureInPicture2Line from 'open-design-ui/icons/picture-in-picture-2-line';
 import RiPlayLine from 'open-design-ui/icons/play-line';
 import RiShieldCheckLine from 'open-design-ui/icons/shield-check-line';
@@ -35,6 +37,8 @@ import RiStopFill from 'open-design-ui/icons/stop-fill';
 import RiSubtractLine from 'open-design-ui/icons/subtract-line';
 import RiUpload2Line from 'open-design-ui/icons/upload-2-line';
 import RiUserLine from 'open-design-ui/icons/user-line';
+import RiUserStarLine from 'open-design-ui/icons/user-star-line';
+import RiVideoAiLine from 'open-design-ui/icons/video-ai-line';
 import { CompactContextIcon } from '@/components/common/ToolIcons';
 import type {
   AgentChoiceCardResponse,
@@ -145,6 +149,7 @@ export const AgentPanel: React.FC<{ dock: 'sidebar' | 'floating' }> = ({ dock })
   const selectedNodeIds = useAppStore((s) => s.selectedNodeIds);
   const agentDock = useAppStore((s) => s.agentDock);
   const setAgentDock = useAppStore((s) => s.setAgentDock);
+  const agentComposerFocusSeq = useAppStore((s) => s.agentComposerFocusSeq);
   const providers = useAppStore((s) => s.providers);
   const accountStatus = useAppStore((s) => s.accountStatus);
   const setSelectedNodeIds = useAppStore((s) => s.setSelectedNodeIds);
@@ -155,6 +160,10 @@ export const AgentPanel: React.FC<{ dock: 'sidebar' | 'floating' }> = ({ dock })
   const agentTasks = useAppStore((s) => s.agentTasks);
   const pendingAgentMention = useAppStore((s) => s.pendingAgentMention);
   const queueAgentMention = useAppStore((s) => s.queueAgentMention);
+  const pendingAgentDraft = useAppStore((s) => s.pendingAgentDraft);
+  const clearAgentDraft = useAppStore((s) => s.clearAgentDraft);
+  const [draftSourceTitle, setDraftSourceTitle] = useState<string | null>(null);
+  const appliedAgentDraftRef = useRef<{ projectId: string; canvasId?: string; prompt: string } | null>(null);
   const skills = useSkillsStore((s) => s.skills);
   const skillsLoaded = useSkillsStore((s) => s.skillsLoaded);
   const skillsLoading = useSkillsStore((s) => s.skillsLoading);
@@ -1051,6 +1060,8 @@ export const AgentPanel: React.FC<{ dock: 'sidebar' | 'floating' }> = ({ dock })
         if (extra?.clearInput === false) return;
         if (ctx.task) setTask(ctx.taskKey);
         ctx.setInput((value) => (value === textToSend ? '' : value));
+        appliedAgentDraftRef.current = null;
+        setDraftSourceTitle(null);
         ctx.setMentions((value) => (value === ctx.mentions ? [] : value));
         ctx.setAttachments([]);
         setMentionOpen(false);
@@ -1167,6 +1178,48 @@ export const AgentPanel: React.FC<{ dock: 'sidebar' | 'floating' }> = ({ dock })
     const ta = composerRef.current?.querySelector<HTMLTextAreaElement>('textarea');
     ta?.focus();
   }, [pendingAgentMention, addMention, queueAgentMention]);
+
+  useEffect(() => {
+    if (agentComposerFocusSeq <= 0 || agentDock === 'closed') return;
+    const raf = window.requestAnimationFrame(() => {
+      composerRef.current?.querySelector<HTMLTextAreaElement>('textarea')?.focus();
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [agentComposerFocusSeq, agentDock]);
+
+  const prevComposerKeyRef = useRef(composerKey);
+  useEffect(() => {
+    const prevKey = prevComposerKeyRef.current;
+    prevComposerKeyRef.current = composerKey;
+    const applied = appliedAgentDraftRef.current;
+    if (applied && (applied.projectId !== activeProjectId || (applied.canvasId && activeCanvasId && applied.canvasId !== activeCanvasId))) {
+      appliedAgentDraftRef.current = null;
+      setDraftSourceTitle(null);
+    } else if (applied && prevKey !== composerKey && !input) {
+      // Carry forward pending remix prompt only when composerKey changes during hydration/session load.
+      setInput(applied.prompt);
+    }
+  }, [composerKey, activeProjectId, activeCanvasId, input, setInput]);
+
+  useEffect(() => {
+    if (!pendingAgentDraft || !activeProjectId || pendingAgentDraft.projectId !== activeProjectId) return;
+    if (pendingAgentDraft.canvasId && activeCanvasId && pendingAgentDraft.canvasId !== activeCanvasId) return;
+    appliedAgentDraftRef.current = {
+      projectId: pendingAgentDraft.projectId,
+      canvasId: pendingAgentDraft.canvasId,
+      prompt: pendingAgentDraft.prompt,
+    };
+    setInput(pendingAgentDraft.prompt);
+    setDraftSourceTitle(pendingAgentDraft.sourceTitle ?? null);
+    const shouldFocus = pendingAgentDraft.autoFocus !== false;
+    clearAgentDraft();
+    if (shouldFocus) {
+      window.requestAnimationFrame(() => {
+        const ta = composerRef.current?.querySelector<HTMLTextAreaElement>('textarea');
+        ta?.focus();
+      });
+    }
+  }, [pendingAgentDraft, activeProjectId, activeCanvasId, clearAgentDraft, setInput]);
 
   useEffect(() => {
     if (slashOpen && !skillsLoaded && !skillsLoading && !skillsError) {
@@ -1296,44 +1349,52 @@ export const AgentPanel: React.FC<{ dock: 'sidebar' | 'floating' }> = ({ dock })
       isZh
         ? [
             {
-              title: '从一句话策划分镜脚本',
+              icon: <RiClapperboardAiLine size={14} />,
+              title: '一句话策划短剧脚本与分镜画布',
               prompt:
                 '策划一部 16:9 赛博古风短片《赛博长安》，先和我分步确认视觉风格、镜头节奏和配音方案，再搭建剧本、角色设定、分镜画面、动态视频与成片剪辑工作流。',
             },
             {
-              title: '创建角色与场景视觉设定',
+              icon: <RiUserStarLine size={14} />,
+              title: '生成一致的角色设定与场景参考图',
               prompt:
                 '分析当前项目中的人物与场景，提取核心外观与氛围描述为角色与场景设定卡，确保多镜头画面一致。',
             },
             {
-              title: '补全画布并批量生成镜头',
+              icon: <RiVideoAiLine size={14} />,
+              title: '自动连线批量生图、生视频与合成片',
               prompt:
                 '检查当前画布缺失的下游分镜与画面提示词，列出清晰步骤并逐步补全画面、视频与配音链路。',
             },
             {
-              title: '读取本地剧本与素材目录',
+              icon: <RiFolderOpenLine size={14} />,
+              title: '读取本地剧本与素材目录一键起盘',
               prompt:
                 '整理当前项目目录中的剧本、参考图与音视频素材，梳理可用资产并给出下一步制作方案。',
             },
           ]
         : [
             {
-              title: 'Plan a storyboard from one idea',
+              icon: <RiClapperboardAiLine size={14} />,
+              title: 'Build a storyboard canvas from one idea',
               prompt:
                 'Plan a 16:9 short film workflow — confirm visual style, pacing, and voiceover choices with me first, then build the script, character sheets, keyframes, video clips, and final cut.',
             },
             {
-              title: 'Create character & scene sheets',
+              icon: <RiUserStarLine size={14} />,
+              title: 'Create consistent character & scene sheets',
               prompt:
                 'Review the project and create reusable character and scene visual cards for consistent multi-shot generation.',
             },
             {
-              title: 'Complete canvas & generate shots',
+              icon: <RiVideoAiLine size={14} />,
+              title: 'Wire nodes to batch-generate shots & export MP4',
               prompt:
                 'Inspect current canvas nodes, outline a clear step-by-step plan, and wire missing image, video, and audio steps.',
             },
             {
-              title: 'Import local scripts & media',
+              icon: <RiFolderOpenLine size={14} />,
+              title: 'Import local scripts & media assets to start',
               prompt:
                 'Inspect local project scripts, reference images, and media assets, then recommend a production workflow.',
             },
@@ -1487,20 +1548,20 @@ export const AgentPanel: React.FC<{ dock: 'sidebar' | 'floating' }> = ({ dock })
               title={
                 agentDock === 'floating'
                   ? isZh
-                    ? '停靠右侧分栏'
-                    : 'Dock Sidebar'
+                    ? '展开右侧分栏'
+                    : 'Expand to sidebar'
                   : isZh
-                    ? '切换悬浮窗口'
-                    : 'Float Window'
+                    ? '缩小为悬浮窗'
+                    : 'Shrink to floating window'
               }
               aria-label={
                 agentDock === 'floating'
                   ? isZh
-                    ? '停靠右侧分栏'
-                    : 'Dock Sidebar'
+                    ? '展开右侧分栏'
+                    : 'Expand to sidebar'
                   : isZh
-                    ? '切换悬浮窗口'
-                    : 'Float Window'
+                    ? '缩小为悬浮窗'
+                    : 'Shrink to floating window'
               }
               icon={
                 agentDock === 'floating' ? (
@@ -1559,10 +1620,10 @@ export const AgentPanel: React.FC<{ dock: 'sidebar' | 'floating' }> = ({ dock })
         ) : !activeSession || (activeSession.messages.length === 0 && activeSession.errorCode !== 'QUEUE_BLOCKED') ? (
           <div className="otv-agent-empty" data-testid="agent-empty-state">
             <div className="otv-agent-hero-icon" aria-hidden="true">
-              <RiSparkling2Line size={18} />
+              <RiNavigationFill size={20} />
             </div>
             <div className="otv-agent-empty-title">
-              {isZh ? '让创作 Agent 帮你完成影视全流程' : 'Create films end-to-end with your AI Director'}
+              {isZh ? '让创作 Agent 直接操控画布创作' : 'Let Creative Agent operate your canvas'}
             </div>
             <div className="otv-agent-starter-list">
               {starterPrompts.map((p, idx) => (
@@ -1583,7 +1644,7 @@ export const AgentPanel: React.FC<{ dock: 'sidebar' | 'floating' }> = ({ dock })
                   }}
                 >
                   <span className="otv-agent-prompt-lead">
-                    <span className="otv-agent-prompt-dot" aria-hidden="true" />
+                    <span className="otv-agent-prompt-icon" aria-hidden="true">{p.icon}</span>
                     <span className="otv-agent-prompt-title otv-truncate">{p.title}</span>
                   </span>
                   <RiArrowRightLine size={13} className="otv-agent-prompt-arrow" aria-hidden="true" />
@@ -2240,6 +2301,29 @@ export const AgentPanel: React.FC<{ dock: 'sidebar' | 'floating' }> = ({ dock })
           data-composer-mode={currentMode}
           data-approval-locked={hasPendingApproval || undefined}
         >
+          {draftSourceTitle && (
+            <div className="otv-composer-draft-notice" role="status" data-testid="agent-remix-draft-banner">
+              <RiMagicLine size={13} aria-hidden="true" />
+              <span className="otv-composer-draft-copy">
+                {isZh
+                  ? `基于「${draftSourceTitle}」复刻 · 可微调要求后直接发送`
+                  : `Remixing "${draftSourceTitle}" · Edit instructions and send`}
+              </span>
+              <Button
+                type="button"
+                variant="plain"
+                className="otv-icon-action"
+                aria-label={isZh ? '关闭复刻提示' : 'Dismiss remix note'}
+                onClick={() => {
+                  appliedAgentDraftRef.current = null;
+                  setDraftSourceTitle(null);
+                }}
+              >
+                <RiCloseLine size={12} aria-hidden="true" />
+              </Button>
+            </div>
+          )}
+
           {hasPendingApproval && (
             <div className="otv-composer-lock-notice" role="status">
               <RiShieldCheckLine size={13} aria-hidden="true" />

@@ -56,6 +56,7 @@ import { ModelProvidersSection } from './ModelProvidersSection';
 import { OpenSkydiveSettingsSection } from './OpenSkydiveSettingsSection';
 import { LazyStyle } from '../common/LazyStyle';
 import settingsCss from '@/components/settings/settingsStyles';
+import { OPENTV_GITHUB_REPOSITORY } from '../../utils/githubRepository';
 import { SettingsNavRail } from './SettingsNavRail';
 import { sendUpdateReadyAction, updateReadyText, useUpdateReady } from '../updates/updateReady';
 
@@ -1495,7 +1496,7 @@ export function SettingsCenter() {
 
     if (section === 'help') {
       return (
-        <div className="otv-sc-page">
+        <div className="otv-sc-page" data-testid="settings-help-panel">
           <div className="otv-sc-page-inner">
             <div className="otv-sc-page-header">
               <h1 className="otv-sc-page-title">{isZh ? '帮助' : 'Help'}</h1>
@@ -1506,10 +1507,11 @@ export function SettingsCenter() {
 
             <div className="otv-sc-card">
               <a
-                href="https://github.com/nexu-io/opendesign-tv#readme"
+                href={`${OPENTV_GITHUB_REPOSITORY}#readme`}
                 target="_blank"
                 rel="noreferrer"
                 className="otv-sc-row"
+                data-testid="settings-help-guide-link"
                 style={{ textDecoration: 'none', color: 'inherit' }}
               >
                 <div className="otv-sc-row-info">
@@ -1522,10 +1524,11 @@ export function SettingsCenter() {
               </a>
 
               <a
-                href="https://github.com/nexu-io/opendesign-tv/issues"
+                href={`${OPENTV_GITHUB_REPOSITORY}/issues`}
                 target="_blank"
                 rel="noreferrer"
                 className="otv-sc-row"
+                data-testid="settings-help-issues-link"
                 style={{ textDecoration: 'none', color: 'inherit' }}
               >
                 <div className="otv-sc-row-info">

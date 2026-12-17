@@ -85,7 +85,7 @@ test('Pricing sends one AMR intent through the real sidecar and refreshes the wa
   await page.goto(url + '/pricing?lang=en', { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('.tv-packs .tv-pay:not(:disabled)');
   assert.equal(await page.$('[data-testid="project-tab-bar"] .tv-balance'), null);
-  assert.ok(await page.$('[data-testid="project-tab-bar"][data-sidebar-only]'));
+  assert.ok(await page.$('[data-testid="project-tab-bar"] [data-testid="tab-home-btn"]'));
   assert.equal(await page.$eval('.tv-wallet strong', el => el.textContent), 'API Wallet · $0.00');
   assert.equal(await page.$eval('.tv-wallet button[aria-label="Refresh balance"]', el => el.textContent), '');
   assert.equal(await page.$eval('[data-testid="account-usage"]', el => el.textContent), 'Cloud Balance $90.00');
@@ -177,7 +177,7 @@ test('Pricing sends one AMR intent through the real sidecar and refreshes the wa
     await web.click(link);
     await web.waitForSelector(link + '[aria-current="page"]');
     assert.equal(await web.$eval('.otv-row1-right', el => el.textContent?.includes('$')), false, section);
-    assert.equal(await web.$eval('[data-testid="project-tab-bar"]', el => el.hasAttribute('data-sidebar-only')), section !== 'home', section);
+    assert.ok(await web.$('[data-testid="project-tab-bar"] [data-testid="tab-home-btn"]'), section);
     assert.equal(await web.$eval(sidebarBalance, el => el.textContent), 'Cloud Balance $90.00', section);
   }
   await web.setViewport({ width: 680, height: 720 });

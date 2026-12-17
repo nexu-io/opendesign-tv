@@ -41,8 +41,8 @@
     "node": ">=22.19.0"
   },
   "scripts": {
-    "dev": "concurrently -n server,web -c cyan,magenta \"node --experimental-strip-types server/index.ts --dev\" \"vite --config web/vite.config.ts\"",
-    "dev:server": "node --experimental-strip-types server/index.ts --dev",
+    "dev": "concurrently -n server,web -c cyan,magenta \"node --watch-path=server --watch-path=shared --experimental-strip-types server/index.ts --dev\" \"vite --config web/vite.config.ts\"",
+    "dev:server": "node --watch-path=server --watch-path=shared --experimental-strip-types server/index.ts --dev",
     "dev:web": "vite --config web/vite.config.ts",
     "start": "node --experimental-strip-types server/index.ts",
     "cli": "node --experimental-strip-types cli/index.ts",

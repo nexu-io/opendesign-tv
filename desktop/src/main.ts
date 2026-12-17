@@ -53,6 +53,8 @@ function normalizePlatform(raw: NodeJS.Platform = process.platform): DesktopPlat
 
 const platform = normalizePlatform(process.platform);
 const candidate = desktopEnvironment?.candidate;
+const WIN_TITLEBAR_OVERLAY_COLOR = '#00000000';
+const TITLEBAR_HEIGHT = 40;
 declare const __OPENTV_UPDATE_CHANNEL__: UpdateChannel;
 const updateChannel = typeof __OPENTV_UPDATE_CHANNEL__ === 'undefined' ? 'none' : __OPENTV_UPDATE_CHANNEL__;
 
@@ -414,9 +416,9 @@ function buildWindowOptions(preloadPath: string): BrowserWindowConstructorOption
       ...base,
       titleBarStyle: 'hidden',
       titleBarOverlay: {
-        color: backgroundColor,
+        color: WIN_TITLEBAR_OVERLAY_COLOR,
         symbolColor: currentTheme === 'light' ? '#111111' : '#f5f5f5',
-        height: 40,
+        height: TITLEBAR_HEIGHT,
       },
     };
   }
@@ -630,9 +632,9 @@ function registerIpc(): void {
         if (platform === 'win32') {
           try {
             mainWindow.setTitleBarOverlay({
-              color: bg,
+              color: WIN_TITLEBAR_OVERLAY_COLOR,
               symbolColor: currentTheme === 'light' ? '#111111' : '#f5f5f5',
-              height: 40,
+              height: TITLEBAR_HEIGHT,
             });
           } catch {
             // Ignore on unsupported Electron platforms.
@@ -660,6 +662,7 @@ function registerIpc(): void {
     else win.maximize();
   });
   handle('opentv:window-close', win => win.close());
+  handle('opentv:get-window-state', win => ({ isFullScreen: win.isFullScreen() }));
 }
 
 // Preserve the passive restart command across locale changes, including with no open window.
@@ -817,6 +820,23 @@ async function createMainWindow(preferences: typeof startupPreferences, initial:
         // Ignore on unsupported Electron states.
       }
     }
+  });
+
+  const emitWindowState = () => {
+    if (!win.isDestroyed()) {
+      win.webContents.send('opentv:window-state', { isFullScreen: win.isFullScreen() });
+    }
+  };
+  win.on('enter-full-screen', emitWindowState);
+  win.on('leave-full-screen', () => {
+    if (platform === 'darwin' && typeof win.setWindowButtonPosition === 'function') {
+      try {
+        win.setWindowButtonPosition({ x: 16, y: 14 });
+      } catch {
+        // Ignore on unsupported Electron states.
+      }
+    }
+    emitWindowState();
   });
 
   // On macOS closing a window can abort navigation before 'closed' without

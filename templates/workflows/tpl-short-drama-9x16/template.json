@@ -11,14 +11,22 @@
   "posterGradient": "linear-gradient(135deg, #09131f 0%, #122a40 48%, #3c1238 100%)",
   "posterAccent": "#38bdf8",
   "posterTag": "悬疑短剧",
-  "tags": ["短剧", "AI导演", "1/10成本"],
+  "tags": [
+    "短剧",
+    "AI导演",
+    "1/10成本"
+  ],
   "i18n": {
     "en-US": {
       "name": "Neon Rain · 9:16 Cyber Suspense Short Drama",
       "description": "Break down a one-line premise into 3 vertical beats with Nano Banana 3 keyframes, MiniMax H3 1/10-cost motion, Gemini TTS dialogue, and a vertical final cut.",
       "badge": "Popular",
       "posterTag": "NOIR DRAMA",
-      "tags": ["short-drama", "ai-director", "low-cost"]
+      "tags": [
+        "short-drama",
+        "ai-director",
+        "low-cost"
+      ]
     }
   },
   "createdAt": "2026-01-01T00:00:00.000Z",
@@ -26,7 +34,10 @@
     {
       "id": "n-premise",
       "type": "text",
-      "position": { "x": 80, "y": 240 },
+      "position": {
+        "x": 80,
+        "y": 240
+      },
       "data": {
         "label": "剧情梗概",
         "nodeType": "text",
@@ -42,7 +53,10 @@
     {
       "id": "n-director",
       "type": "director",
-      "position": { "x": 560, "y": 240 },
+      "position": {
+        "x": 560,
+        "y": 240
+      },
       "data": {
         "label": "AI 导演台",
         "nodeType": "director",
@@ -56,7 +70,10 @@
     {
       "id": "n-keyframe-1",
       "type": "image",
-      "position": { "x": 1100, "y": 80 },
+      "position": {
+        "x": 1100,
+        "y": 80
+      },
       "data": {
         "label": "开场关键帧",
         "nodeType": "image",
@@ -69,7 +86,10 @@
     {
       "id": "n-clip-1",
       "type": "video",
-      "position": { "x": 1510, "y": 80 },
+      "position": {
+        "x": 1560,
+        "y": 80
+      },
       "data": {
         "label": "分镜 1 视频 · H3",
         "nodeType": "video",
@@ -84,7 +104,10 @@
     {
       "id": "n-tts-1",
       "type": "audio",
-      "position": { "x": 1510, "y": 700 },
+      "position": {
+        "x": 1560,
+        "y": 700
+      },
       "data": {
         "label": "角色对白配音",
         "nodeType": "audio",
@@ -101,7 +124,10 @@
     {
       "id": "n-editor",
       "type": "editor",
-      "position": { "x": 2010, "y": 200 },
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
       "data": {
         "label": "竖屏成片",
         "nodeType": "editor",
@@ -113,11 +139,35 @@
     }
   ],
   "edges": [
-    { "id": "e-1", "source": "n-premise", "target": "n-director" },
-    { "id": "e-2", "source": "n-director", "target": "n-keyframe-1" },
-    { "id": "e-3", "source": "n-keyframe-1", "target": "n-clip-1" },
-    { "id": "e-4", "source": "n-director", "target": "n-tts-1" },
-    { "id": "e-5", "source": "n-clip-1", "target": "n-editor" },
-    { "id": "e-6", "source": "n-tts-1", "target": "n-editor" }
+    {
+      "id": "e-1",
+      "source": "n-premise",
+      "target": "n-director"
+    },
+    {
+      "id": "e-2",
+      "source": "n-director",
+      "target": "n-keyframe-1"
+    },
+    {
+      "id": "e-3",
+      "source": "n-keyframe-1",
+      "target": "n-clip-1"
+    },
+    {
+      "id": "e-4",
+      "source": "n-director",
+      "target": "n-tts-1"
+    },
+    {
+      "id": "e-5",
+      "source": "n-clip-1",
+      "target": "n-editor"
+    },
+    {
+      "id": "e-6",
+      "source": "n-tts-1",
+      "target": "n-editor"
+    }
   ]
 }

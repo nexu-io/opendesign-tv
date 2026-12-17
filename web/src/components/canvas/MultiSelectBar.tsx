@@ -11,6 +11,7 @@ import { Button } from 'open-design-ui/button';
 import { Divider } from 'open-design-ui/divider';
 import { IconButton } from 'open-design-ui/icon-button';
 import type { AlignMode } from '@shared/canvas-graph';
+import { detectClientPlatform, getModKeyLabel } from '../../utils/canvasInput';
 
 export interface MultiSelectBarProps {
   selectedCount: number;
@@ -34,6 +35,11 @@ export const MultiSelectBar: React.FC<MultiSelectBarProps> = ({
   onClearSelection,
 }) => {
   if (selectedCount <= 1) return null;
+
+  const platform = detectClientPlatform();
+  const duplicateShortcut = platform === 'darwin'
+    ? `${getModKeyLabel(platform)}D`
+    : `${getModKeyLabel(platform)}+D`;
 
   return (
     <div
@@ -112,7 +118,7 @@ export const MultiSelectBar: React.FC<MultiSelectBarProps> = ({
         type="button"
         variant="ghost"
         size="xs"
-        title={isZh ? '复制所选节点 (⌘D)' : 'Duplicate Selected (⌘D)'}
+        title={isZh ? `复制所选节点 (${duplicateShortcut})` : `Duplicate Selected (${duplicateShortcut})`}
         aria-label={isZh ? '复制所选节点' : 'Duplicate Selected'}
         icon={<DuplicateIcon size={14} aria-hidden="true" />}
         onClick={onDuplicateSelected}

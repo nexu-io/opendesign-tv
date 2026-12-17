@@ -19,6 +19,8 @@ import { useI18n } from '../../store/useI18n';
 import { isOpenDesignAccountEnabled, needsProviderSetupForAgent } from '../../utils/providerReadiness';
 import { createTrackingEntryId, trackUiClick } from '../../tracking/tracert';
 import { useElementViewed } from '../../tracking/useElementViewed';
+import { LazyStyle } from '../common/LazyStyle';
+import providerSetupModalCss from './provider-setup-modal.css?inline';
 
 export type ProviderSetupPendingAction = ({ projectId: string; canvasId: string; revision?: string } & (
   | {
@@ -361,6 +363,7 @@ export function ProviderSetupModal({ pendingAction }: ProviderSetupModalProps) {
       onClick={dismissWithTracking}
       data-testid="provider-setup-modal"
     >
+      <LazyStyle id="provider-setup-modal" css={providerSetupModalCss} />
       <div
         className="otv-modal otv-setup-modal"
         role="dialog"

@@ -504,7 +504,7 @@ interface TemplateDetailModalProps {
   onClose: () => void;
   onSelect: (next: FeaturedCanvasCase) => void;
   onSelectCategory: (cat: Exclude<FeaturedCategory, 'recommended'>) => void;
-  onRemix: (item: FeaturedCanvasCase) => void;
+  onRemix: (item: FeaturedCanvasCase) => void | Promise<void>;
 }
 
 export function TemplateDetailModal({

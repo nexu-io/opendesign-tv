@@ -23,10 +23,6 @@ const ShortcutsModal = lazyWithRetry(
   () => import('./ShortcutsModal').then((m) => ({ default: m.ShortcutsModal })),
   { name: 'ShortcutsModal' },
 );
-const HelpModal = lazyWithRetry(
-  () => import('./HelpModal').then((m) => ({ default: m.HelpModal })),
-  { name: 'HelpModal' },
-);
 const LinkFolderModal = lazyWithRetry(
   () => import('./LinkFolderModal').then((m) => ({ default: m.LinkFolderModal })),
   { name: 'LinkFolderModal' },
@@ -77,7 +73,6 @@ export function LazyModalHost() {
       {modal.kind === 'missing-assets' && <MissingAssetsDialog items={modal.items} onClose={closeModal} />}
       {modal.kind === 'export' && <ExportModal initialTab={modal.tab} />}
       {modal.kind === 'shortcuts' && <ShortcutsModal />}
-      {modal.kind === 'help' && <HelpModal />}
       {modal.kind === 'link-folder' && <LinkFolderModal />}
       {modal.kind === 'sculta-3d' && (
         <ScultaStudioModal initialAssetPath={modal.initialAssetPath} />

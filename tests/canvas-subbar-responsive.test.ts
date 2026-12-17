@@ -184,12 +184,37 @@ describe('CanvasSubBar Responsive Layout & Overflow Menu', () => {
     });
     await page.waitForSelector('[data-testid="canvas-sub-bar"]', { visible: true, timeout: 10_000 });
 
-    // A collapsed Agent reopens from the workspace, outside the subbar.
+    // Empty canvas + collapsed Agent shows the centered quick-input bar, which opens the floating panel in the bottom-right.
     const collapseSelector = 'button[aria-label="收起对话面板"]';
     if (await page.$(collapseSelector)) {
       await page.click(collapseSelector);
     }
+    await page.waitForSelector('[data-testid="empty-canvas-agent-bar"]', { visible: true, timeout: 5_000 });
+    assert.equal(await page.$('[data-testid="reopen-agent-btn"]'), null);
+
+    await page.click('[data-testid="empty-canvas-agent-bar"]');
+    await page.waitForSelector('.otv-agent-floating', { visible: true, timeout: 5_000 });
+    await page.waitForFunction(
+      () => document.activeElement?.matches('.otv-agent-composer textarea') ?? false,
+      { timeout: 5_000 },
+    );
+    await page.waitForFunction(
+      () => (document.querySelector('.otv-agent-floating')?.getAnimations().length ?? 0) === 0,
+      { timeout: 5_000 },
+    );
+
+    // Collapse again, create a node so the canvas is non-empty, and verify the bottom-right "创作 Agent" orb pill.
+    await page.click(collapseSelector);
+    await page.waitForSelector('.otv-agent-floating', { hidden: true, timeout: 5_000 });
+    await page.waitForSelector('.otv-empty-card', { visible: true, timeout: 5_000 });
+    const emptyCards = await page.$$('.otv-empty-card');
+    await emptyCards[1].click();
+    await page.waitForSelector('.react-flow__node', { visible: true, timeout: 5_000 });
     await page.waitForSelector('[data-testid="reopen-agent-btn"]', { visible: true, timeout: 5_000 });
+    await page.waitForFunction(
+      () => (document.querySelector('[data-testid="reopen-agent-btn"]')?.getAnimations().length ?? 0) === 0,
+      { timeout: 5_000 },
+    );
 
     const viewports = [1440, 1321, 1320, 1180, 900, 740, 640, 520, 375];
     for (const width of viewports) {
@@ -202,6 +227,9 @@ describe('CanvasSubBar Responsive Layout & Overflow Menu', () => {
         const rect = button.getBoundingClientRect();
         const stage = button.closest('.otv-canvas-stage')?.getBoundingClientRect();
         const bar = document.querySelector('.otv-canvas-bottom-bar')?.getBoundingClientRect();
+        const label = button.querySelector<HTMLElement>('.otv-agent-launcher-label');
+        const labelVisible = label ? getComputedStyle(label).display !== 'none' : false;
+        const orb = button.querySelector('.otv-agent-orb');
         return {
           label: (button as HTMLElement).innerText.trim(),
           accessibleName: button.getAttribute('aria-label'),
@@ -210,14 +238,21 @@ describe('CanvasSubBar Responsive Layout & Overflow Menu', () => {
           inCorner: stage && stage.right - rect.right <= 20 && stage.bottom - rect.bottom <= 20,
           clear: !bar || bar.right <= rect.left,
           reachable: button.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)),
+          hasOrb: Boolean(orb),
+          labelVisible,
+          labelText: label?.innerText.trim(),
         };
       });
-      assert.ok(launcher.inCorner && launcher.clear && launcher.reachable,
+      assert.ok(launcher.inCorner && launcher.clear && launcher.reachable && launcher.hasOrb,
         `Expected accessible Agent launcher clear of toolbar at ${width}px: ${JSON.stringify(launcher)}`);
       assert.equal(launcher.expanded, 'false');
       assert.match(launcher.accessibleName ?? '', /Agent/);
-      if (width >= 900) assert.match(launcher.label, /Agent/);
-      if (width <= 640) assert.ok(launcher.square && !launcher.label, `Expected compact launcher at ${width}px`);
+      if (width > 560) {
+        assert.equal(launcher.labelVisible, true);
+        assert.match(launcher.labelText ?? '', /Agent/);
+      } else {
+        assert.equal(launcher.labelVisible, false);
+      }
 
       const exportAction = await page.$eval('[data-testid="export-settings-btn"]', el => ({
         visibleText: (el as HTMLElement).innerText.trim(),

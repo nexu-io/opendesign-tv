@@ -364,7 +364,7 @@ test('desktop hides direct pricing before page load, renders notices as text, an
     const style = getComputedStyle(toast);
     const result = {
       inset: row.hasAttribute('data-window-inset'), padding: row.style.paddingLeft,
-      wordmark: getComputedStyle(row.querySelector('.otv-wordmark')!).display !== 'none',
+      wordmark: getComputedStyle(document.querySelector('.otv-wordmark')!).display !== 'none',
       banner: Boolean(style.getPropertyValue('--banner-h')), session: Boolean(style.getPropertyValue('--session-h')),
     };
     toast.remove();
@@ -393,7 +393,7 @@ test('desktop hides direct pricing before page load, renders notices as text, an
   await page.waitForSelector('[data-testid="academy-coming-soon"]');
   await page.click('[data-testid="dismiss-banner"]');
   await page.waitForSelector('.otv-row1-start[data-window-inset]');
-  assert.equal(await page.$eval('.otv-row1-start', el => (el as HTMLElement).style.paddingLeft), '76px');
+  assert.ok(parseFloat(await page.$eval('.otv-row1-start', el => getComputedStyle(el).paddingLeft)) >= 76);
 
   signedIn = true;
   await page.goto(url + '/settings/account?lang=en', { waitUntil: 'domcontentloaded' });

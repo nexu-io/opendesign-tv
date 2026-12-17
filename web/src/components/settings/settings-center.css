@@ -240,6 +240,14 @@
   padding: var(--od-space-14) var(--od-space-18);
 }
 
+a.otv-sc-row {
+  transition: background var(--od-duration-fast) ease;
+}
+
+a.otv-sc-row:hover {
+  background: var(--otv-hover);
+}
+
 .otv-sc-row + .otv-sc-row {
   border-top: 1px solid var(--otv-border-subtle);
 }

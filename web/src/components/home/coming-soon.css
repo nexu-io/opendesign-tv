@@ -1,0 +1,101 @@
+/* Coming soon placeholder (Academy / Creator Challenge) */
+.otv-coming-soon {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  border-radius: var(--otv-radius-lg);
+  border: 1px solid var(--otv-border-subtle);
+  background:
+    radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--otv-accent) 15%, transparent) 0%, transparent 60%),
+    var(--otv-surface-1);
+  padding: var(--od-space-24) var(--od-space-24) var(--od-space-48);
+}
+
+.otv-coming-soon-preview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--od-space-12);
+  width: 100%;
+  max-width: 760px;
+  opacity: 0.8;
+  -webkit-mask-image: linear-gradient(to bottom, var(--otv-text-1) 0%, transparent 92%);
+  mask-image: linear-gradient(to bottom, var(--otv-text-1) 0%, transparent 92%);
+  pointer-events: none;
+}
+
+.otv-coming-soon-ghost {
+  display: flex;
+  flex-direction: column;
+  gap: var(--od-space-8);
+  padding: var(--od-space-8);
+  border-radius: var(--otv-radius-md);
+  border: 1px solid var(--otv-border-subtle);
+  background: var(--otv-surface-2);
+}
+
+.otv-coming-soon-ghost-media {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: var(--otv-radius-sm);
+  background: var(--otv-surface-3);
+}
+
+.otv-coming-soon-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--od-space-12);
+  max-width: 520px;
+  margin-top: calc(var(--od-space-48) * -1);
+  text-align: center;
+}
+
+.otv-coming-soon-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--od-space-6);
+  height: 26px;
+  padding: 0 var(--od-space-12);
+  border-radius: var(--otv-radius-pill);
+  border: 1px solid color-mix(in srgb, var(--otv-accent) 20%, transparent);
+  background: var(--otv-accent-soft);
+  color: var(--otv-accent-text);
+  font-size: var(--od-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.otv-coming-soon-title {
+  margin: 0;
+  color: var(--otv-text-1);
+  font-size: var(--od-text-title);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.otv-coming-soon-desc {
+  margin: 0;
+  color: var(--otv-text-2);
+  font-size: var(--od-text-sm);
+  line-height: 1.6;
+}
+
+.otv-coming-soon-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--od-space-8);
+  margin-top: var(--od-space-8);
+}
+
+@media (max-width: 720px) {
+  .otv-coming-soon-preview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .otv-coming-soon-ghost:nth-child(3) { display: none; }
+}

@@ -7,9 +7,11 @@ import {
   computeAlignedPositions,
   computeCompactAutoLayout,
   computeNonOverlappingPosition,
+  computeQuickSpawnPosition,
   ensureNonOverlappingLayout,
   findDownstreamNodeIds,
   getDefaultNodeDimensions,
+  getEmptyNodeDimensions,
   getStaleNodeIds,
   hasOverlappingNodes,
   markDownstreamStale,
@@ -772,6 +774,30 @@ describe('shared/canvas-graph', () => {
     assert.equal(hasOverlappingNodes([firstNode, secondNode, thirdNode]), false);
   });
 
+  it('sizes computeNonOverlappingPosition and computeQuickSpawnPosition using empty-card bounds', () => {
+    const empty916 = (id: string, x: number, y: number): CanvasNode => ({
+      ...makeNode(id, 'image', { x, y }),
+      data: { label: id, nodeType: 'image', status: 'idle', aspectRatio: '9:16' },
+    });
+
+    // Quick-spawn upstream 9:16 image from an anchor at x=1500 with an existing empty 9:16 image at x=1000
+    // (old stage width 312 would place candidateX=1078 without detecting the 420px card overlap cleanly)
+    const anchor = empty916('anchor', 1500, 120);
+    const neighbor = empty916('neighbor', 1000, 120);
+    const spawnedPos = computeQuickSpawnPosition([anchor, neighbor], anchor, 'upstream', 'image', {}, '9:16');
+    const spawned = empty916('spawned', spawnedPos.x, spawnedPos.y);
+    assert.equal(getEmptyNodeDimensions('image', '9:16').width, 420);
+    assert.equal(hasOverlappingNodes([anchor, neighbor, spawned]), false);
+    assert.ok(spawnedPos.y >= neighbor.position.y + 364 + 48);
+
+    // Non-overlapping placement at preferred x=240 with existing empty 9:16 images at x=240 and x=1120
+    const left = empty916('left', 240, 120);
+    const right = empty916('right', 1120, 120);
+    const placedPos = computeNonOverlappingPosition([left, right], { x: 240, y: 120 }, 'image', {}, '9:16');
+    const placed = empty916('placed', placedPos.x, placedPos.y);
+    assert.equal(hasOverlappingNodes([left, right, placed]), false);
+  });
+
   it('reserves >= 480px width for director nodes and prevents overlap with downstream script nodes', () => {
     const directorDim = getDefaultNodeDimensions('director');
     assert.ok(directorDim.width >= 480, `Expected director default width >= 480, got ${directorDim.width}`);
@@ -793,6 +819,49 @@ describe('shared/canvas-graph', () => {
       `Expected gap >= 80px after director (${directorDim.width}px), got ${scr.position.x - dir.position.x}`,
     );
     assert.equal(hasOverlappingNodes(laidOut), false);
+  });
+
+  it('uses realistic empty-card bounds for image/video/audio/editor and vertically centers narrow columns', () => {
+    const emptyImg = {
+      ...makeNode('img-e', 'image', { x: 0, y: 0 }),
+      data: { label: 'Empty Image', nodeType: 'image' as const, status: 'idle' as const, aspectRatio: '9:16' as const },
+    };
+    const emptyVid = {
+      ...makeNode('vid-e', 'video', { x: 0, y: 0 }),
+      data: { label: 'Empty Video', nodeType: 'video' as const, status: 'idle' as const, aspectRatio: '9:16' as const },
+    };
+    const emptyAud = {
+      ...makeNode('aud-e', 'audio', { x: 0, y: 0 }),
+      data: { label: 'Empty Audio', nodeType: 'audio' as const, status: 'idle' as const },
+    };
+    assert.ok(getDefaultNodeDimensions('image', '9:16', emptyImg).width >= 420);
+    assert.ok(getDefaultNodeDimensions('video', '9:16', emptyVid).height >= 400);
+    assert.ok(getDefaultNodeDimensions('audio', undefined, emptyAud).height >= 420);
+
+    const nodes: CanvasNode[] = [
+      makeNode('root', 'text', { x: 0, y: 0 }),
+      { ...makeNode('s1-img', 'image', { x: 0, y: 0 }), data: { label: 'Img 1', nodeType: 'image', status: 'idle', aspectRatio: '9:16' } },
+      { ...makeNode('s2-img', 'image', { x: 0, y: 0 }), data: { label: 'Img 2', nodeType: 'image', status: 'idle', aspectRatio: '9:16' } },
+      { ...makeNode('s1-aud', 'audio', { x: 0, y: 0 }), data: { label: 'Aud 1', nodeType: 'audio', status: 'idle' } },
+      { ...makeNode('s2-aud', 'audio', { x: 0, y: 0 }), data: { label: 'Aud 2', nodeType: 'audio', status: 'idle' } },
+      makeNode('ed', 'editor', { x: 0, y: 0 }),
+    ];
+    const edges: CanvasEdge[] = [
+      makeEdge('r-i1', 'root', 's1-img'),
+      makeEdge('r-i2', 'root', 's2-img'),
+      makeEdge('i1-a1', 's1-img', 's1-aud'),
+      makeEdge('i2-a2', 's2-img', 's2-aud'),
+      makeEdge('a1-ed', 's1-aud', 'ed'),
+      makeEdge('a2-ed', 's2-aud', 'ed'),
+    ];
+    const laidOut = computeCompactAutoLayout(nodes, edges, {});
+    assert.equal(hasOverlappingNodes(laidOut), false);
+    const byId = new Map(laidOut.map((n) => [n.id, n]));
+    assert.ok(byId.get('s1-img')!.position.x >= byId.get('root')!.position.x + 380 + 96);
+    assert.ok(byId.get('s1-aud')!.position.x >= byId.get('s1-img')!.position.x + 420 + 96);
+    assert.ok(byId.get('s2-aud')!.position.y >= byId.get('s1-aud')!.position.y + 420 + 48);
+    assert.ok(byId.get('root')!.position.y > 80, 'Expected single root column to be vertically centered');
+    assert.ok(byId.get('ed')!.position.y > 80, 'Expected terminal editor column to be vertically centered');
   });
 
   it('ships built-in and repository workflow templates without overlapping node positions and auto-fixes cramped custom templates on instantiate', async () => {
@@ -871,6 +940,49 @@ describe('shared/canvas-graph', () => {
     } finally {
       await rm(root, { recursive: true, force: true }).catch(() => undefined);
     }
+  });
+
+  it('nudges localized same-column portrait overlaps vertically while preserving curated multi-column X grid', () => {
+    const gridNodes: CanvasNode[] = [
+      makeNode('c0-top', 'image', { x: 100, y: 100 }),
+      makeNode('c0-mid', 'image', { x: 100, y: 420 }),
+      makeNode('c0-bot', 'image', { x: 100, y: 740 }),
+      makeNode('c1-r0', 'image', { x: 640, y: 100 }),
+      makeNode('c1-r1', 'image', { x: 640, y: 420 }),
+      makeNode('c2-r0', 'video', { x: 1180, y: 100 }),
+    ];
+    const gridEdges: CanvasEdge[] = [
+      makeEdge('e1', 'c0-top', 'c1-r0'),
+      makeEdge('e2', 'c0-mid', 'c1-r0'),
+      makeEdge('e3', 'c0-mid', 'c1-r1'),
+      makeEdge('e4', 'c1-r0', 'c2-r0'),
+    ];
+    // Simulate portrait images making c0-top and c0-mid taller after async <img> load
+    const measured: Record<string, { width?: number; height?: number }> = {
+      'c0-top': { width: 240, height: 390 },
+      'c0-mid': { width: 240, height: 390 },
+      'c0-bot': { width: 340, height: 210 },
+      'c1-r0': { width: 340, height: 210 },
+      'c1-r1': { width: 340, height: 210 },
+      'c2-r0': { width: 340, height: 210 },
+    };
+
+    assert.equal(hasOverlappingNodes(gridNodes, measured), true);
+    const { nodes: fixed, relaidOut } = ensureNonOverlappingLayout(gridNodes, gridEdges, measured);
+    assert.equal(relaidOut, true);
+    assert.equal(hasOverlappingNodes(fixed, measured), false);
+
+    const byId = new Map(fixed.map((n) => [n.id, n]));
+    for (const original of gridNodes) {
+      assert.equal(byId.get(original.id)!.position.x, original.position.x);
+    }
+    // Other columns remain untouched
+    assert.deepEqual(byId.get('c1-r0')!.position, { x: 640, y: 100 });
+    assert.deepEqual(byId.get('c1-r1')!.position, { x: 640, y: 420 });
+    assert.deepEqual(byId.get('c2-r0')!.position, { x: 1180, y: 100 });
+    // Column 0 clears portrait heights cleanly
+    assert.ok(byId.get('c0-mid')!.position.y >= 100 + 390 + 36);
+    assert.ok(byId.get('c0-bot')!.position.y >= byId.get('c0-mid')!.position.y + 390 + 36);
   });
 });
 

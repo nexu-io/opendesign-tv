@@ -7,8 +7,9 @@ import { desktopAppVersion } from '../web/src/components/settings/desktopVersion
 import { settingsNavFor } from '../web/src/i18n/settings-nav.ts';
 import { connectShell } from '@opendesignai/shell-sdk';
 import {
-  appInfo, appUpdates, bindHost, createStandaloneHost, diagnostics, external, folder, getHost, menu,
-  nativeCanvasFlush, nativeLocale, nativeTheme, projectShortcuts, titleBar, windowControls,
+  appInfo, appUpdates, bindHost, createStandaloneHost, diagnostics, EMPTY_WINDOW_CHROME, external, folder,
+  getHost, menu, nativeCanvasFlush, nativeLocale, nativeTheme, projectShortcuts, readWindowChrome,
+  titleBar, windowControls, type WindowChromeState,
 } from '../web/src/host.ts';
 
 test('web exposes no desktop capabilities, even with a misleading UA', async () => {
@@ -151,6 +152,105 @@ test('legacy picker, cancellation, partial preloads and IPC failures degrade ind
   assert.equal((await partial.invoke(folder, 'selectFolder')).ok, false);
   const linux = createStandaloneHost({ __OPENTV_DESKTOP__: { platform: 'linux', insetLeft: 0 } });
   assert.deepEqual(linux.insets, { paddingLeft: 0 });
+  assert.deepEqual(readWindowChrome(linux), EMPTY_WINDOW_CHROME);
+});
+
+test('window chrome state adapts across Web, macOS, Windows WCO, Linux, and fullscreen', async () => {
+  const web = createStandaloneHost({ navigator: { platform: 'MacIntel', userAgent: 'Chrome' } });
+  assert.deepEqual(readWindowChrome(web), EMPTY_WINDOW_CHROME);
+  const webEvents: unknown[] = [];
+  web.subscribe(titleBar, 'change', payload => webEvents.push(payload))();
+  assert.deepEqual(webEvents, []);
+
+  // macOS windowed -> fullscreen -> windowed
+  const macListeners = new Set<(state: { isFullScreen?: boolean }) => void>();
+  const mac = createStandaloneHost({
+    __OPENTV_DESKTOP__: {
+      platform: 'darwin',
+      insetLeft: 76,
+      titleBarHeight: 40,
+      getWindowState: async () => ({ isFullScreen: false }),
+      subscribeWindowState(cb) {
+        macListeners.add(cb);
+        return () => { macListeners.delete(cb); };
+      },
+    },
+  });
+  assert.deepEqual(readWindowChrome(mac), {
+    overlay: true, insetLeft: 76, insetRight: 0, titleBarHeight: 40, isFullScreen: false,
+  });
+  assert.deepEqual(await mac.invoke(titleBar, 'getChromeState'), {
+    ok: true,
+    data: { overlay: true, insetLeft: 76, insetRight: 0, titleBarHeight: 40, isFullScreen: false },
+  });
+  const macStates: WindowChromeState[] = [];
+  const unsubMac = mac.subscribe(titleBar, 'change', payload => {
+    macStates.push(payload as WindowChromeState);
+  });
+  for (const listener of macListeners) listener({ isFullScreen: true });
+  assert.deepEqual(macStates.at(-1), {
+    overlay: false, insetLeft: 0, insetRight: 0, titleBarHeight: 0, isFullScreen: true,
+  });
+  assert.deepEqual(readWindowChrome(mac), {
+    overlay: false, insetLeft: 0, insetRight: 0, titleBarHeight: 0, isFullScreen: true,
+  });
+  for (const listener of macListeners) listener({ isFullScreen: false });
+  assert.deepEqual(macStates.at(-1), {
+    overlay: true, insetLeft: 76, insetRight: 0, titleBarHeight: 40, isFullScreen: false,
+  });
+  unsubMac();
+  assert.equal(macListeners.size, 0);
+
+  // Windows fallback -> live WCO -> geometrychange -> fullscreen
+  const wcoListeners = new Set<() => void>();
+  const winFsListeners = new Set<(state: { isFullScreen?: boolean }) => void>();
+  let wcoVisible = false;
+  let wcoRect = { x: 0, y: 0, width: 1040, height: 40 };
+  const winHostWindow = {
+    innerWidth: 1200,
+    __OPENTV_DESKTOP__: {
+      platform: 'win32' as const,
+      insetRight: 138,
+      titleBarHeight: 40,
+      subscribeWindowState(cb: (state: { isFullScreen?: boolean }) => void) {
+        winFsListeners.add(cb);
+        return () => { winFsListeners.delete(cb); };
+      },
+    },
+    navigator: {
+      platform: 'Win32',
+      userAgent: 'Electron',
+      windowControlsOverlay: {
+        get visible() { return wcoVisible; },
+        getTitlebarAreaRect: () => wcoRect,
+        addEventListener(_type: 'geometrychange', cb: () => void) { wcoListeners.add(cb); },
+        removeEventListener(_type: 'geometrychange', cb: () => void) { wcoListeners.delete(cb); },
+      },
+    },
+  };
+  const winHost = createStandaloneHost(winHostWindow);
+  assert.deepEqual(readWindowChrome(winHost), {
+    overlay: true, insetLeft: 0, insetRight: 138, titleBarHeight: 40, isFullScreen: false,
+  });
+
+  const winStates: WindowChromeState[] = [];
+  const unsubWin = winHost.subscribe(titleBar, 'change', payload => {
+    winStates.push(payload as WindowChromeState);
+  });
+  wcoVisible = true;
+  wcoRect = { x: 140, y: 0, width: 998, height: 38 };
+  for (const cb of wcoListeners) cb();
+  assert.deepEqual(winStates.at(-1), {
+    overlay: true, insetLeft: 140, insetRight: 62, titleBarHeight: 38, isFullScreen: false,
+  });
+
+  for (const cb of winFsListeners) cb({ isFullScreen: true });
+  assert.deepEqual(winStates.at(-1), {
+    overlay: false, insetLeft: 0, insetRight: 0, titleBarHeight: 0, isFullScreen: true,
+  });
+  unsubWin();
+  assert.equal(wcoListeners.size, 0);
+  assert.equal(winFsListeners.size, 0);
 });
 
 test('beforeunload skips a second canvas write only when the host flushes before discard', async t => {

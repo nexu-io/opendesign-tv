@@ -179,7 +179,7 @@ async function main() {
     await checkCampaignPosition();
 
     // Looking at a sample must not create a project or launch a run.
-    assert.equal(await page.$('[data-testid="tab-home-btn"]'), null);
+    assert.ok(await page.$('[data-testid="tab-home-btn"]'));
     assert.equal(await page.$('[data-testid="home-recent"]'), null);
     assert.ok(await page.$('[data-testid="featured-case-case-xianxia-sword"]'));
     const cover = '[data-testid="home-poster-case-cyber-changan"]';
@@ -208,7 +208,8 @@ async function main() {
     assert.equal(await page.$('[data-testid="tab-add-project-btn"]'), null);
     assert.equal(await page.$eval('.otv-wordmark', el => el.textContent), 'OpenDesign TV');
     assert.ok(await page.$('.otv-announcement + [data-testid="project-tab-bar"]'));
-    assert.equal(await page.$('.otv-row1-start button'), null);
+    assert.ok(await page.$('.otv-row1-start button[data-testid="tab-home-btn"]'));
+    assert.ok(await page.$('.otv-row1-tabs + [data-testid="tab-new-project-btn"] + [data-testid="tab-switcher-btn"]'));
     await page.click('[data-testid="home-import-menu"]');
     await page.waitForSelector('[data-testid="link-folder-btn"]', { visible: true });
     assert.ok(await page.$('[data-testid="home-import-zip"]'));
@@ -243,7 +244,7 @@ async function main() {
     );
     const homeHeader = await sidebarHeader();
     assert.match(await page.$eval('[data-testid="nav-home"]', el => el.innerText.trim()), /^(创作|Create)$/);
-    assert.equal(await page.$('[data-testid="tab-switcher-btn"]'), null);
+    assert.ok(await page.$('[data-testid="tab-switcher-btn"]'));
     const accountUsage = '.otv-sidebar-account [data-testid="account-usage"]';
     assert.equal((await page.$$('[data-testid="nav-usage"]')).length, 1);
     assert.equal(await page.$('.otv-sidebar-usage-summary'), null);
@@ -276,9 +277,9 @@ async function main() {
       await checkPageTitle();
       assert.deepEqual(await sidebarHeader(), homeHeader, navId);
       const gap = await page.evaluate(() => {
-        const banner = document.querySelector('.otv-announcement');
+        const row1 = document.querySelector('[data-testid="project-tab-bar"]');
         const content = document.querySelector('.otv-home-container');
-        return content.getBoundingClientRect().top - banner.getBoundingClientRect().bottom;
+        return content.getBoundingClientRect().top - row1.getBoundingClientRect().bottom;
       });
       assert.equal(gap, 16, navId);
       assert.equal(await page.$('[data-testid="tab-add-project-btn"]'), null);
