@@ -1,4 +1,5 @@
 import type { ModelModality, ProviderConfig } from './types.ts';
+import { isBailianBaseUrl } from './bailian.ts';
 
 export const KEY_REQUIRED_PRESETS = new Set(['openrouter', 'openai', 'gemini', 'deepseek', 'new-api', 'volcengine-ark']);
 
@@ -38,6 +39,11 @@ export function isArkVideoModel(providerId: string, baseUrl: string, model: stri
   // A catalog prefix or a provider path identifies the family for canvas
   // validation, but does not make that ID a native Ark model.
   return seedanceId.test(model) && isArkProvider(providerId, baseUrl);
+}
+
+/** OpenAI-compatible providers that serve native video APIs: Ark Seedance and Alibaba Bailian. */
+export function isCompatibleVideoTarget(providerId: string, baseUrl: string, model?: string): boolean {
+  return isArkVideoModel(providerId, baseUrl, model ?? '') || isBailianBaseUrl(baseUrl);
 }
 
 // Never send an explicit account or explicitly pinned provider+model request to a different endpoint.

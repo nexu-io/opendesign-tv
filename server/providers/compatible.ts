@@ -11,6 +11,7 @@ import { validateProviderMediaInput } from '../media/validate-media.ts';
 import { readErrorBody } from './error-body.ts';
 import { isArkProvider, isArkVideoModel } from '../../shared/compatible-provider.ts';
 import { arkImageFeatures, compatibleImageSpec } from '../../shared/ark-image.ts';
+import { bailianVideoDescriptor, bailianVideoSpec, isBailianBaseUrl, listBailianVideoModels } from '../../shared/bailian.ts';
 import type { ModelDescriptor, ProviderTestResult } from '../../shared/types.ts';
 import { buildProviderConnectionFailure } from '../../shared/provider-errors.ts';
 import { normalizeVideoMode } from '../../shared/node-validation.ts';
@@ -35,7 +36,7 @@ function compatHeaders(apiKey?: string, extra: Record<string, string> = {}): Rec
   return headers;
 }
 
-async function compatibleFetch(url: string | URL, init: RequestInit): Promise<Response> {
+export async function compatibleFetch(url: string | URL, init: RequestInit): Promise<Response> {
   if (!proxyOptions) return fetch(url, init);
   if (!dispatcher) initializeCompatibleProxy((await import('undici')).default);
   const options = dispatcher ? { ...init, dispatcher } : init;
@@ -270,6 +271,15 @@ export async function listCompatibleModels(opts: CatalogRequest & {
       providerKind: 'openai-compatible',
     });
   }
+  // Bailian / Token Plan serves text models through `/compatible-mode/v1` but
+  // generates videos on native DashScope endpoints. `/models` also lists some
+  // video IDs without OpenTV modality metadata, so register the documented
+  // video models here and upgrade any matching IDs below.
+  if (isBailianBaseUrl(opts.baseUrl)) {
+    for (const model of listBailianVideoModels(opts.providerId)) {
+      if (!results.has(model.id)) results.set(model.id, model);
+    }
+  }
 
   try {
     const { data } = await catalogResponse(opts);
@@ -281,7 +291,12 @@ export async function listCompatibleModels(opts: CatalogRequest & {
       const id = typeof row?.id === 'string' ? row.id.trim() : '';
       if (!id || results.has(id)) continue;
       const lower = id.toLowerCase();
-      const video = isArkVideoModel(opts.providerId, opts.baseUrl, id) ? arkVideoFeatures(id) : undefined;
+      const bailianSpec = isBailianBaseUrl(opts.baseUrl) ? bailianVideoSpec(id) : undefined;
+      const video = isArkVideoModel(opts.providerId, opts.baseUrl, id)
+        ? arkVideoFeatures(id)
+        : bailianSpec
+          ? bailianVideoDescriptor(bailianSpec, opts.providerId)
+          : undefined;
       const modality = video ? 'video' : /tts|speech|audio/.test(lower) || nonSpeech.test(id)
         ? 'audio'
         : /dall-e|image|flux|sdxl|gpt-image|(?:^|\/)(?:doubao-)?seedream(?:[-.]|$)/.test(lower)
@@ -294,7 +309,7 @@ export async function listCompatibleModels(opts: CatalogRequest & {
         providerId: opts.providerId,
         providerKind: 'openai-compatible',
         modality,
-        categories: video?.supportedModes.map((mode) => mode.toUpperCase()) ??
+        categories: video?.supportedModes?.map((mode) => mode.toUpperCase()) ??
           [modality === 'image' ? 'TEXT-TO-IMAGE' : 'LLM'],
         ...(modality === 'audio' && speechFeatures(id, ark)),
         ...(ark && modality === 'image' && arkImageFeatures(id)),

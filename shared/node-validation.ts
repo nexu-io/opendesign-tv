@@ -544,14 +544,13 @@ export function normalizeVideoMode(
   }
   if (modelLower.includes('video-extend')) return 'video-extend';
   if (modelLower.includes('video-to-video')) return 'video-to-video';
-  if (
-    modelLower.includes('reference-to-video') ||
-    modelLower.includes('ref2v')
-  ) {
+  if (modelLower.includes('reference-to-video') || modelLower.includes('ref2v')) {
     return explicitMode === 'image-to-video' && modelSupportsI2V
       ? 'image-to-video'
       : 'reference-to-video';
   }
+  const dedicatedVideo = /(?:^|[-_/])(t2v|i2v|r2v)(?:$|[-_/])/.exec(modelLower)?.[1];
+  if (dedicatedVideo) return dedicatedVideo === 't2v' ? 'text-to-video' : dedicatedVideo === 'i2v' ? 'image-to-video' : 'reference-to-video';
   if (modelLower.includes('first-last-frame')) {
     return explicitMode === 'image-to-video' && modelSupportsI2V
       ? 'image-to-video'

@@ -1,5 +1,6 @@
 import type { AccountStatus, CanvasNode, ModelDescriptor, ProviderConfig } from '../../../shared/types.ts';
 import { isArkProvider, isArkVideoModel, missingArkKey, requiresCompatibleKey } from '../../../shared/compatible-provider.ts';
+import { bailianVideoSpec, isBailianBaseUrl } from '../../../shared/bailian.ts';
 import { isLocalCodingAgentModel } from '../../../shared/local-agent-models.ts';
 
 const LOCAL_ONLY_NODE_TYPES = new Set<CanvasNode['type']>([
@@ -60,6 +61,18 @@ function isArkCompatibleVideoReady(
   if (!baseUrl) return false;
   if (!provider.hasApiKey && !provider.apiKey?.trim()) return false;
   const nodeModel = node?.data.model?.trim();
+  if (isBailianBaseUrl(baseUrl)) {
+    if (nodeModel && bailianVideoSpec(nodeModel)) return true;
+    if (provider.customModels?.some((model) => model.modality === 'video')) return true;
+    return Boolean(
+      models?.some(
+        (model) =>
+          model.providerId === provider.id &&
+          model.modality === 'video' &&
+          model.available !== false,
+      ),
+    );
+  }
   if (nodeModel && isArkVideoModel(provider.id, baseUrl, nodeModel)) return true;
   if (
     provider.customModels?.some(
@@ -89,7 +102,7 @@ function providerCoversNodeType(
   models?: readonly ModelDescriptor[],
 ): boolean {
   if (!isRemoteByokReady(provider)) return false;
-  // OpenAI-compatible endpoints only support video generation for Ark Seedance endpoints (OPEND-7131 / OPEND-7156).
+  // OpenAI-compatible endpoints support video through Ark Seedance or Alibaba Bailian / Token Plan.
   if (nodeType === 'video' && provider.kind === 'openai-compatible') {
     return isArkCompatibleVideoReady(provider, node, models);
   }

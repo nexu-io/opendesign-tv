@@ -1,7 +1,7 @@
 import { MediaThumbnail } from '@/components/common/MediaThumbnail';
 import { use } from 'react';
 import { PortalContainer } from '../../productRoot';
-import { isArkVideoModel } from '@shared/compatible-provider';
+import { isCompatibleVideoTarget } from '@shared/compatible-provider';
 import { useNodeRunAvailability } from './useMissingAccountModel';
 import {
   resolveMappedOpenDesignModel,
@@ -1249,7 +1249,7 @@ const StandardNodeParamDock: React.FC<NodeParamDockProps> = ({
     if (
       provider?.kind === 'openai-compatible' &&
       modelId &&
-      isArkVideoModel(provider.id, provider.baseUrl ?? '', currentModel?.id ?? modelId)
+      isCompatibleVideoTarget(provider.id, provider.baseUrl ?? '', currentModel?.id ?? modelId)
     ) {
       return resolveCanvasVideoMode(canvas, node);
     }
@@ -1680,7 +1680,7 @@ const StandardNodeParamDock: React.FC<NodeParamDockProps> = ({
     ? providers.find((provider) => provider.id === (node.data.providerId || currentModel?.providerId))
     : undefined;
   const arkMode = videoProvider?.kind === 'openai-compatible' && modelId &&
-    isArkVideoModel(videoProvider.id, videoProvider.baseUrl ?? '', currentModel?.id ?? modelId)
+    isCompatibleVideoTarget(videoProvider.id, videoProvider.baseUrl ?? '', currentModel?.id ?? modelId)
     ? resolveCanvasVideoMode(canvas, node)
     : undefined;
   const selectedMode = arkMode ?? node.data.mode;
