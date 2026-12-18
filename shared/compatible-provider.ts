@@ -16,7 +16,7 @@ export function isArkProvider(providerId: string, baseUrl: string): boolean {
 }
 
 export function requiresCompatibleKey(id: string, baseUrl = ''): boolean {
-  return KEY_REQUIRED_PRESETS.has(id) || isArkProvider(id, baseUrl);
+  return KEY_REQUIRED_PRESETS.has(id) || isArkProvider(id, baseUrl) || isBailianBaseUrl(baseUrl);
 }
 
 export function isArkMediaModel(type: string, model: string): boolean {

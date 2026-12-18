@@ -1,4 +1,5 @@
 import { isArkProvider } from '../../shared/compatible-provider.ts';
+import { bailianVideoSpec, isBailianBaseUrl } from '../../shared/bailian.ts';
 import { matchOpenDesignModel } from '../../shared/model-capabilities.ts';
 import { findCuratedModel } from '../../shared/model-presets.ts';
 import type { ModelDescriptor, ProviderConfig } from '../../shared/types.ts';
@@ -16,9 +17,13 @@ export function mediaRequest(providers: ProviderConfig[], modality: string, mode
   const slash = raw.indexOf('/');
   const first = slash > 0 ? raw.slice(0, slash) : '';
   const prefix = first && compatible(first) ? first : undefined;
+  const exactBailianModel = Boolean(bailianVideoSpec(raw)) && !providerId &&
+    providers.some(p => p.enabled && p.kind === 'openai-compatible' && isBailianBaseUrl(p.baseUrl));
   if (!providerId || !compatible(providerId)) {
     if (providerId && providerId !== 'atlascloud' && providerId !== 'opendesign-account' && !prefix) return;
-    if (findCuratedModel(raw)?.modality === modality || /^(local\/|opendesign:|fal:|wavespeed:)/.test(raw)) return;
+    if (findCuratedModel(raw)?.modality === modality || /^(local\/|opendesign:|fal:|wavespeed:)/.test(raw)) {
+      return exactBailianModel ? { model: raw, providerId, prefix } : undefined;
+    }
   }
   return { model: raw, providerId, prefix };
 }

@@ -271,10 +271,6 @@ export async function listCompatibleModels(opts: CatalogRequest & {
       providerKind: 'openai-compatible',
     });
   }
-  // Bailian / Token Plan serves text models through `/compatible-mode/v1` but
-  // generates videos on native DashScope endpoints. `/models` also lists some
-  // video IDs without OpenTV modality metadata, so register the documented
-  // video models here and upgrade any matching IDs below.
   if (isBailianBaseUrl(opts.baseUrl)) {
     for (const model of listBailianVideoModels(opts.providerId)) {
       if (!results.has(model.id)) results.set(model.id, model);
@@ -282,8 +278,17 @@ export async function listCompatibleModels(opts: CatalogRequest & {
   }
 
   try {
-    const { data } = await catalogResponse(opts);
+    const catalog = await catalogResponse(opts);
+    const { data } = catalog;
     if (!data) {
+      if (isBailianBaseUrl(opts.baseUrl) && (catalog.status === 401 || catalog.status === 403)) {
+        const reason = `Provider rejected the API key (HTTP ${catalog.status}).`;
+        for (const [id, model] of results) {
+          if (model.modality === 'video') {
+            results.set(id, { ...model, available: false, disabledReason: reason, unavailableReason: reason });
+          }
+        }
+      }
       opts.onCatalogFailure?.(undefined, retryAt);
       return [...results.values()];
     }

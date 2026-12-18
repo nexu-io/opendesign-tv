@@ -62,16 +62,19 @@ function isArkCompatibleVideoReady(
   if (!provider.hasApiKey && !provider.apiKey?.trim()) return false;
   const nodeModel = node?.data.model?.trim();
   if (isBailianBaseUrl(baseUrl)) {
+    const pinnedProviderId = node?.data.providerId?.trim();
+    if (pinnedProviderId && pinnedProviderId !== provider.id) return false;
     if (nodeModel && bailianVideoSpec(nodeModel)) return true;
-    if (provider.customModels?.some((model) => model.modality === 'video')) return true;
-    return Boolean(
-      models?.some(
-        (model) =>
-          model.providerId === provider.id &&
-          model.modality === 'video' &&
-          model.available !== false,
-      ),
-    );
+    const matchesModel = (model: ModelDescriptor) =>
+      !nodeModel ||
+      model.id === nodeModel ||
+      Boolean(model.aliases?.some((alias) => alias.toLowerCase() === nodeModel.toLowerCase()));
+    const customVideo = provider.customModels?.filter((model) => model.modality === 'video') ?? [];
+    if (customVideo.some(matchesModel)) return true;
+    const catalogVideo = models?.filter(
+      (model) => model.providerId === provider.id && model.modality === 'video' && model.available !== false,
+    ) ?? [];
+    return catalogVideo.some(matchesModel);
   }
   if (nodeModel && isArkVideoModel(provider.id, baseUrl, nodeModel)) return true;
   if (
@@ -102,7 +105,6 @@ function providerCoversNodeType(
   models?: readonly ModelDescriptor[],
 ): boolean {
   if (!isRemoteByokReady(provider)) return false;
-  // OpenAI-compatible endpoints support video through Ark Seedance or Alibaba Bailian / Token Plan.
   if (nodeType === 'video' && provider.kind === 'openai-compatible') {
     return isArkCompatibleVideoReady(provider, node, models);
   }

@@ -58,6 +58,7 @@ async function setup(t: TestContext, options: {
     if (url === `${baseUrl}/models`) {
       return Response.json({ data: (options.catalogIds ?? ['qwen3.8-max', 'happywan', 'happyhorse-1.1-t2v']).map((id) => ({ id })) });
     }
+    if (url === 'https://api.atlascloud.ai/api/v1/models') return Response.json({ data: [] });
     if (url === submitUrl && method === 'POST') {
       if (options.submitStatus && options.submitStatus >= 400) {
         return Response.json(options.submitBody ?? { code: 'InvalidApiKey', message: 'Invalid API-key provided.' }, { status: options.submitStatus });
@@ -113,7 +114,6 @@ test('Bailian HappyWan resolves as video and submits the native DashScope async 
   assert.equal(resolved.provider.id, 'bailian');
   assert.equal(resolved.model.id, 'happywan');
   assert.equal(resolved.model.modality, 'video');
-  // A node that stores only the model id (no providerId) still finds the Bailian catalog entry.
   const bare = await service.resolveModel('happywan', 'video');
   assert.equal(bare.provider.id, 'bailian');
   assert.equal(bare.model.id, 'happywan');
@@ -145,6 +145,23 @@ test('Bailian HappyWan resolves as video and submits the native DashScope async 
   assert.ok(poll);
   assert.equal(poll.method, 'GET');
   assert.equal(poll.headers.get('authorization'), `Bearer ${key}`);
+});
+
+test('unpinned happywan prefers the enabled Bailian provider over the AtlasCloud alias, and prompt-only defaults to t2v', async (t) => {
+  const { service, calls } = await setup(t);
+  await service.upsertProvider({ id: 'atlascloud', kind: 'atlascloud', enabled: true, apiKey: 'atlas-key' });
+  const resolved = await service.resolveModel('happywan', 'video', undefined, undefined, { mode: 'text-to-video' });
+  assert.equal(resolved.provider.id, 'bailian');
+  assert.equal(resolved.model.id, 'happywan');
+
+  const result = await service.generateVideo({ model: 'happywan', providerId: 'bailian', prompt: 'A fox in snow' });
+  assert.equal(result.predictionId, 'task-1');
+  const submit = calls.filter((call) => call.url === submitUrl).at(-1)?.body as {
+    input: { prompt: string };
+    parameters: Record<string, unknown>;
+  };
+  assert.equal(submit.input.prompt, 'A fox in snow');
+  assert.equal(submit.parameters.reference_task_type, 'auto');
 });
 
 test('Bailian media modes map first/last frames and references to the DashScope schema', async (t) => {
@@ -208,7 +225,7 @@ test('Bailian media modes map first/last frames and references to the DashScope 
   assert.equal(horse.parameters.resolution, '720P');
 });
 
-test('Bailian reference videos require a public URL and video edit maps to reference_task_type=edit', async (t) => {
+test('Bailian video edit/extend modes are not advertised; reference videos still require a public URL', async (t) => {
   const { calls } = await setup(t);
   await assert.rejects(
     generateBailianVideo({
@@ -219,28 +236,43 @@ test('Bailian reference videos require a public URL and video edit maps to refer
       mode: 'video-to-video',
       video: Buffer.from('not-a-url'),
     }),
-    /reference_video requires a public http\(s\) URL/,
+    /does not support "video-to-video"/,
   );
   assert.equal(calls.filter((call) => call.url === submitUrl).length, 0);
+
+  await assert.rejects(
+    generateBailianVideo({
+      baseUrl,
+      apiKey: key,
+      model: 'happywan',
+      prompt: 'Use the reference video',
+      mode: 'reference-to-video',
+      referenceImages: [makeValidPng(1, 2, 3)],
+      video: Buffer.from('not-a-url'),
+    }),
+    /reference_video requires a public http\(s\) URL/,
+  );
 
   await generateBailianVideo({
     baseUrl,
     apiKey: key,
     model: 'happywan',
-    prompt: 'Make it cinematic',
-    mode: 'video-to-video',
+    prompt: 'Use the reference video',
+    mode: 'reference-to-video',
+    referenceImages: [makeValidPng(1, 2, 3)],
     video: 'https://media.example/source.mp4',
-    duration: 10,
     aspectRatio: '16:9',
   });
-  const edit = calls.find((call) => call.url === submitUrl)?.body as {
+  const reference = calls.find((call) => call.url === submitUrl)?.body as {
     input: { media: Array<{ type: string; url: string }> };
     parameters: Record<string, unknown>;
   };
-  assert.deepEqual(edit.input.media, [{ type: 'reference_video', url: 'https://media.example/source.mp4' }]);
-  assert.equal(edit.parameters.reference_task_type, 'edit');
-  assert.equal(edit.parameters.ratio, 'adaptive');
-  assert.equal(edit.parameters.duration, -1);
+  assert.equal(reference.input.media.length, 2);
+  assert.equal(reference.input.media[0].type, 'reference_image');
+  assert.match(reference.input.media[0].url, /^data:image\/png;base64,/);
+  assert.deepEqual(reference.input.media[1], { type: 'reference_video', url: 'https://media.example/source.mp4' });
+  assert.equal(reference.parameters.reference_task_type, 'reference');
+  assert.equal(reference.parameters.ratio, '16:9');
 });
 
 test('compatible providers other than Bailian and Ark still reject video; Bailian errors redact the API key', async (t) => {
@@ -267,7 +299,8 @@ test('compatible providers other than Bailian and Ark still reject video; Bailia
 test('Bailian base URL detection and dedicated t2v/i2v/r2v video modes stay scoped', () => {
   assert.equal(isBailianBaseUrl('https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1'), true);
   assert.equal(isBailianBaseUrl('https://ws123.cn-beijing.maas.aliyuncs.com/compatible-mode/v1'), true);
-  assert.equal(isBailianBaseUrl('https://dashscope.aliyuncs.com/compatible-mode/v1'), true);
+  assert.equal(isBailianBaseUrl('https://dashscope.aliyuncs.com/compatible-mode/v1'), false);
+  assert.equal(isBailianBaseUrl('https://coding.dashscope.aliyuncs.com/v1'), false);
   assert.equal(isBailianBaseUrl('https://ark.cn-beijing.volces.com/api/v3'), false);
   assert.equal(isBailianBaseUrl('http://token-plan.cn-beijing.maas.aliyuncs.com'), false);
 
@@ -275,6 +308,8 @@ test('Bailian base URL detection and dedicated t2v/i2v/r2v video modes stay scop
   assert.equal(normalizeVideoMode('text-to-video', 'happyhorse-1.1-i2v'), 'image-to-video');
   assert.equal(normalizeVideoMode(undefined, 'happyhorse-1.1-r2v'), 'reference-to-video');
   assert.equal(normalizeVideoMode('first-last-frame', 'happywan'), 'first-last-frame');
+  assert.equal(normalizeVideoMode(undefined, 'happywan'), 'text-to-video');
+  assert.equal(normalizeVideoMode('first-last-frame', 'wan2.7-i2v'), 'first-last-frame');
 });
 
 test('a configured Bailian HappyWan video node passes the provider setup gate', () => {
@@ -291,4 +326,6 @@ test('a configured Bailian HappyWan video node passes the provider setup gate', 
   const providers = [{ id: 'bailian', kind: 'openai-compatible' as const, name: 'Bailian', enabled: true, baseUrl, hasApiKey: true }];
   assert.equal(needsProviderSetupForNode(node, account, providers, true, []), false);
   assert.equal(needsProviderSetupForNode(node, account, [{ ...providers[0], hasApiKey: false }], true, []), true);
+  assert.equal(needsProviderSetupForNode({ ...node, data: { ...node.data, model: 'qwen3.8-max' } }, account, providers, true, []), true);
+  assert.equal(needsProviderSetupForNode({ ...node, data: { ...node.data, providerId: 'atlascloud' } }, account, providers, true, []), true);
 });

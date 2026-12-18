@@ -1,18 +1,5 @@
 import type { ModelDescriptor } from './types.ts';
 
-/**
- * Alibaba Cloud Bailian / Model Studio (DashScope) and Token Plan expose an
- * OpenAI-compatible text API, but their image/video generation APIs live on
- * native DashScope endpoints under the same host:
- *
- *   POST {origin}/api/v1/services/aigc/video-generation/video-synthesis
- *   GET  {origin}/api/v1/tasks/{task_id}
- *
- * OpenTV stores these credentials as an OpenAI-compatible provider so the same
- * key keeps serving text models through `/compatible-mode/v1`. The shared
- * helpers here recognize that host and describe the Token Plan video models
- * that the native adapter supports.
- */
 export type BailianVideoFamily = 'happywan' | 'happyhorse-t2v' | 'happyhorse-i2v' | 'happyhorse-r2v' | 'wan3';
 
 export interface BailianVideoSpec {
@@ -39,16 +26,12 @@ const HAPPYWAN_MODES = [
   'image-to-video',
   'first-last-frame',
   'reference-to-video',
-  'video-to-video',
-  'video-extend',
 ];
 const HAPPYWAN_CATEGORIES = [
   'TEXT-TO-VIDEO',
   'IMAGE-TO-VIDEO',
   'FIRST-LAST-FRAME',
   'REFERENCE-TO-VIDEO',
-  'VIDEO-TO-VIDEO',
-  'VIDEO-EXTEND',
 ];
 const HAPPYWAN_RATIOS = ['adaptive', '16:9', '9:16', '1:1', '4:3', '3:4', '21:9'];
 const HAPPYWAN_DURATIONS = [2, 3, 4, 5, 6, 8, 10, 12, 15, 30, 45];
@@ -62,13 +45,13 @@ const HAPPYWAN_SPEC: BailianVideoSpec = {
   name: 'HappyWan (Bailian)',
   displayName: 'HappyWan · Bailian',
   description:
-    'All-in-one Bailian video model: text/image/first-last-frame/reference generation, video edit and extend (2–45s, native audio).',
+    'All-in-one Bailian video model: text/image/first-last-frame/reference generation (2–45s, native audio).',
   supportedModes: HAPPYWAN_MODES,
   categories: HAPPYWAN_CATEGORIES,
   aspectRatios: HAPPYWAN_RATIOS,
   defaultAspectRatio: 'adaptive',
   resolutions: VIDEO_RESOLUTIONS,
-  defaultResolution: '720p',
+  defaultResolution: '1080p',
   durations: HAPPYWAN_DURATIONS,
   defaultDuration: 5,
   supportsAudio: true,
@@ -84,7 +67,7 @@ const HAPPYHORSE_T2V_SPEC: BailianVideoSpec = {
   description: 'Bailian HappyHorse 1.1 text-to-video (3–15s).',
   supportedModes: ['text-to-video'],
   categories: ['TEXT-TO-VIDEO'],
-  aspectRatios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'],
+  aspectRatios: ['16:9', '9:16', '1:1', '4:3', '3:4', '4:5', '5:4', '9:21', '21:9'],
   defaultAspectRatio: '16:9',
   resolutions: VIDEO_RESOLUTIONS,
   defaultResolution: '1080p',
@@ -122,7 +105,7 @@ const HAPPYHORSE_R2V_SPEC: BailianVideoSpec = {
   description: 'Bailian HappyHorse 1.1 reference-to-video with up to nine reference images (3–15s).',
   supportedModes: ['reference-to-video'],
   categories: ['REFERENCE-TO-VIDEO'],
-  aspectRatios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'],
+  aspectRatios: ['16:9', '9:16', '1:1', '4:3', '3:4', '4:5', '5:4', '9:21', '21:9'],
   defaultAspectRatio: '16:9',
   resolutions: VIDEO_RESOLUTIONS,
   defaultResolution: '1080p',
@@ -139,13 +122,13 @@ const WAN3_SPEC: BailianVideoSpec = {
   name: 'Wan 3.0 Video (Bailian)',
   displayName: 'Wan 3.0 Video · Bailian',
   description:
-    'All-in-one Bailian Wan 3.0 video model: text/image/first-last-frame/reference generation, video edit and extend (2–30s).',
+    'All-in-one Bailian Wan 3.0 video model: text/image/first-last-frame/reference generation (2–30s).',
   supportedModes: HAPPYWAN_MODES,
   categories: HAPPYWAN_CATEGORIES,
   aspectRatios: HAPPYWAN_RATIOS,
   defaultAspectRatio: 'adaptive',
   resolutions: VIDEO_RESOLUTIONS,
-  defaultResolution: '720p',
+  defaultResolution: '1080p',
   durations: WAN3_DURATIONS,
   defaultDuration: 5,
   supportsAudio: true,
@@ -167,16 +150,13 @@ export function isBailianBaseUrl(baseUrl?: string): boolean {
   let url: URL;
   try {
     url = new URL(baseUrl.trim());
-  } catch {
-    // fail-open: provider detection only; an unparseable URL is never treated as Bailian.
-    return false;
+  } catch (error) {
+    if (error instanceof TypeError) return false;
+    throw error;
   }
   if (url.protocol !== 'https:' || url.username || url.password) return false;
   const host = url.hostname.toLowerCase();
-  return (
-    /^(?:[a-z0-9-]+\.)*maas\.aliyuncs\.com$/.test(host) ||
-    /^(?:dashscope(?:-intl)?|coding\.dashscope)\.aliyuncs\.com$/.test(host)
-  );
+  return /^(?:[a-z0-9-]+\.)*maas\.aliyuncs\.com$/.test(host);
 }
 
 export function bailianApiOrigin(baseUrl: string): string {
@@ -188,19 +168,17 @@ export function bailianVideoSpec(modelId: string): BailianVideoSpec | undefined 
   if (!id) return undefined;
   const exact = BAILIAN_VIDEO_SPECS.find((spec) => spec.id === id);
   if (exact) return exact;
-  if (/^happywan(?:[-_.]|$)/i.test(id)) return { ...HAPPYWAN_SPEC, id };
+  if (/^happywan(?:-prime(?:-us)?)?$/i.test(id)) return { ...HAPPYWAN_SPEC, id };
   if (/^wan3(?:\.\d+)?-video(?:[-_.]|$)/i.test(id)) return { ...WAN3_SPEC, id };
-  const horse = /^happyhorse-[\d.]+-(t2v|i2v|r2v)$/i.exec(id);
+  const horse = /^happyhorse-([\d.]+)-(t2v|i2v|r2v)$/i.exec(id);
   if (horse) {
-    const suffix = horse[1].toLowerCase();
-    const spec = suffix === 't2v' ? HAPPYHORSE_T2V_SPEC : suffix === 'i2v' ? HAPPYHORSE_I2V_SPEC : HAPPYHORSE_R2V_SPEC;
+    const version = horse[1];
+    const suffix = horse[2].toLowerCase();
+    let spec = suffix === 't2v' ? HAPPYHORSE_T2V_SPEC : suffix === 'i2v' ? HAPPYHORSE_I2V_SPEC : HAPPYHORSE_R2V_SPEC;
+    if (version === '1.0' && suffix === 'r2v') spec = { ...spec, resolutions: ['720p', '1080p'] };
     return { ...spec, id };
   }
   return undefined;
-}
-
-export function isBailianVideoModelId(modelId: string): boolean {
-  return Boolean(bailianVideoSpec(modelId));
 }
 
 export function bailianVideoDescriptor(spec: BailianVideoSpec, providerId: string): ModelDescriptor {

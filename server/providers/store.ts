@@ -3023,9 +3023,9 @@ export class ProviderService {
             : 'Volcengine Ark API key is missing.',
         );
       }
-      await req.onQueueState?.({ status: 'running', reason: 'direct' });
+      if (!bailian) await req.onQueueState?.({ status: 'running', reason: 'direct' });
       const result = bailian
-        ? await generateBailianVideo({ ...req, baseUrl: provider.baseUrl, apiKey: provider.apiKey, model: model.id })
+        ? await generateBailianVideo({ ...req, baseUrl: provider.baseUrl, apiKey: provider.apiKey, model: model.id }, {}, this.arkTasks)
         : await generateArkVideo({ ...req, baseUrl: provider.baseUrl, apiKey: provider.apiKey, model: model.id }, this.arkTasks);
       return {
         modelId: model.id,

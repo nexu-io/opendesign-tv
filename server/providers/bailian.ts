@@ -1,9 +1,11 @@
 import { setTimeout as delay } from 'node:timers/promises';
+import { createHash } from 'node:crypto';
 import {
   bailianApiOrigin,
   bailianVideoSpec,
   type BailianVideoSpec,
 } from '../../shared/bailian.ts';
+import type { BeforeVideoDispatch, VideoQueueStateEvent } from './opendesign.ts';
 import { normalizeVideoMode } from '../../shared/node-validation.ts';
 import { resolveMediaBinaries, validateMp4Buffer } from '../media/ffmpeg.ts';
 import { downloadMediaOutput, toAtlasMediaInput } from './atlascloud.ts';
@@ -13,6 +15,7 @@ export interface BailianVideoOptions {
   baseUrl: string;
   apiKey: string;
   model: string;
+  idempotencyKey?: string;
   prompt: string;
   mode?: string;
   nodeMode?: string;
@@ -27,12 +30,16 @@ export interface BailianVideoOptions {
   generateAudio?: boolean;
   extraParams?: Record<string, unknown>;
   onProgress?: (status: string) => void | Promise<void>;
+  beforeDispatch?: BeforeVideoDispatch;
+  onQueueState?: (state: VideoQueueStateEvent) => Promise<void> | void;
   signal?: AbortSignal;
 }
 
 export interface BailianVideoTuning {
   pollIntervalMs?: number;
   maxWaitMs?: number;
+  retryBaseDelayMs?: number;
+  maxDownloadAttempts?: number;
 }
 
 interface BailianMedia {
@@ -58,6 +65,29 @@ function requestSignal(signal: AbortSignal | undefined, timeoutMs: number): Abor
   return signal ? AbortSignal.any([signal, timeout]) : timeout;
 }
 
+function bailianTaskAbortError(taskId: string, cause?: unknown): Error {
+  const error = new Error(
+    `Bailian video task ${taskId} cancelled locally; the remote task may still run.`,
+    cause !== undefined ? { cause } : undefined,
+  );
+  error.name = 'AbortError';
+  return Object.assign(error, { taskId });
+}
+
+function isTransientStatus(status: number): boolean {
+  return status === 408 || status === 425 || status === 429 || status >= 500;
+}
+
+function retryDelayMs(baseMs: number, attempt: number): number {
+  return Math.min(30_000, Math.max(1, baseMs) * 2 ** Math.min(attempt, 5));
+}
+
+function rememberBailianTask(accepted: Map<string, Promise<string>>, key: string, pending: Promise<string>) {
+  accepted.set(key, pending);
+  const forget = () => accepted.delete(key);
+  void pending.then(() => setTimeout(forget, 60 * 60_000).unref(), forget);
+}
+
 function sanitizeBailianError(body: unknown, rawText: string, apiKey: string): string {
   const envelope = (body ?? {}) as BailianEnvelope;
   const code = envelope.output?.code ?? envelope.code;
@@ -69,10 +99,7 @@ function sanitizeBailianError(body: unknown, rawText: string, apiKey: string): s
 }
 
 async function readEnvelope(response: Response): Promise<{ body: BailianEnvelope | null; raw: string }> {
-  const raw = await response.text().catch(() => {
-    // fail-open: an unreadable error body still leaves the HTTP status available.
-    return '';
-  });
+  const raw = await response.text();
   if (!raw) return { body: null, raw: '' };
   try {
     return { body: JSON.parse(raw) as BailianEnvelope, raw };
@@ -127,8 +154,7 @@ function resolutionForApi(value: string | undefined, spec: BailianVideoSpec): st
   return normalized.toUpperCase();
 }
 
-function durationForApi(value: number | undefined, spec: BailianVideoSpec, mode: string): number | undefined {
-  if (mode === 'video-to-video' && spec.family === 'happywan') return -1;
+function durationForApi(value: number | undefined, spec: BailianVideoSpec): number | undefined {
   if (value === undefined || !Number.isFinite(value)) return undefined;
   if (!Number.isInteger(value)) throw new Error(`Duration for ${spec.id} must be an integer number of seconds.`);
   if (spec.family === 'happywan' && !(value === -1 || (value >= 2 && value <= 45))) {
@@ -146,10 +172,8 @@ function durationForApi(value: number | undefined, spec: BailianVideoSpec, mode:
 function ratioForApi(
   value: string | undefined,
   spec: BailianVideoSpec,
-  mode: string,
 ): string | undefined {
   if (spec.family === 'happyhorse-i2v') return undefined;
-  if (mode === 'video-to-video' || mode === 'video-extend') return 'adaptive';
   if (!value?.trim()) return undefined;
   const normalized = value.trim().toLowerCase();
   if (normalized === 'auto') {
@@ -164,18 +188,12 @@ function ratioForApi(
   return normalized;
 }
 
-function wantsAudio(spec: BailianVideoSpec, mode: string): boolean {
-  return spec.supportsAudio && mode !== 'video-to-video' && mode !== 'video-extend';
-}
-
-function buildMode(opts: BailianVideoOptions, spec: BailianVideoSpec): string {
+function resolveEffectiveVideoMode(opts: BailianVideoOptions, spec: BailianVideoSpec): string {
   const hasImage = Boolean(opts.image || opts.lastImage);
   let mode = normalizeVideoMode(opts.mode ?? opts.nodeMode, spec.id, hasImage);
   const allInOne = spec.family === 'happywan' || spec.family === 'wan3';
   if (allInOne && mode === 'text-to-video') {
-    // Nodes created before a model switch can still carry text-to-video while
-    // media is wired. An all-in-one model can use the evidence to pick a mode.
-    if (opts.video) mode = 'video-to-video';
+    if (opts.video) mode = 'reference-to-video';
     else if (opts.lastImage) mode = 'first-last-frame';
     else if ((opts.referenceImages?.length ?? 0) > 0 && !opts.image) mode = 'reference-to-video';
     else if (opts.image) mode = 'image-to-video';
@@ -225,23 +243,22 @@ async function buildMedia(opts: BailianVideoOptions, spec: BailianVideoSpec, mod
   }
 
   if (mode === 'image-to-video' || mode === 'first-last-frame') {
+    if (mode === 'first-last-frame' && !spec.supportsFirstLastFrame) {
+      throw new Error(`Model "${spec.id}" does not accept a last-frame image.`);
+    }
     const first = opts.image ?? opts.referenceImages?.[0];
+    if (!first && mode === 'first-last-frame' && opts.lastImage) {
+      if (hasUnexpectedVideoInput) throw new Error(`Model "${spec.id}" ${mode} accepts images only.`);
+      push('last_frame', await imageMediaUrl(opts.lastImage));
+      return media;
+    }
     if (!first) throw new Error(`Model "${spec.id}" ${mode} requires a first-frame image.`);
     if (mode === 'first-last-frame' && !opts.lastImage) {
       throw new Error(`Model "${spec.id}" first-last-frame requires both a first-frame and a last-frame image.`);
     }
-    if (mode === 'first-last-frame' && !spec.supportsFirstLastFrame) {
-      throw new Error(`Model "${spec.id}" does not accept a last-frame image.`);
-    }
     if (hasUnexpectedVideoInput) throw new Error(`Model "${spec.id}" ${mode} accepts images only.`);
     push('first_frame', await imageMediaUrl(first));
     if (mode === 'first-last-frame' && opts.lastImage) push('last_frame', await imageMediaUrl(opts.lastImage));
-    return media;
-  }
-
-  if (mode === 'video-to-video' || mode === 'video-extend') {
-    if (!opts.video) throw new Error(`Model "${spec.id}" ${mode} requires a source video.`);
-    push('reference_video', await videoMediaUrl(opts.video));
     return media;
   }
 
@@ -260,43 +277,68 @@ function buildPayload(opts: BailianVideoOptions, spec: BailianVideoSpec, mode: s
 
   const parameters: Record<string, unknown> = {};
   if (spec.family === 'happywan') {
-    parameters.reference_task_type =
-      mode === 'reference-to-video' ? 'reference' : mode === 'video-to-video' ? 'edit' : mode === 'video-extend' ? 'extend' : 'auto';
+    parameters.reference_task_type = mode === 'reference-to-video' ? 'reference' : 'auto';
   }
-  const resolution = resolutionForApi(opts.resolution, spec);
+  const resolution = resolutionForApi(opts.resolution ?? spec.defaultResolution, spec);
   if (resolution) parameters.resolution = resolution;
-  const ratio = ratioForApi(opts.aspectRatio, spec, mode);
+  const ratio = ratioForApi(opts.aspectRatio, spec);
   if (ratio) parameters.ratio = ratio;
-  const duration = durationForApi(opts.duration, spec, mode);
+  const duration = durationForApi(opts.duration ?? spec.defaultDuration, spec);
   if (duration !== undefined) parameters.duration = duration;
-  if (wantsAudio(spec, mode) && typeof opts.generateAudio === 'boolean') parameters.audio = opts.generateAudio;
+  if (spec.supportsAudio && typeof opts.generateAudio === 'boolean') parameters.audio = opts.generateAudio;
 
   const extra = opts.extraParams ?? {};
-  // Match OpenTV's other video providers: clean output unless the caller asks
-  // for a watermark explicitly.
   parameters.watermark = typeof extra.watermark === 'boolean' ? extra.watermark : false;
-  if (typeof extra.seed === 'number' && Number.isFinite(extra.seed)) parameters.seed = extra.seed;
+  if ((spec.family === 'wan3' || spec.family.startsWith('happyhorse')) &&
+    typeof extra.seed === 'number' && Number.isFinite(extra.seed)) {
+    parameters.seed = extra.seed;
+  }
   if (spec.family === 'wan3' && typeof extra.prompt_extend === 'boolean') parameters.prompt_extend = extra.prompt_extend;
   return { model: spec.id, input, parameters };
 }
 
-async function downloadBailianVideo(url: string, signal: AbortSignal | undefined): Promise<Buffer> {
+async function downloadBailianVideo(
+  url: string,
+  taskId: string,
+  signal: AbortSignal | undefined,
+  tuning: BailianVideoTuning,
+): Promise<Buffer> {
   const parsed = URL.parse(url);
   if (!parsed || !['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password) {
-    throw new Error('Bailian video task succeeded without a valid video_url.');
+    throw new Error(`Bailian video task ${taskId} succeeded without a valid video_url.`);
   }
-  const { buffer } = await downloadMediaOutput(parsed.href, {
-    signal: requestSignal(signal, 180_000),
-  });
   const { ffmpeg } = await resolveMediaBinaries();
-  if (!ffmpeg) throw new Error('Install FFmpeg before downloading Bailian videos.');
-  await validateMp4Buffer(buffer, ffmpeg, requestSignal(signal, 60_000));
-  return buffer;
+  if (!ffmpeg) throw new Error(`Install FFmpeg before downloading Bailian video task ${taskId}.`);
+  const attempts = tuning.maxDownloadAttempts ?? 4;
+  const baseDelayMs = tuning.retryBaseDelayMs ?? 1_000;
+  let lastError: unknown;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    try {
+      const { buffer } = await downloadMediaOutput(parsed.href, {
+        signal: requestSignal(signal, 180_000),
+      });
+      await validateMp4Buffer(buffer, ffmpeg, requestSignal(signal, 60_000));
+      return buffer;
+    } catch (error) {
+      lastError = error;
+      if (signal?.aborted) throw bailianTaskAbortError(taskId, signal.reason);
+      if (attempt === attempts - 1) break;
+      try {
+        await delay(retryDelayMs(baseDelayMs, attempt), undefined, signal ? { signal } : {});
+      } catch (delayError) {
+        if (signal?.aborted) throw bailianTaskAbortError(taskId, signal.reason);
+        throw delayError;
+      }
+    }
+  }
+  const detail = lastError instanceof Error ? lastError.message : String(lastError);
+  throw new Error(`Bailian video task ${taskId} result download failed after ${attempts} attempt(s): ${detail}`, { cause: lastError });
 }
 
 export async function generateBailianVideo(
   opts: BailianVideoOptions,
   tuning: BailianVideoTuning = {},
+  accepted?: Map<string, Promise<string>>,
 ): Promise<{ predictionId: string; outputs: Array<{ buffer: Buffer; mimeType: string }> }> {
   const spec = bailianVideoSpec(opts.model);
   if (!spec) throw new Error(`Unsupported Bailian video model "${opts.model}".`);
@@ -304,9 +346,13 @@ export async function generateBailianVideo(
   if (!opts.baseUrl.trim()) throw new Error('Bailian Base URL is missing.');
   const origin = bailianApiOrigin(opts.baseUrl);
 
-  const mode = buildMode(opts, spec);
+  const mode = resolveEffectiveVideoMode(opts, spec);
   const media = await buildMedia(opts, spec, mode);
   const payload = buildPayload(opts, spec, mode, media);
+  opts.signal?.throwIfAborted();
+  await opts.beforeDispatch?.();
+  await opts.onQueueState?.({ status: 'running', reason: 'direct' });
+
   const headers = {
     Authorization: `Bearer ${opts.apiKey.trim()}`,
     'Content-Type': 'application/json',
@@ -314,48 +360,94 @@ export async function generateBailianVideo(
     'X-DashScope-Async': 'enable',
   };
 
-  const submit = await compatibleFetch(`${origin}/api/v1/services/aigc/video-generation/video-synthesis`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(payload),
-    redirect: 'error',
-    signal: requestSignal(opts.signal, 120_000),
-  });
-  const submitted = await readEnvelope(submit);
-  if (!submit.ok) {
-    throw new Error(`Bailian video submission failed (HTTP ${submit.status})${submitted.raw ? `: ${sanitizeBailianError(submitted.body, submitted.raw, opts.apiKey)}` : ''}`);
-  }
-  const taskId = typeof submitted.body?.output?.task_id === 'string' ? submitted.body.output.task_id.trim() : '';
-  if (!taskId) {
-    throw new Error(`Bailian video submission returned no task_id${submitted.raw ? `: ${sanitizeBailianError(submitted.body, submitted.raw, opts.apiKey)}` : ''}`);
+  const submit = async (): Promise<string> => {
+    const response = await compatibleFetch(`${origin}/api/v1/services/aigc/video-generation/video-synthesis`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+      redirect: 'error',
+      signal: requestSignal(opts.signal, 120_000),
+    });
+    const submitted = await readEnvelope(response);
+    if (!response.ok) {
+      throw new Error(`Bailian video submission failed (HTTP ${response.status})${submitted.raw ? `: ${sanitizeBailianError(submitted.body, submitted.raw, opts.apiKey)}` : ''}`);
+    }
+    const id = typeof submitted.body?.output?.task_id === 'string' ? submitted.body.output.task_id.trim() : '';
+    if (!id) {
+      throw new Error(`Bailian video submission returned no task_id${submitted.raw ? `: ${sanitizeBailianError(submitted.body, submitted.raw, opts.apiKey)}` : ''}`);
+    }
+    return id;
+  };
+
+  const idempotencyHash = accepted && opts.idempotencyKey
+    ? createHash('sha256').update(JSON.stringify([opts.baseUrl, opts.apiKey, opts.idempotencyKey, payload])).digest('hex')
+    : undefined;
+  let taskId: string;
+  if (idempotencyHash && accepted) {
+    if (!accepted.has(idempotencyHash)) rememberBailianTask(accepted, idempotencyHash, submit());
+    taskId = await accepted.get(idempotencyHash)!;
+  } else {
+    taskId = await submit();
   }
 
   const maxWaitMs = tuning.maxWaitMs ?? 60 * 60_000;
   const pollIntervalMs = tuning.pollIntervalMs ?? 5_000;
+  const retryBaseDelayMs = tuning.retryBaseDelayMs ?? 1_000;
   const deadline = Date.now() + maxWaitMs;
   const pollHeaders = { Authorization: `Bearer ${opts.apiKey.trim()}`, Accept: 'application/json' };
+  let consecutiveFailures = 0;
   for (;;) {
-    opts.signal?.throwIfAborted();
+    if (opts.signal?.aborted) throw bailianTaskAbortError(taskId, opts.signal.reason);
     if (Date.now() > deadline) throw new Error(`Bailian video task ${taskId} timed out.`);
-    const poll = await compatibleFetch(`${origin}/api/v1/tasks/${encodeURIComponent(taskId)}`, {
-      method: 'GET',
-      headers: pollHeaders,
-      redirect: 'error',
-      signal: requestSignal(opts.signal, 60_000),
-    });
+    let poll: Response;
+    try {
+      poll = await compatibleFetch(`${origin}/api/v1/tasks/${encodeURIComponent(taskId)}`, {
+        method: 'GET',
+        headers: pollHeaders,
+        redirect: 'error',
+        signal: requestSignal(opts.signal, 60_000),
+      });
+    } catch (error) {
+      if (opts.signal?.aborted) throw bailianTaskAbortError(taskId, opts.signal.reason);
+      const waitMs = retryDelayMs(retryBaseDelayMs, consecutiveFailures++);
+      if (Date.now() + waitMs > deadline) {
+        const detail = error instanceof Error ? error.message : String(error);
+        throw new Error(`Bailian video task ${taskId} lookup failed after retries: ${detail}`, { cause: error });
+      }
+      try {
+        await delay(waitMs, undefined, opts.signal ? { signal: opts.signal } : {});
+      } catch (delayError) {
+        if (opts.signal?.aborted) throw bailianTaskAbortError(taskId, opts.signal.reason);
+        throw delayError;
+      }
+      continue;
+    }
     const result = await readEnvelope(poll);
     if (!poll.ok) {
-      throw new Error(`Bailian video task lookup failed (HTTP ${poll.status})${result.raw ? `: ${sanitizeBailianError(result.body, result.raw, opts.apiKey)}` : ''}`);
+      if (isTransientStatus(poll.status)) {
+        const waitMs = retryDelayMs(retryBaseDelayMs, consecutiveFailures++);
+        if (Date.now() + waitMs <= deadline) {
+          try {
+            await delay(waitMs, undefined, opts.signal ? { signal: opts.signal } : {});
+          } catch (delayError) {
+            if (opts.signal?.aborted) throw bailianTaskAbortError(taskId, opts.signal.reason);
+            throw delayError;
+          }
+          continue;
+        }
+      }
+      throw new Error(`Bailian video task ${taskId} lookup failed (HTTP ${poll.status})${result.raw ? `: ${sanitizeBailianError(result.body, result.raw, opts.apiKey)}` : ''}`);
     }
+    consecutiveFailures = 0;
     const output = result.body?.output;
     if (!output || typeof output.task_status !== 'string') {
-      throw new Error(`Bailian returned an invalid video task response${result.raw ? `: ${sanitizeBailianError(result.body, result.raw, opts.apiKey)}` : ''}`);
+      throw new Error(`Bailian video task ${taskId} returned an invalid response${result.raw ? `: ${sanitizeBailianError(result.body, result.raw, opts.apiKey)}` : ''}`);
     }
     const status = output.task_status.toUpperCase();
     if (status === 'SUCCEEDED') {
       const videoUrl = typeof output.video_url === 'string' ? output.video_url : '';
       if (!videoUrl) throw new Error(`Bailian video task ${taskId} succeeded without a video_url.`);
-      const buffer = await downloadBailianVideo(videoUrl, opts.signal);
+      const buffer = await downloadBailianVideo(videoUrl, taskId, opts.signal, tuning);
       return { predictionId: taskId, outputs: [{ buffer, mimeType: 'video/mp4' }] };
     }
     if (status === 'FAILED' || status === 'CANCELED' || status === 'UNKNOWN') {
@@ -366,6 +458,11 @@ export async function generateBailianVideo(
       throw new Error(`Bailian video task ${taskId} returned unknown status "${output.task_status}".`);
     }
     await opts.onProgress?.(status.toLowerCase());
-    await delay(pollIntervalMs, undefined, opts.signal ? { signal: opts.signal } : {});
+    try {
+      await delay(pollIntervalMs, undefined, opts.signal ? { signal: opts.signal } : {});
+    } catch (delayError) {
+      if (opts.signal?.aborted) throw bailianTaskAbortError(taskId, opts.signal.reason);
+      throw delayError;
+    }
   }
 }

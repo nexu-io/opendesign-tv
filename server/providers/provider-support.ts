@@ -4,8 +4,6 @@ import { isBailianBaseUrl } from '../../shared/bailian.ts';
 import { detectLocalVideoEngine } from './local-video.ts';
 import { MissingProviderCredentialsError } from './errors.ts';
 
-// Known incompatibilities are preflight failures. Marking a request as dispatched
-// before these checks would leave the node waiting for a job that never existed.
 export function checkProviderSupport(provider: ProviderConfig, modality: ModelModality, modelId = '') {
   const compatibleVideo =
     isArkVideoModel(provider.id, provider.baseUrl ?? '', modelId) ||
