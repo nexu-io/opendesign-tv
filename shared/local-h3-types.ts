@@ -1,12 +1,22 @@
-export type LocalH3EngineKind = 'freevideo' | 'comfyui' | 'sglang' | 'tela' | 'h3c' | 'h3-ncnn' | 'cloud-fallback';
+export type LocalH3EngineKind =
+  | 'freevideo'
+  | 'comfyui'
+  | 'sglang'
+  | 'tela'
+  | 'sdcpp'
+  | 'h3c'
+  | 'h3-ncnn'
+  | 'cloud-fallback';
 
 export type LocalH3RecommendationCode =
   | 'nvidia_tela_running'
+  | 'nvidia_sdcpp_running'
   | 'nvidia_comfyui_running'
   | 'nvidia_sglang_running'
   | 'nvidia_freevideo_running'
   | 'nvidia_freevideo_recommended'
   | 'apple_tela_running'
+  | 'apple_sdcpp_running'
   | 'apple_comfyui_running'
   | 'apple_sglang_running'
   | 'apple_freevideo_running'

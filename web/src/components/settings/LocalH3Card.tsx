@@ -509,7 +509,7 @@ export function LocalH3Card() {
           initialUrl={
             localProvider?.baseUrl && /^https?:\/\//i.test(localProvider.baseUrl)
               ? localProvider.baseUrl
-              : report.services.find((s) => s.engine === 'tela' && s.running)?.endpoint
+              : report.services.find((s) => (s.engine === 'sdcpp' || s.engine === 'tela') && s.running)?.endpoint
           }
           connecting={connecting}
           onConnect={handleExternalConnect}

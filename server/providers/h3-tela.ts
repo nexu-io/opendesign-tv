@@ -20,7 +20,10 @@ export interface TelaVideoGenerationOptions {
   baseUrl?: string;
   apiKey?: string;
   model: string;
+  mode?: string;
+  outscale?: number;
   prompt: string;
+  video?: string | Buffer;
   image?: string | Buffer;
   lastImage?: string | Buffer;
   referenceImages?: Array<string | Buffer>;
@@ -41,6 +44,8 @@ export interface TelaImageGenerationOptions {
   baseUrl?: string;
   apiKey?: string;
   model: string;
+  mode?: string;
+  outscale?: number;
   prompt: string;
   width: number;
   height: number;
@@ -293,43 +298,73 @@ async function toDataUri(
   return `data:${resolved.mimeType};base64,${resolved.buffer.toString('base64')}`;
 }
 
+export function resolveTelaUpscalerSpec(
+  model: string,
+  mode?: string,
+  outscale?: number,
+): string | undefined {
+  const lower = model.toLowerCase();
+  const isUpscale = mode === 'upscale' || lower.includes('upscal') || lower.includes('relayvsr') || lower.includes('seedvr2');
+  if (!isUpscale) return undefined;
+  const scale = outscale && Number.isFinite(outscale) && outscale >= 4 ? 'x4' : 'x2';
+  if (lower.includes('seedvr2-7b') || lower.includes('seedvr2_7b')) return `seedvr2-7b:${scale}`;
+  if (lower.includes('seedvr2')) return `seedvr2:${scale}`;
+  return `relayvsr:${scale}`;
+}
+
 export async function generateViaTelaVideo(
   opts: TelaVideoGenerationOptions,
 ): Promise<TelaGenerationResult> {
   const { rootUrl, v1Url } = normalizeTelaEndpoints(opts.baseUrl);
   const videosUrl = `${v1Url}/videos`;
 
-  const availableModels = await fetchTelaModelIds(v1Url, opts.apiKey, opts.signal);
-  const resolvedModel = pickTelaCheckpointId(availableModels, opts.model, 'video');
-  const duration = opts.duration ?? 5;
-  const frames = Math.min(362, Math.max(5, Math.round(duration * 24)));
-
-  const payload: Record<string, unknown> = {
-    prompt: opts.prompt,
-    size: `${opts.width}x${opts.height}`,
-    seconds: String(duration),
-    frames,
-    ...(resolvedModel ? { model: resolvedModel } : {}),
-    ...(opts.seed !== undefined ? { seed: opts.seed } : {}),
-  };
-
-  if (opts.image) {
-    payload.input_reference = await toDataUri(opts.image, 'first_frame.png', opts.resolveMedia, opts.signal);
-  }
-  if (opts.lastImage) {
-    payload.last_frame = await toDataUri(opts.lastImage, 'last_frame.png', opts.resolveMedia, opts.signal);
-  }
-  if (opts.referenceImages?.length) {
-    const refs: string[] = [];
-    for (let i = 0; i < opts.referenceImages.length; i++) {
-      refs.push(
-        await toDataUri(opts.referenceImages[i], `ref_${i + 1}.png`, opts.resolveMedia, opts.signal),
-      );
+  const upscalerSpec = resolveTelaUpscalerSpec(opts.model, opts.mode, opts.outscale);
+  let payload: Record<string, unknown>;
+  if (upscalerSpec) {
+    if (!opts.video) {
+      throw new Error('Local video upscale requires an upstream or uploaded source video.');
     }
-    payload.refs = refs;
+    const videoDataUri = await toDataUri(opts.video, 'source.mp4', opts.resolveMedia, opts.signal);
+    payload = {
+      upscaler: upscalerSpec,
+      refs: [videoDataUri],
+      ...(opts.seed !== undefined ? { seed: opts.seed } : {}),
+    };
+  } else {
+    const availableModels = await fetchTelaModelIds(v1Url, opts.apiKey, opts.signal);
+    const resolvedModel = pickTelaCheckpointId(availableModels, opts.model, 'video');
+    const duration = opts.duration ?? 5;
+    const frames = Math.min(362, Math.max(5, Math.round(duration * 24)));
+
+    payload = {
+      prompt: opts.prompt,
+      size: `${opts.width}x${opts.height}`,
+      seconds: String(duration),
+      frames,
+      ...(resolvedModel ? { model: resolvedModel } : {}),
+      ...(opts.seed !== undefined ? { seed: opts.seed } : {}),
+    };
+
+    if (opts.image) {
+      payload.input_reference = await toDataUri(opts.image, 'first_frame.png', opts.resolveMedia, opts.signal);
+    }
+    if (opts.lastImage) {
+      payload.last_frame = await toDataUri(opts.lastImage, 'last_frame.png', opts.resolveMedia, opts.signal);
+    }
+    if (opts.referenceImages?.length) {
+      const refs: string[] = [];
+      for (let i = 0; i < opts.referenceImages.length; i++) {
+        refs.push(
+          await toDataUri(opts.referenceImages[i], `ref_${i + 1}.png`, opts.resolveMedia, opts.signal),
+        );
+      }
+      payload.refs = refs;
+    }
   }
 
-  await opts.onProgress?.('Submitting video job to Tela server...');
+  await opts.onProgress?.(
+    upscalerSpec ? `Submitting ${upscalerSpec} video upscale job to Tela...` : 'Submitting video job to Tela server...',
+  );
   const createRes = await fetch(videosUrl, {
     method: 'POST',
     headers: buildHeaders(opts.apiKey, { 'Content-Type': 'application/json' }),
@@ -471,33 +506,56 @@ export async function generateViaTelaImage(
   opts: TelaImageGenerationOptions,
 ): Promise<TelaGenerationResult> {
   const { rootUrl, v1Url } = normalizeTelaEndpoints(opts.baseUrl);
-  const availableModels = await fetchTelaModelIds(v1Url, opts.apiKey, opts.signal);
-  const resolvedModel = pickTelaCheckpointId(availableModels, opts.model, 'image');
+  const upscalerSpec = resolveTelaUpscalerSpec(opts.model, opts.mode, opts.outscale);
+  let endpoint: string;
+  let payload: Record<string, unknown>;
 
-  const hasRefs = Boolean(opts.referenceImages?.length);
-  const endpoint = hasRefs ? `${v1Url}/images/edits` : `${v1Url}/images/generations`;
-  const payload: Record<string, unknown> = {
-    prompt: opts.prompt,
-    size: `${opts.width}x${opts.height}`,
-    response_format: 'b64_json',
-    ...(resolvedModel ? { model: resolvedModel } : {}),
-    ...(opts.seed !== undefined ? { seed: opts.seed } : {}),
-  };
-
-  if (hasRefs && opts.referenceImages) {
-    const refs: string[] = [];
-    for (let i = 0; i < opts.referenceImages.length; i++) {
-      refs.push(
-        await toDataUri(opts.referenceImages[i], `ref_${i + 1}.png`, opts.resolveMedia, opts.signal),
-      );
+  if (upscalerSpec) {
+    const source = opts.referenceImages?.[0];
+    if (!source) {
+      throw new Error('Local image upscale requires an upstream or uploaded source image.');
     }
-    payload.image = refs[0];
-    if (refs.length > 1) {
-      payload.refs = refs;
+    endpoint = `${v1Url}/images/edits`;
+    payload = {
+      upscaler: upscalerSpec,
+      image: await toDataUri(source, 'source.png', opts.resolveMedia, opts.signal),
+      response_format: 'b64_json',
+      ...(opts.seed !== undefined ? { seed: opts.seed } : {}),
+    };
+  } else {
+    const availableModels = await fetchTelaModelIds(v1Url, opts.apiKey, opts.signal);
+    const resolvedModel = pickTelaCheckpointId(availableModels, opts.model, 'image');
+    const hasRefs = Boolean(opts.referenceImages?.length);
+    endpoint = hasRefs ? `${v1Url}/images/edits` : `${v1Url}/images/generations`;
+    payload = {
+      prompt: opts.prompt,
+      size: `${opts.width}x${opts.height}`,
+      response_format: 'b64_json',
+      ...(resolvedModel ? { model: resolvedModel } : {}),
+      ...(opts.seed !== undefined ? { seed: opts.seed } : {}),
+    };
+
+    if (hasRefs && opts.referenceImages) {
+      const refs: string[] = [];
+      for (let i = 0; i < opts.referenceImages.length; i++) {
+        refs.push(
+          await toDataUri(opts.referenceImages[i], `ref_${i + 1}.png`, opts.resolveMedia, opts.signal),
+        );
+      }
+      payload.image = refs[0];
+      if (refs.length > 1) {
+        payload.refs = refs;
+      }
     }
   }
 
-  await opts.onProgress?.(hasRefs ? 'Editing image via Tela server...' : 'Generating image via Tela server...');
+  await opts.onProgress?.(
+    upscalerSpec
+      ? `Upscaling image (${upscalerSpec}) via Tela server...`
+      : opts.referenceImages?.length
+        ? 'Editing image via Tela server...'
+        : 'Generating image via Tela server...',
+  );
   const res = await fetch(endpoint, {
     method: 'POST',
     headers: buildHeaders(opts.apiKey, { 'Content-Type': 'application/json' }),

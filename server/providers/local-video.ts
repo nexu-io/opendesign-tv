@@ -7,26 +7,16 @@ import { bundledH3, bundledMediaEnv, computeH3cDimensions, hasBundledH3, verifyB
 import { receiptPath, verifiedWeights } from '../../scripts/local-h3/weights.mjs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import {
-  buildH3NcnnArgs,
-  computeH3NcnnDimensions,
-  generateViaH3NcnnCli,
-  hasH3NcnnWeights,
-  resolveH3NcnnConfig,
-  testH3NcnnConnection,
-  verifyH3NcnnEngine,
+  buildH3NcnnArgs, computeH3NcnnDimensions, generateViaH3NcnnCli,
+  hasH3NcnnWeights, resolveH3NcnnConfig, testH3NcnnConnection, verifyH3NcnnEngine,
 } from './h3-ncnn.ts';
 import {
-  DEFAULT_TELA_URL,
-  generateViaTelaImage,
-  generateViaTelaVideo,
-  isTelaEndpointUrl,
-  pickTelaCheckpointId,
-  testTelaConnection,
-  validateHttpEndpointUrl,
+  DEFAULT_TELA_URL, generateViaTelaImage, generateViaTelaVideo, isTelaEndpointUrl,
+  pickTelaCheckpointId, resolveTelaUpscalerSpec, testTelaConnection, validateHttpEndpointUrl,
 } from './h3-tela.ts';
+import { DEFAULT_SDCPP_URL, generateViaSdcppImage, generateViaSdcppVideo, isSdcppEndpointUrl, testSdcppConnection } from './h3-sdcpp.ts';
 import { buildLocalVideoModels } from './local-video-models.ts';
-export { buildH3NcnnArgs, computeH3NcnnDimensions, hasH3NcnnWeights, resolveH3NcnnConfig };
-export { DEFAULT_TELA_URL, isTelaEndpointUrl, pickTelaCheckpointId, validateHttpEndpointUrl };
+export { buildH3NcnnArgs, computeH3NcnnDimensions, hasH3NcnnWeights, resolveH3NcnnConfig, DEFAULT_TELA_URL, isTelaEndpointUrl, pickTelaCheckpointId, resolveTelaUpscalerSpec, validateHttpEndpointUrl, DEFAULT_SDCPP_URL, isSdcppEndpointUrl };
 import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -35,7 +25,7 @@ import { buildProviderConnectionFailure, extractSafeEndpointTarget } from '../..
 
 
 export const DEFAULT_LOCAL_H3_URL = 'http://127.0.0.1:8188';
-export type LocalVideoEngine = 'freevideo' | 'comfyui' | 'sglang' | 'tela' | 'h3c' | 'h3-ncnn';
+export type LocalVideoEngine = 'freevideo' | 'comfyui' | 'sglang' | 'tela' | 'sdcpp' | 'h3c' | 'h3-ncnn';
 
 export interface LocalMediaOutput {
   buffer: Buffer;
@@ -48,7 +38,10 @@ export interface LocalVideoGenerationOptions {
   apiKey?: string;
   notes?: string;
   model: string;
+  mode?: string;
+  outscale?: number;
   prompt: string;
+  video?: string | Buffer;
   image?: string | Buffer;
   lastImage?: string | Buffer;
   referenceImages?: Array<string | Buffer>;
@@ -65,6 +58,8 @@ export interface LocalImageGenerationOptions {
   apiKey?: string;
   notes?: string;
   model: string;
+  mode?: string;
+  outscale?: number;
   prompt: string;
   negativePrompt?: string;
   aspectRatio?: string;
@@ -124,27 +119,18 @@ function withTimeout(signal: AbortSignal | undefined, timeoutMs: number): AbortS
   return signal ? AbortSignal.any([signal, t]) : t;
 }
 
-export function detectLocalVideoEngine(
-  provider: Pick<ProviderConfig, 'baseUrl' | 'notes'>,
-): LocalVideoEngine {
-  const notesMap = parseNotesMap(provider.notes);
-  const explicit = notesMap.engine?.toLowerCase();
-  if (
-    explicit === 'freevideo' ||
-    explicit === 'comfyui' ||
-    explicit === 'sglang' ||
-    explicit === 'tela' ||
-    explicit === 'h3c' ||
-    explicit === 'h3-ncnn'
-  ) {
-    return explicit;
-  }
+const EXPLICIT_LOCAL_ENGINES = new Set<LocalVideoEngine>(['freevideo', 'comfyui', 'sglang', 'tela', 'sdcpp', 'h3c', 'h3-ncnn']);
+
+export function detectLocalVideoEngine(provider: Pick<ProviderConfig, 'baseUrl' | 'notes'>): LocalVideoEngine {
+  const explicit = parseNotesMap(provider.notes).engine?.toLowerCase() as LocalVideoEngine | undefined;
+  if (explicit && EXPLICIT_LOCAL_ENGINES.has(explicit)) return explicit;
 
   const rawUrl = (provider.baseUrl || '').trim();
   const lowerUrl = rawUrl.toLowerCase();
   if (lowerUrl.startsWith('h3c://')) return 'h3c';
   if (lowerUrl.startsWith('h3ncnn://')) return 'h3-ncnn';
   if (isTelaEndpointUrl(rawUrl)) return 'tela';
+  if (isSdcppEndpointUrl(rawUrl)) return 'sdcpp';
   if (
     lowerUrl.includes(':30000') ||
     lowerUrl.includes(':8000') ||
@@ -157,6 +143,7 @@ export function detectLocalVideoEngine(
   const lowerNotes = (provider.notes || '').toLowerCase();
   if (lowerNotes.includes('h3-ncnn') || lowerNotes.includes('h3ncnnbin=')) return 'h3-ncnn';
   if (lowerNotes.includes('h3.c') || lowerNotes.includes('h3cbin=')) return 'h3c';
+  if (lowerNotes.includes('sdcpp') || lowerNotes.includes('sd-server')) return 'sdcpp';
   if (lowerNotes.includes('tela')) return 'tela';
   if (lowerNotes.includes('sglang')) return 'sglang';
   if (lowerNotes.includes('comfyui')) return 'comfyui';
@@ -255,6 +242,7 @@ export async function testLocalVideoConnection(
 
     if (engine === 'h3-ncnn') return testH3NcnnConnection(provider, modelCount, startedAt);
     if (engine === 'tela') return testTelaConnection(provider, modelCount, startedAt);
+    if (engine === 'sdcpp') return testSdcppConnection(provider, modelCount, startedAt);
 
     const baseUrl = cleanHttpBaseUrl(provider.baseUrl);
     const safeTarget = extractSafeEndpointTarget(baseUrl);
@@ -1046,14 +1034,10 @@ export async function generateLocalVideo(
   if (engine === 'sglang') {
     return generateViaSglangVideo(opts);
   }
-  if (engine === 'tela') {
+  if (engine === 'tela' || engine === 'sdcpp') {
     const { width, height } = computeDimensions(opts.aspectRatio, opts.resolution);
-    return generateViaTelaVideo({
-      ...opts,
-      width,
-      height,
-      resolveMedia: resolveInputMedia,
-    });
+    const params = { ...opts, width, height, resolveMedia: resolveInputMedia };
+    return engine === 'sdcpp' ? generateViaSdcppVideo(params) : generateViaTelaVideo(params);
   }
 
   // ComfyUI / FreeVideo adapter
@@ -1113,13 +1097,9 @@ export async function generateLocalImage(
   const engine = detectLocalVideoEngine({ baseUrl: opts.baseUrl, notes: opts.notes });
   const { width, height } = computeDimensions(opts.aspectRatio, opts.resolution);
 
-  if (engine === 'tela') {
-    return generateViaTelaImage({
-      ...opts,
-      width,
-      height,
-      resolveMedia: resolveInputMedia,
-    });
+  if (engine === 'tela' || engine === 'sdcpp') {
+    const params = { ...opts, width, height, resolveMedia: resolveInputMedia };
+    return engine === 'sdcpp' ? generateViaSdcppImage(params) : generateViaTelaImage(params);
   }
 
   if (engine === 'sglang') {

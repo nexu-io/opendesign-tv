@@ -6,7 +6,7 @@ import RiServerLine from 'open-design-ui/icons/server-line';
 import { Button } from 'open-design-ui/button';
 import type { LocalH3ExternalServerCopy } from '../../i18n/local-h3';
 
-export type ExternalHttpEngine = 'tela' | 'sglang' | 'comfyui';
+export type ExternalHttpEngine = 'sdcpp' | 'tela' | 'sglang' | 'comfyui';
 
 interface LocalH3ExternalServerPanelProps {
   copy: LocalH3ExternalServerCopy;
@@ -18,8 +18,9 @@ interface LocalH3ExternalServerPanelProps {
 const PRESETS: Array<{
   engine: ExternalHttpEngine;
   url: string;
-  key: 'presetTela' | 'presetSglang' | 'presetComfy';
+  key: 'presetSdcpp' | 'presetTela' | 'presetSglang' | 'presetComfy';
 }> = [
+  { engine: 'sdcpp', url: 'http://127.0.0.1:1234', key: 'presetSdcpp' },
   { engine: 'tela', url: 'http://127.0.0.1:8765', key: 'presetTela' },
   { engine: 'sglang', url: 'http://127.0.0.1:30000', key: 'presetSglang' },
   { engine: 'comfyui', url: 'http://127.0.0.1:8188', key: 'presetComfy' },
@@ -32,8 +33,10 @@ export function LocalH3ExternalServerPanel({
   onConnect,
 }: LocalH3ExternalServerPanelProps) {
   const [expanded, setExpanded] = useState(false);
-  const [url, setUrl] = useState(initialUrl || 'http://127.0.0.1:8765');
-  const [engine, setEngine] = useState<ExternalHttpEngine>('tela');
+  const [url, setUrl] = useState(initialUrl || 'http://127.0.0.1:1234');
+  const [engine, setEngine] = useState<ExternalHttpEngine>(
+    initialUrl?.includes(':8765') ? 'tela' : 'sdcpp',
+  );
   const [apiKey, setApiKey] = useState('');
 
   const handlePreset = (nextEngine: ExternalHttpEngine, nextUrl: string) => {

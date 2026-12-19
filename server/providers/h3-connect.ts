@@ -2,6 +2,7 @@ import type { LocalH3DoctorReport, ProviderConfig } from '../../shared/types.ts'
 import { buildH3NcnnConnectMeta } from './h3-ncnn.ts';
 import {
   DEFAULT_LOCAL_H3_URL,
+  DEFAULT_SDCPP_URL,
   DEFAULT_TELA_URL,
   detectLocalVideoEngine,
   runLocalH3Doctor,
@@ -13,7 +14,7 @@ import type { ProviderService } from './store.ts';
 
 export interface ConnectLocalH3Input {
   baseUrl?: string;
-  engine?: 'freevideo' | 'comfyui' | 'sglang' | 'tela' | 'h3c' | 'h3-ncnn';
+  engine?: 'freevideo' | 'comfyui' | 'sglang' | 'tela' | 'sdcpp' | 'h3c' | 'h3-ncnn';
   roughMode?: number;
   apiKey?: string;
   verify?: boolean;
@@ -57,7 +58,11 @@ export async function connectLocalH3Provider(
         : rawBaseUrl ||
           report.services.find((item) => item.engine === engine && item.running)?.endpoint ||
           report.activeEndpoint ||
-          (engine === 'tela' ? DEFAULT_TELA_URL : DEFAULT_LOCAL_H3_URL);
+          (engine === 'tela'
+            ? DEFAULT_TELA_URL
+            : engine === 'sdcpp'
+              ? DEFAULT_SDCPP_URL
+              : DEFAULT_LOCAL_H3_URL);
 
   const isHttpEngine = engine !== 'h3c' && engine !== 'h3-ncnn';
   if (isHttpEngine && rawBaseUrl) {

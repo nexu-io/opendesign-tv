@@ -17,6 +17,7 @@
 import { describeDisplay } from './display.mjs';
 import { modelDirectory, verifiedWeights } from './weights.mjs';
 import { probeTelaService } from './tela-probe.mjs';
+import { probeSdcppService } from './sdcpp-probe.mjs';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statfsSync, statSync } from 'node:fs';
 import os from 'node:os';
@@ -432,12 +433,13 @@ async function probeServices(port, installDir, hardware) {
   const h3NcnnReady = Boolean(h3NcnnBin && h3NcnnHasWeights);
   const h3NcnnCachedGb = h3NcnnHasWeights ? 0 : cachedH3NcnnWeightGb(h3NcnnModelDir);
 
-  const [statsRes, objInfoRes, sglang30k, sglang8k, telaService] = await Promise.all([
+  const [statsRes, objInfoRes, sglang30k, sglang8k, telaService, sdcppService] = await Promise.all([
     fetchJson(`${comfyBaseUrl}/system_stats`),
     fetchJson(`${comfyBaseUrl}/object_info`),
     fetchJson('http://127.0.0.1:30000/v1/models'),
     fetchJson('http://127.0.0.1:8000/v1/models'),
     probeTelaService(fetchJson, findBinaryOnPath),
+    probeSdcppService(fetchJson, findBinaryOnPath),
   ]);
 
   // Determine whether port 8188 is FreeVideo or generic ComfyUI
@@ -492,6 +494,7 @@ async function probeServices(port, installDir, hardware) {
   // Build LocalH3ServiceInfo[]
   const services = [
     telaService,
+    sdcppService,
     {
       engine: 'freevideo',
       running: freeVideoRunning,
@@ -565,16 +568,12 @@ async function probeServices(port, installDir, hardware) {
 
 function buildCommands() {
   const command = 'opentv_local_h3_status {"action":"start"}';
-  return {
-    setupCommand: command,
-    cnSetupCommand: 'opentv_local_h3_status {"action":"start","mirror":"cn"}',
-    startCommand: command,
-  };
+  return { setupCommand: command, cnSetupCommand: 'opentv_local_h3_status {"action":"start","mirror":"cn"}', startCommand: command };
 }
 
 function evaluateRecommendation(hardware, services) {
   const byEngine = new Map(services.map((s) => [s.engine, s]));
-  const runningHttp = ['tela', 'freevideo', 'comfyui', 'sglang'].map((k) => byEngine.get(k)).find((s) => s?.running);
+  const runningHttp = ['tela', 'sdcpp', 'freevideo', 'comfyui', 'sglang'].map((k) => byEngine.get(k)).find((s) => s?.running);
   const h3cReady = byEngine.get('h3c')?.running ? byEngine.get('h3c') : undefined;
   const h3NcnnReady = byEngine.get('h3-ncnn')?.running ? byEngine.get('h3-ncnn') : undefined;
   const activeService = runningHttp ?? h3cReady ?? h3NcnnReady;
@@ -602,9 +601,11 @@ function evaluateRecommendation(hardware, services) {
   if (hasStrongNvidia) {
     canRunLocally = true;
     if (byEngine.get('tela')?.running) {
-      recommendedEngine = 'tela';
-      recommendationCode = 'nvidia_tela_running';
-      summary = `${nvidiaLabel} (${hardware.vramGb} GB VRAM, SM ${hardware.computeCapability}) detected with BYO Tela server already running on :8765 — ready to connect.`;
+      recommendedEngine = 'tela'; recommendationCode = 'nvidia_tela_running';
+      summary = `${nvidiaLabel} (${hardware.vramGb} GB VRAM, SM ${hardware.computeCapability}) detected with BYO Tela server running on :8765 — ready to connect.`;
+    } else if (byEngine.get('sdcpp')?.running) {
+      recommendedEngine = 'sdcpp'; recommendationCode = 'nvidia_sdcpp_running';
+      summary = `${nvidiaLabel} (${hardware.vramGb} GB VRAM, SM ${hardware.computeCapability}) detected with stable-diffusion.cpp (GGUF) running on :1234 — ready to connect.`;
     } else if (byEngine.get('comfyui')?.running) {
       recommendedEngine = 'comfyui';
       recommendationCode = 'nvidia_comfyui_running';
@@ -625,9 +626,11 @@ function evaluateRecommendation(hardware, services) {
   } else if (hasStrongApple) {
     canRunLocally = true;
     if (byEngine.get('tela')?.running) {
-      recommendedEngine = 'tela';
-      recommendationCode = 'apple_tela_running';
+      recommendedEngine = 'tela'; recommendationCode = 'apple_tela_running';
       summary = `${hardware.gpuName || 'Apple Silicon'} (${hardware.totalRamGb} GB unified RAM) detected with BYO Tela server running on :8765 — ready to connect.`;
+    } else if (byEngine.get('sdcpp')?.running) {
+      recommendedEngine = 'sdcpp'; recommendationCode = 'apple_sdcpp_running';
+      summary = `${hardware.gpuName || 'Apple Silicon'} (${hardware.totalRamGb} GB unified RAM) detected with stable-diffusion.cpp (GGUF) running on :1234 — ready to connect.`;
     } else if (byEngine.get('comfyui')?.running) {
       recommendedEngine = 'comfyui';
       recommendationCode = 'apple_comfyui_running';
@@ -706,15 +709,7 @@ function evaluateRecommendation(hardware, services) {
 
 function printPretty(report) {
   const c = process.stdout.isTTY
-    ? {
-        reset: '\x1b[0m',
-        bold: '\x1b[1m',
-        dim: '\x1b[2m',
-        green: '\x1b[32m',
-        yellow: '\x1b[33m',
-        cyan: '\x1b[36m',
-        red: '\x1b[31m',
-      }
+    ? { reset: '\x1b[0m', bold: '\x1b[1m', dim: '\x1b[2m', green: '\x1b[32m', yellow: '\x1b[33m', cyan: '\x1b[36m', red: '\x1b[31m' }
     : { reset: '', bold: '', dim: '', green: '', yellow: '', cyan: '', red: '' };
 
   const hw = report.hardware;

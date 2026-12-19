@@ -21,7 +21,7 @@ import { withProviderConfigLock } from '../../server/providers/config-lock.ts';
 import { readConfigBytes, writePrivateConfig } from '../../server/providers/private-config.ts';
 import path from 'node:path';
 
-const VALID_ENGINES = new Set(['freevideo', 'comfyui', 'sglang', 'tela', 'h3c', 'h3-ncnn']);
+const VALID_ENGINES = new Set(['freevideo', 'comfyui', 'sglang', 'tela', 'sdcpp', 'h3c', 'h3-ncnn']);
 const DEFAULT_BASE_URL = 'http://127.0.0.1:8188';
 const PROVIDER_ID = 'local-minimax-h3';
 
@@ -70,7 +70,7 @@ function parseArgs(argv) {
       json = true;
     } else if (arg === '--help' || arg === '-h') {
       console.log(
-        'Usage: register-h3.mjs --base-url <url> --engine <freevideo|comfyui|sglang|tela|h3c|h3-ncnn> [--api-key <key>] [--config <path>] [--h3c-bin <path>] [--h3c-model-dir <path>] [--h3ncnn-bin <path>] [--h3ncnn-model-dir <path>] [--h3ncnn-lora <path>] [--h3ncnn-rough-mode <0-3>] [--h3ncnn-steps <n>] [--json]',
+        'Usage: register-h3.mjs --base-url <url> --engine <freevideo|comfyui|sglang|tela|sdcpp|h3c|h3-ncnn> [--api-key <key>] [--config <path>] [--h3c-bin <path>] [--h3c-model-dir <path>] [--h3ncnn-bin <path>] [--h3ncnn-model-dir <path>] [--h3ncnn-lora <path>] [--h3ncnn-rough-mode <0-3>] [--h3ncnn-steps <n>] [--json]',
       );
       process.exit(0);
     }
@@ -89,6 +89,8 @@ function parseArgs(argv) {
       baseUrl = 'http://127.0.0.1:30000';
     } else if (engine === 'tela') {
       baseUrl = 'http://127.0.0.1:8765';
+    } else if (engine === 'sdcpp') {
+      baseUrl = 'http://127.0.0.1:1234';
     } else {
       baseUrl = DEFAULT_BASE_URL;
     }
