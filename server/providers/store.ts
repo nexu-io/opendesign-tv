@@ -16,6 +16,7 @@ import {
 import { graphVideoDefault } from './graph-video-policy.ts';
 import { videoChoices } from '../../shared/run-review.ts';
 import { compatibleMediaFallback, isArkMediaModel, isArkProvider, isArkVideoModel, missingArkKey, requiresCompatibleKey } from '../../shared/compatible-provider.ts';
+import { isBailianBaseUrl } from '../../shared/bailian.ts';
 import { compatibleImageSpec } from '../../shared/ark-image.ts';
 import { accountModality, missingAccountModelMessage, requiresSpecializedModel } from '../../shared/account-models.ts';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -100,6 +101,8 @@ import {
   listCompatibleModels,
   testCompatibleConnection,
 } from './compatible.ts';
+import { generateBailianVideo } from './bailian.ts';
+import { checkProviderSupport } from './provider-support.ts';
 import { MissingProviderCredentialsError } from './errors.ts';
 import type { FrameReviewRequest } from '../remake/keyframe-review.ts';
 import { READER } from '../remake/episode-video.ts';
@@ -742,21 +745,6 @@ async function saveOutputIfRequested(
 }
 
 const MODEL_CATALOG_CACHE_TTL_MS = 30_000;
-
-// Known incompatibilities are preflight failures. Marking a request as dispatched
-// before these checks would leave the node waiting for a job that never existed.
-function checkProviderSupport(provider: ProviderConfig, modality: ModelModality, modelId = '') {
-  const unsupported = provider.kind === 'local-video'
-    ? modality === 'audio' || modality === 'text' || (modality === 'image' && detectLocalVideoEngine(provider) === 'h3c')
-    : provider.kind === 'openai-compatible' && modality === 'video'
-      && !isArkVideoModel(provider.id, provider.baseUrl ?? '', modelId);
-  if (unsupported) {
-    throw new MissingProviderCredentialsError(`Provider "${provider.id}" does not support ${modality} generation.`);
-  }
-  if (provider.kind === 'openai-compatible' && !provider.baseUrl) {
-    throw new MissingProviderCredentialsError(`Provider "${provider.id}" is missing baseUrl.`);
-  }
-}
 
 function sanitizeWorkspaceByUserMap(raw: unknown): Record<string, string> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
@@ -2111,7 +2099,7 @@ export class ProviderService {
             if (fallbackModality === 'video') {
               return (
                 Boolean(customProvider.apiKey?.trim()) &&
-                isArkVideoModel(customProvider.id, baseUrl, resolvedId)
+                (isArkVideoModel(customProvider.id, baseUrl, resolvedId) || isBailianBaseUrl(baseUrl))
               );
             }
             const hasExplicitModalityDefault =
@@ -2548,7 +2536,7 @@ export class ProviderService {
           isByokProviderReady(p) &&
           (modality !== 'video' ||
             p.kind !== 'openai-compatible' ||
-            Boolean(p.baseUrl?.trim() && isArkVideoModel(p.id, p.baseUrl, rawModel))),
+            Boolean(p.baseUrl?.trim() && (isArkVideoModel(p.id, p.baseUrl, rawModel) || isBailianBaseUrl(p.baseUrl)))),
       );
       if (readyByok.length > 0) {
         const resolvedAlias = resolveModelAlias(rawModel);
@@ -3027,9 +3015,18 @@ export class ProviderService {
     if (req.audio) await validateProviderMediaInput(req.audio, 'audio', { signal: req.signal });
 
     if (provider.kind === 'openai-compatible' && provider.baseUrl) {
-      if (!provider.apiKey?.trim()) throw new MissingProviderCredentialsError('Volcengine Ark API key is missing.');
-      await req.onQueueState?.({ status: 'running', reason: 'direct' });
-      const result = await generateArkVideo({ ...req, baseUrl: provider.baseUrl, apiKey: provider.apiKey, model: model.id }, this.arkTasks);
+      const bailian = isBailianBaseUrl(provider.baseUrl);
+      if (!provider.apiKey?.trim()) {
+        throw new MissingProviderCredentialsError(
+          bailian
+            ? 'Bailian API key is missing. Configure the Bailian / Token Plan API key in Settings.'
+            : 'Volcengine Ark API key is missing.',
+        );
+      }
+      if (!bailian) await req.onQueueState?.({ status: 'running', reason: 'direct' });
+      const result = bailian
+        ? await generateBailianVideo({ ...req, baseUrl: provider.baseUrl, apiKey: provider.apiKey, model: model.id }, {}, this.arkTasks)
+        : await generateArkVideo({ ...req, baseUrl: provider.baseUrl, apiKey: provider.apiKey, model: model.id }, this.arkTasks);
       return {
         modelId: model.id,
         providerId: provider.id,

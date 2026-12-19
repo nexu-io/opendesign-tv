@@ -3,6 +3,7 @@ import { canvasPortMode, getNodeOutputPorts } from './canvas-ports.ts';
 import { hasAnySelectedPreset } from './node-presets.ts';
 import { getFrameReferenceConflictModel, isModelAvailable, matchOpenDesignModel, modelMatchesMediaMode } from './model-capabilities.ts';
 import { isSeedanceModel } from './compatible-provider.ts';
+import { bailianVideoSpec } from './bailian.ts';
 import { atlasUpscalerForNode, findCuratedModel, resolveModelAlias, validUpscaleSpec } from './model-presets.ts';
 import {
   collectCanvasMediaRefs, isWorkflowSource,
@@ -40,10 +41,7 @@ export type NormalizedVideoMode =
   | 'upscale'
   | 'lipsync';
 
-export type NormalizedAudioMode =
-  | 'text-to-speech'
-  | 'text-to-sfx'
-  | 'text-to-music';
+export type NormalizedAudioMode = 'text-to-speech' | 'text-to-sfx' | 'text-to-music';
 
 export type NodeValidationLocale = 'zh-CN' | 'en-US' | 'ja-JP' | 'ko-KR';
 
@@ -530,11 +528,13 @@ export function normalizeVideoMode(
   hasDirectImage?: boolean,
 ): NormalizedVideoMode {
   const explicitMode = parseExplicitVideoMode(mode);
-  const resolvedModelId = resolveModelAlias(model ?? '');
+  const bailianSpec = bailianVideoSpec(model ?? '');
+  const resolvedModelId = bailianSpec ? (model ?? '').trim() : resolveModelAlias(model ?? '');
   const modelLower = resolvedModelId.toLowerCase();
   const curated = resolvedModelId ? findCuratedModel(resolvedModelId) : undefined;
   const modelSupportsI2V =
     Boolean(curated?.supportedModes?.includes('image-to-video')) ||
+    Boolean(bailianSpec?.supportedModes.includes('image-to-video')) ||
     modelLower.includes('ref2va');
 
   // Unambiguous specialized models enforce their required mode even if node.data.mode holds a stale default.
@@ -544,14 +544,13 @@ export function normalizeVideoMode(
   }
   if (modelLower.includes('video-extend')) return 'video-extend';
   if (modelLower.includes('video-to-video')) return 'video-to-video';
-  if (
-    modelLower.includes('reference-to-video') ||
-    modelLower.includes('ref2v')
-  ) {
+  if (modelLower.includes('reference-to-video') || modelLower.includes('ref2v')) {
     return explicitMode === 'image-to-video' && modelSupportsI2V
       ? 'image-to-video'
       : 'reference-to-video';
   }
+  const dedicatedVideo = bailianSpec ? /(?:^|[-_/])(t2v|i2v|r2v)(?:$|[-_/])/.exec(modelLower)?.[1] : undefined;
+  if (dedicatedVideo) return dedicatedVideo === 't2v' ? 'text-to-video' : dedicatedVideo === 'i2v' ? 'image-to-video' : 'reference-to-video';
   if (modelLower.includes('first-last-frame')) {
     return explicitMode === 'image-to-video' && modelSupportsI2V
       ? 'image-to-video'
@@ -836,6 +835,7 @@ export function validateResolvedNodeInputs(
           return makeIssue('video_flf_missing_frames', videoMode);
         }
         if (!input.hasDirectFirstFrame) {
+          if (bailianVideoSpec(node.data.model ?? '') && input.hasDirectLastFrame) return null;
           return makeIssue('video_flf_missing_first_frame', videoMode);
         }
         if (!input.hasDirectLastFrame) {
