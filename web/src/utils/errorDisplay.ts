@@ -51,6 +51,7 @@ function extractRawMessage(input: unknown): string {
 function detectByokProvider(raw: string): string | undefined {
   if (/atlas\s*cloud|atlascloud/i.test(raw)) return 'AtlasCloud';
   if (/wavespeed/i.test(raw)) return 'WaveSpeed';
+  if (/aiboom/i.test(raw)) return 'aiboom';
   if (/volcengine|\bark\b/i.test(raw)) return 'Volcengine Ark';
   if (
     /\bfal\.ai\b|\bfal\s+(image|video|audio|api|http|request|submit|did\s+not|returned|generation|completed|status|result)/i.test(

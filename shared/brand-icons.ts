@@ -25,6 +25,7 @@ export const BRAND_ICON_SPECS: Readonly<Record<string, BrandIconSpec>> = Object.
   atlascloud: { file: 'atlascloud.svg', monochrome: true },
   fal: { file: 'fal-color.svg' },
   wavespeed: { file: 'wavespeed.svg', monochrome: true },
+  aiboom: { file: 'aiboom.svg', monochrome: true },
   openrouter: { file: 'openrouter-color.svg' },
   'new-api': { file: 'newapi-color.svg' },
   openai: { file: 'openai.svg', monochrome: true },
@@ -107,6 +108,7 @@ const PROVIDER_ALIASES: Readonly<Record<string, string>> = Object.freeze({
   'openai-compatible': 'openai',
   'fal-ai': 'fal',
   wavespeedai: 'wavespeed',
+  'aiboom.ai': 'aiboom',
   siliconflow: 'silicon',
   qwen: 'qwencloud',
   bailian: 'dashscope',
@@ -177,6 +179,7 @@ export function resolveProviderBrandId(
     if (kind === 'atlascloud') return 'atlascloud';
     if (kind === 'fal') return 'fal';
     if (kind === 'wavespeed') return 'wavespeed';
+    if (kind === 'aiboom') return 'aiboom';
     if (kind === 'local-video') return 'minimax';
   }
 

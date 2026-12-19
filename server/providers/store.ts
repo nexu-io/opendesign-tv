@@ -132,6 +132,13 @@ import {
   type GetAccountStatusOptions, type StartLoginOptions,
 } from './opendesign.ts';
 import { DEFAULT_WAVESPEED_BASE_URL, generateWaveSpeedMedia, listWaveSpeedModels } from './wavespeed.ts';
+import {
+  clearAiboomModelsCache,
+  DEFAULT_AIBOOM_BASE_URL,
+  generateAiboomMedia,
+  listAiboomModels,
+  testAiboomConnection,
+} from './aiboom.ts';
 
 export interface CustomAgentConfig {
   id: string;
@@ -325,7 +332,7 @@ const MODALITY_ZH: Record<ModelModality, string> = {
 };
 
 export function providerNeedsApiKey(provider: ProviderConfig): boolean {
-  if (provider.kind === 'atlascloud' || provider.kind === 'fal' || provider.kind === 'wavespeed') {
+  if (provider.kind === 'atlascloud' || provider.kind === 'fal' || provider.kind === 'wavespeed' || provider.kind === 'aiboom') {
     return !provider.apiKey?.trim();
   }
   if (provider.kind === 'openai-compatible' && requiresCompatibleKey(provider.id, provider.baseUrl)) {
@@ -593,11 +600,12 @@ function sanitizeProviderForClient(provider: ProviderConfig): ProviderConfig {
   };
 }
 
-function buildDefaultProviders(): ProviderConfig[] {
+function buildDefaultProviders(env: NodeJS.ProcessEnv = process.env): ProviderConfig[] {
   loadLocalEnvOnce();
   const atlasKey = process.env.ATLASCLOUD_API_KEY?.trim() || '';
   const falKey = process.env.FAL_API_KEY?.trim() || '';
-  const waveKey = process.env.WAVESPEED_API_KEY?.trim() || '';
+  const waveKey = env.WAVESPEED_API_KEY?.trim() || '';
+  const aiboomKey = env.AIBOOM_API_KEY?.trim() || '';
   const openRouterKey = process.env.OPENROUTER_API_KEY?.trim() || '';
   const openAiKey = process.env.OPENAI_API_KEY?.trim() || '';
   const geminiKey = process.env.GEMINI_API_KEY?.trim() || '';
@@ -647,6 +655,16 @@ function buildDefaultProviders(): ProviderConfig[] {
       baseUrl: DEFAULT_WAVESPEED_BASE_URL,
       ...(waveKey ? { apiKey: waveKey } : {}),
       notes: 'Ultra-fast Wan, Flux, and Seedance video/image inference.',
+      updatedAt: now,
+    },
+    {
+      id: 'aiboom',
+      kind: 'aiboom',
+      name: 'aiboom',
+      enabled: Boolean(aiboomKey),
+      baseUrl: DEFAULT_AIBOOM_BASE_URL,
+      ...(aiboomKey ? { apiKey: aiboomKey } : {}),
+      notes: '63+ AI video, 2K image & Suno V6 audio models via aiboom.ai (server-quoted credits, 100% auto-refund).',
       updatedAt: now,
     },
     {
@@ -748,8 +766,10 @@ const MODEL_CATALOG_CACHE_TTL_MS = 30_000;
 function checkProviderSupport(provider: ProviderConfig, modality: ModelModality, modelId = '') {
   const unsupported = provider.kind === 'local-video'
     ? modality === 'audio' || modality === 'text' || (modality === 'image' && detectLocalVideoEngine(provider) === 'h3c')
-    : provider.kind === 'openai-compatible' && modality === 'video'
-      && !isArkVideoModel(provider.id, provider.baseUrl ?? '', modelId);
+    : provider.kind === 'aiboom'
+      ? modality === 'text'
+      : provider.kind === 'openai-compatible' && modality === 'video'
+        && !isArkVideoModel(provider.id, provider.baseUrl ?? '', modelId);
   if (unsupported) {
     throw new MissingProviderCredentialsError(`Provider "${provider.id}" does not support ${modality} generation.`);
   }
@@ -797,6 +817,7 @@ export class ProviderService {
     this.modelCatalogCache.clear();
     this.modelCatalogInFlight.clear();
     clearCompatibleModelsCache();
+    clearAiboomModelsCache();
   }
 
   private async readConfigFileState(): Promise<{ config: OpenTvConfigFile; unreadable: boolean }> {
@@ -889,7 +910,7 @@ export class ProviderService {
 
   async listProviderDiagnostics() {
     return (await this.loadInternalProviders()).map(({ kind, enabled, apiKey, baseUrl }) => ({
-      kind: ['opendesign-account', 'atlascloud', 'openai-compatible', 'fal', 'wavespeed', 'local-video'].includes(kind)
+      kind: ['opendesign-account', 'atlascloud', 'openai-compatible', 'fal', 'wavespeed', 'aiboom', 'local-video'].includes(kind)
         ? kind : 'unknown',
       enabled: enabled === true,
       hasApiKey: isConfigured(apiKey),
@@ -1115,7 +1136,9 @@ export class ProviderService {
               ? 'fal'
               : id === 'wavespeed'
                 ? 'wavespeed'
-                : id === 'local-minimax-h3' || id.startsWith('local-')
+                : id === 'aiboom'
+                  ? 'aiboom'
+                  : id === 'local-minimax-h3' || id.startsWith('local-')
                   ? 'local-video'
                   : 'openai-compatible');
 
@@ -1420,6 +1443,31 @@ export class ProviderService {
             latencyMs: Date.now() - started,
           });
         }
+      } else if (provider.kind === 'aiboom') {
+        if (!input.catalogOnly) {
+          const ping = await testAiboomConnection({ apiKey: apiKey ?? '', baseUrl });
+          if (!ping.ok) {
+            return {
+              ok: false,
+              message: ping.message ?? 'aiboom connection test failed.',
+              latencyMs: Date.now() - started,
+            };
+          }
+        }
+        models = await listAiboomModels({
+          apiKey,
+          baseUrl,
+          preview: true,
+          onCatalogError: (error) => { catalogError = error; },
+        });
+        if (!models.length && catalogError !== undefined && classifyProviderConnectionError(catalogError)) {
+          return buildProviderConnectionFailure(catalogError, {
+            providerKind: 'aiboom',
+            baseUrl,
+            apiKey,
+            latencyMs: Date.now() - started,
+          });
+        }
       } else {
         return { ok: false, message: `Unsupported provider kind: ${provider.kind}` };
       }
@@ -1581,10 +1629,10 @@ export class ProviderService {
           });
           return annotateProviderModels(p, models);
         }
-        if ((p.kind === 'fal' || p.kind === 'wavespeed') && p.apiKey?.trim()) {
+        if ((p.kind === 'fal' || p.kind === 'wavespeed' || p.kind === 'aiboom') && p.apiKey?.trim()) {
           if (opts.modality === 'text') return [];
-          const list = p.kind === 'fal' ? listFalModels : listWaveSpeedModels;
-          const models = await list({ apiKey: p.apiKey, baseUrl: p.baseUrl, forceRefresh: opts.refresh });
+          const list = p.kind === 'fal' ? listFalModels : p.kind === 'wavespeed' ? listWaveSpeedModels : listAiboomModels;
+          const models = await list({ apiKey: p.apiKey, baseUrl: p.baseUrl, forceRefresh: opts.refresh, signal: opts.signal });
           return models.map(model => ({ ...model, providerId: p.id }));
         }
         if (p.kind === 'local-video') {
@@ -1722,6 +1770,7 @@ export class ProviderService {
       const prefixKind = resolvedId.startsWith('opendesign:') ? 'opendesign-account'
         : resolvedId.startsWith('fal:') ? 'fal'
         : resolvedId.startsWith('wavespeed:') ? 'wavespeed'
+        : resolvedId.startsWith('aiboom:') ? 'aiboom'
         : undefined;
       if (providerNeedsApiKey(pinned) || (prefixKind && prefixKind !== pinned.kind)) {
         if (missingArkKey(providers, fallbackModality, rawId, pinned.id)) throw new MissingArkCredentialsError();
@@ -2065,6 +2114,26 @@ export class ProviderService {
         };
       }
     }
+    if (resolvedId.startsWith('aiboom:')) {
+      if (pinned?.kind !== 'aiboom') checkSavedKey(providers, 'aiboom');
+      const provider = pinned?.kind === 'aiboom' ? pinned : pickProvider('aiboom', 'aiboom');
+      if (!provider?.apiKey?.trim()) throw new MissingProviderCredentialsError('aiboom API key is missing.');
+      if (provider) {
+        return {
+          model: {
+            id: resolvedId,
+            name: resolvedId,
+            displayName: resolvedId,
+            providerId: provider.id,
+            providerKind: 'aiboom',
+            modality: fallbackModality,
+            categories: [],
+            costTier: 'standard',
+          },
+          provider,
+        };
+      }
+    }
 
     if (localOnly) {
       const provider = pickProvider('local-minimax-h3', 'local-video');
@@ -2098,7 +2167,7 @@ export class ProviderService {
       ) {
         const supportsModality = (() => {
           if (customProvider.kind === 'atlascloud') return true;
-          if (customProvider.kind === 'fal' || customProvider.kind === 'wavespeed') {
+          if (customProvider.kind === 'fal' || customProvider.kind === 'wavespeed' || customProvider.kind === 'aiboom') {
             return fallbackModality !== 'text';
           }
           if (customProvider.kind === 'local-video') {
@@ -2506,8 +2575,8 @@ export class ProviderService {
       const localProviderId = enabled.find((p) => p.kind === 'local-video')?.id || 'local-minimax-h3';
       return { model: rawModel, providerId: localProviderId };
     }
-    if (rawModel.startsWith('fal:') || rawModel.startsWith('wavespeed:')) {
-      const kind = rawModel.startsWith('fal:') ? 'fal' : 'wavespeed';
+    if (rawModel.startsWith('fal:') || rawModel.startsWith('wavespeed:') || rawModel.startsWith('aiboom:')) {
+      const kind = rawModel.startsWith('fal:') ? 'fal' : rawModel.startsWith('wavespeed:') ? 'wavespeed' : 'aiboom';
       const selected = providers.find(provider => provider.id === rawProviderId && provider.kind === kind);
       return { model: rawModel, providerId: selected?.id ?? kind };
     }
@@ -2964,6 +3033,30 @@ export class ProviderService {
       };
     }
 
+    if (provider.kind === 'aiboom') {
+      if (!provider.apiKey?.trim()) throw new MissingProviderCredentialsError('aiboom API key is missing.');
+      const res = await generateAiboomMedia({
+        apiKey: provider.apiKey,
+        model: model.id,
+        modality: 'image',
+        prompt: req.prompt,
+        referenceImages: req.referenceImages,
+        aspectRatio: req.aspectRatio,
+        extraParams: req.extraParams,
+        baseUrl: provider.baseUrl,
+        signal: req.signal,
+      });
+      const downloaded = await Promise.all(res.urls.map((u) => downloadMediaOutput(u, { signal: req.signal })));
+      const outputs = await saveOutputIfRequested(downloaded, req.saveToPath);
+      return {
+        modelId: model.id,
+        providerId: provider.id,
+        predictionId: res.predictionId,
+        estimatedCostUsd: 0,
+        outputs,
+      };
+    }
+
     if (provider.kind === 'local-video') {
       const res = await generateLocalImage({
         baseUrl: provider.baseUrl || DEFAULT_LOCAL_H3_URL,
@@ -3180,6 +3273,35 @@ export class ProviderService {
       };
     }
 
+    if (provider.kind === 'aiboom') {
+      if (!provider.apiKey?.trim()) throw new MissingProviderCredentialsError('aiboom API key is missing.');
+      const res = await generateAiboomMedia({
+        apiKey: provider.apiKey,
+        model: model.id,
+        modality: 'video',
+        prompt: req.prompt,
+        image: req.image,
+        lastImage: req.lastImage,
+        referenceImages: req.referenceImages,
+        audio: req.audio,
+        aspectRatio: req.aspectRatio,
+        resolution: req.resolution,
+        duration: req.duration,
+        extraParams: req.extraParams,
+        baseUrl: provider.baseUrl,
+        signal: req.signal,
+      });
+      const downloaded = await Promise.all(res.urls.map((u) => downloadMediaOutput(u, { signal: req.signal })));
+      const outputs = await saveOutputIfRequested(downloaded, req.saveToPath);
+      return {
+        modelId: model.id,
+        providerId: provider.id,
+        predictionId: res.predictionId,
+        estimatedCostUsd: 0,
+        outputs,
+      };
+    }
+
     if (provider.kind === 'local-video') {
       const res = await generateLocalVideo({
         baseUrl: provider.baseUrl || DEFAULT_LOCAL_H3_URL,
@@ -3223,7 +3345,7 @@ export class ProviderService {
     });
     currentGeneration()?.resolved(model.id, provider.id, provider.kind);
     checkProviderSupport(provider, 'audio');
-    if (provider.kind === 'fal' || provider.kind === 'wavespeed') {
+    if (provider.kind === 'fal' || provider.kind === 'wavespeed' || provider.kind === 'aiboom') {
       if (req.voice?.trim() || model.capabilities?.voiceRequired) {
         throw new ModelUnavailableError(model.id, 'Cannot verify the selected voice. 无法核实当前音色，请更换模型。');
       }
@@ -3346,6 +3468,29 @@ export class ProviderService {
         model: model.id,
         modality: 'audio',
         prompt: req.prompt,
+        extraParams: req.extraParams,
+        baseUrl: provider.baseUrl,
+        signal: req.signal,
+      });
+      const downloaded = await Promise.all(res.urls.map((u) => downloadMediaOutput(u, { signal: req.signal })));
+      const outputs = await saveOutputIfRequested(downloaded, req.saveToPath);
+      return {
+        modelId: model.id,
+        providerId: provider.id,
+        predictionId: res.predictionId,
+        estimatedCostUsd: 0,
+        outputs,
+      };
+    }
+
+    if (provider.kind === 'aiboom') {
+      if (!provider.apiKey?.trim()) throw new MissingProviderCredentialsError('aiboom API key is missing.');
+      const res = await generateAiboomMedia({
+        apiKey: provider.apiKey,
+        model: model.id,
+        modality: 'audio',
+        prompt: req.prompt,
+        duration: req.duration,
         extraParams: req.extraParams,
         baseUrl: provider.baseUrl,
         signal: req.signal,

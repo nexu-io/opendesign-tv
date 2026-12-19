@@ -6,7 +6,7 @@ type Decision = { key: string; value: string; messageId: string };
 const media = ['image', 'video', 'audio'] as const;
 const providerNames = new Map([
   ['atlascloud', 'atlascloud'], ['opendesign', 'opendesign-account'], ['opendesign-account', 'opendesign-account'],
-  ['fal', 'fal'], ['fal.ai', 'fal'], ['wavespeed', 'wavespeed'], ['wavespeedai', 'wavespeed'],
+  ['fal', 'fal'], ['fal.ai', 'fal'], ['wavespeed', 'wavespeed'], ['wavespeedai', 'wavespeed'], ['aiboom', 'aiboom'], ['aiboom.ai', 'aiboom'],
   ['openai', 'openai'], ['openrouter', 'openrouter'], ['gemini', 'gemini'], ['local-minimax-h3', 'local-minimax-h3'],
 ]);
 

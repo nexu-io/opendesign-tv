@@ -43,6 +43,7 @@ const KNOWN_PROVIDER_PREFIXES = new Set([
   'atlascloud',
   'fal',
   'wavespeed',
+  'aiboom',
   'local-video',
   'openai-compatible',
   'openrouter',

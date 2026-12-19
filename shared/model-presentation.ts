@@ -41,7 +41,7 @@ function normalizeToken(model: Pick<ModelDescriptor, 'id' | 'name' | 'displayNam
 }
 
 function bareSlug(modelId: string): string {
-  return modelId.trim().replace(/^(opendesign|fal|wavespeed):/i, '').toLowerCase();
+  return modelId.trim().replace(/^(opendesign|fal|wavespeed|aiboom):/i, '').toLowerCase();
 }
 
 export function supportsModelTransparentBackground(model?: Pick<ModelDescriptor, 'id' | 'name' | 'displayName' | 'modality'> | null): boolean {

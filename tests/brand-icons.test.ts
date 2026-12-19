@@ -33,6 +33,7 @@ test('every built-in model provider resolves to a valid brand icon asset', () =>
     { id: 'atlascloud', kind: 'atlascloud' },
     { id: 'fal', kind: 'fal' },
     { id: 'wavespeed', kind: 'wavespeed' },
+    { id: 'aiboom', kind: 'aiboom' },
     { id: 'openrouter', kind: 'openai-compatible' },
     { id: 'new-api', kind: 'openai-compatible' },
     { id: 'openai', kind: 'openai-compatible' },

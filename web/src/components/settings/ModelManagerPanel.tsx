@@ -335,6 +335,7 @@ export function ModelManagerPanel() {
                     { value: 'atlascloud', label: 'AtlasCloud' },
                     { value: 'fal', label: 'Fal.ai' },
                     { value: 'wavespeed', label: 'WaveSpeed' },
+                    { value: 'aiboom', label: 'aiboom' },
                   ]}
                 />
               </div>

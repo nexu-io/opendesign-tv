@@ -46,7 +46,7 @@ export function formatShortModelName(modelId?: string, models?: ModelDescriptor[
   if (matched?.displayName) {
     return matched.displayName.replace(/\s*·.*$/, '').trim();
   }
-  const stripped = modelId.replace(/^(opendesign|fal|wavespeed):/i, '');
+  const stripped = modelId.replace(/^(opendesign|fal|wavespeed|aiboom):/i, '');
   const parts = stripped.split('/').filter(Boolean);
   // Drop generic trailing task segment like text-to-image / image-to-video
   const meaningful =
