@@ -13,7 +13,9 @@ export function checkProviderSupport(provider: ProviderConfig, modality: ModelMo
   const trace = currentGeneration();
   if (trace && engine) trace.localEngine = engine;
   const local = providerH3Model(provider, modelId);
-  const unsupported = provider.kind === 'local-video'
+  const unsupported = provider.kind === 'imagineart'
+    ? modality === 'text' || modality === 'audio'
+    : provider.kind === 'local-video'
     ? modality === 'audio' || modality === 'text' ||
       (modality === 'image' && (engine === 'h3c' || engine === 'h3-ncnn')) ||
       Boolean(local && local.modality !== modality)

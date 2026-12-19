@@ -292,6 +292,7 @@ function resolveProviderDisplayName(
   if (providerId === 'atlascloud') return 'AtlasCloud';
   if (providerId === 'fal') return 'fal.ai';
   if (providerId === 'wavespeed') return 'WaveSpeedAI';
+  if (providerId === 'imagineart') return 'ImagineArt';
   if (providerId === 'openai') return 'OpenAI';
   if (providerId === 'openrouter') return 'OpenRouter';
   if (providerId === 'gemini') return 'Gemini';
@@ -303,7 +304,7 @@ function resolveProviderDisplayName(
 interface ExplicitByokTarget {
   providerId: string;
   provider?: ProviderConfig;
-  kind: 'atlascloud' | 'fal' | 'wavespeed' | 'ark' | 'openai-compatible' | 'unknown';
+  kind: 'atlascloud' | 'fal' | 'wavespeed' | 'imagineart' | 'ark' | 'openai-compatible' | 'unknown';
   strictProvider: boolean;
 }
 
@@ -334,6 +335,10 @@ function resolveExplicitByokTarget(params: {
     const provider = providers.find((p) => p.id === 'wavespeed' || p.kind === 'wavespeed');
     return { providerId: provider?.id ?? 'wavespeed', provider, kind: 'wavespeed', strictProvider: true };
   }
+  if (/^imagineart:/i.test(effectiveModel)) {
+    const provider = providers.find((p) => p.id === 'imagineart' || p.kind === 'imagineart');
+    return { providerId: provider?.id ?? 'imagineart', provider, kind: 'imagineart', strictProvider: true };
+  }
   // If an unpinned model already resolved to a configured BYOK relay (e.g. OPEND-7178 full relay ID), preserve it.
   if (!rawProviderId && currentModelUsesConfiguredByok) {
     return undefined;
@@ -359,6 +364,9 @@ function resolveExplicitByokTarget(params: {
     }
     if (provider?.kind === 'wavespeed' || rawProviderId === 'wavespeed') {
       return { providerId: rawProviderId, provider, kind: 'wavespeed', strictProvider: true };
+    }
+    if (provider?.kind === 'imagineart' || rawProviderId === 'imagineart') {
+      return { providerId: rawProviderId, provider, kind: 'imagineart', strictProvider: true };
     }
     if (isArkProvider(rawProviderId, provider?.baseUrl ?? '')) {
       return { providerId: rawProviderId, provider, kind: 'ark', strictProvider: true };
@@ -407,6 +415,7 @@ function formatExplicitByokReason(params: {
     target.kind === 'atlascloud' ||
     target.kind === 'fal' ||
     target.kind === 'wavespeed' ||
+    target.kind === 'imagineart' ||
     target.kind === 'ark' ||
     requiresCompatibleKey(target.providerId, provider?.baseUrl ?? '');
   const hasKey = Boolean(provider && (provider.hasApiKey || provider.apiKey?.trim()));
@@ -499,7 +508,7 @@ export function resolveMappedOpenDesignModel(params: {
   if (
     isLocalVideoModelId(modelId) ||
     isLocalCodingAgentModel(modelId, node.data.providerId) ||
-    /^(?:fal:|wavespeed:)/i.test(modelId) ||
+    /^(?:fal:|wavespeed:|imagineart:)/i.test(modelId) ||
     (node.data.providerId && !['atlascloud', 'opendesign-account'].includes(node.data.providerId)) ||
     (node.data.providerId === 'atlascloud' &&
       !modelId.startsWith('opendesign:') &&
@@ -835,7 +844,7 @@ export function evaluateNodeModelAvailability(
     currentModel &&
       currentModel.providerKind !== 'opendesign-account' &&
       currentModel.providerKind !== 'local-video' &&
-      (['atlascloud', 'fal', 'wavespeed'].includes(currentModel.providerKind) ||
+      (['atlascloud', 'fal', 'wavespeed', 'imagineart'].includes(currentModel.providerKind) ||
         (currentModel.providerKind === 'openai-compatible' &&
           (!currentModelDisabledReason || /API key/i.test(currentModelDisabledReason)) &&
           (!isByokProviderConfigured(currentModelProvider) ||
@@ -865,7 +874,7 @@ export function evaluateNodeModelAvailability(
       if (fallbackProvider.kind === 'atlascloud') {
         return { providerId: fallbackProvider.id, provider: fallbackProvider, kind: 'atlascloud', strictProvider: false };
       }
-      if (fallbackProvider.kind === 'fal' || fallbackProvider.kind === 'wavespeed') {
+      if (fallbackProvider.kind === 'fal' || fallbackProvider.kind === 'wavespeed' || fallbackProvider.kind === 'imagineart') {
         return { providerId: fallbackProvider.id, provider: fallbackProvider, kind: fallbackProvider.kind, strictProvider: true };
       }
       if (fallbackProvider.kind === 'openai-compatible') {

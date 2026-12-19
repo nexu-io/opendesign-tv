@@ -362,6 +362,7 @@ describe('OpenDesign TV CLI (opentv)', () => {
       ATLASCLOUD_API_KEY: process.env.ATLASCLOUD_API_KEY,
       FAL_API_KEY: process.env.FAL_API_KEY,
       WAVESPEED_API_KEY: process.env.WAVESPEED_API_KEY,
+      IMAGINE_API_KEY: process.env.IMAGINE_API_KEY,
       OPENAI_API_KEY: process.env.OPENAI_API_KEY,
     };
     t.after(async () => {
@@ -382,6 +383,7 @@ describe('OpenDesign TV CLI (opentv)', () => {
     delete process.env.ATLASCLOUD_API_KEY;
     delete process.env.FAL_API_KEY;
     delete process.env.WAVESPEED_API_KEY;
+    delete process.env.IMAGINE_API_KEY;
     delete process.env.OPENAI_API_KEY;
     clearOpenDesignCaches();
 

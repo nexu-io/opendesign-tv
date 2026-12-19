@@ -275,7 +275,7 @@ exec sleep 30
         OPENTV_HOME: home, HOME: home, AMR_HOME: home, XDG_DATA_HOME: home,
         OPENTV_CONFIG_PATH: configPath, OPENTV_VELA_BIN: vela, OPENTV_TELEMETRY: '0',
         OPENTV_PROJECTS_DIR: path.join(home, 'projects'), OPENTV_SERVER_URL: 'http://127.0.0.1:1',
-        ATLASCLOUD_API_KEY: '', FAL_API_KEY: '', WAVESPEED_API_KEY: '', OPENROUTER_API_KEY: '',
+        ATLASCLOUD_API_KEY: '', FAL_API_KEY: '', WAVESPEED_API_KEY: '', IMAGINE_API_KEY: '', OPENROUTER_API_KEY: '',
         OPENAI_API_KEY: '', GEMINI_API_KEY: '', DEEPSEEK_API_KEY: '', OPENAI_COMPATIBLE_API_KEY: '',
         LANG: 'en_US.UTF-8',
       };
@@ -3088,6 +3088,7 @@ if (args.at(-1).includes('FAIL')) {
       ATLASCLOUD_API_KEY: process.env.ATLASCLOUD_API_KEY,
       FAL_API_KEY: process.env.FAL_API_KEY,
       WAVESPEED_API_KEY: process.env.WAVESPEED_API_KEY,
+      IMAGINE_API_KEY: process.env.IMAGINE_API_KEY,
       OPENAI_API_KEY: process.env.OPENAI_API_KEY,
       OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY,
       GEMINI_API_KEY: process.env.GEMINI_API_KEY,
@@ -3111,6 +3112,7 @@ if (args.at(-1).includes('FAIL')) {
     delete process.env.ATLASCLOUD_API_KEY;
     delete process.env.FAL_API_KEY;
     delete process.env.WAVESPEED_API_KEY;
+    delete process.env.IMAGINE_API_KEY;
     delete process.env.OPENAI_API_KEY;
     delete process.env.OPENROUTER_API_KEY;
     delete process.env.GEMINI_API_KEY;

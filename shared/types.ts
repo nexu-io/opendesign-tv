@@ -588,6 +588,7 @@ export type ProviderKind =
   | 'openai-compatible'
   | 'fal'
   | 'wavespeed'
+  | 'imagineart'
   | 'local-video'
   | 'local-agent';
 

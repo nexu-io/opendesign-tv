@@ -96,10 +96,12 @@ function providerCoversNodeType(
   // Media-only providers (fal / wavespeed) do not support text/script/director LLM runs.
   if (
     (nodeType === 'text' || nodeType === 'script' || nodeType === 'director') &&
-    (provider.kind === 'fal' || provider.kind === 'wavespeed')
+    (provider.kind === 'fal' || provider.kind === 'wavespeed' || provider.kind === 'imagineart')
   ) {
     return false;
   }
+  // ImagineArt has no audio models either.
+  if (nodeType === 'audio' && provider.kind === 'imagineart') return false;
   return true;
 }
 
@@ -119,6 +121,7 @@ export function setupProvider(node: CanvasNode | undefined, providers: readonly 
   if (missingArkKey(providers, node.type, model, providerId)) return 'Volcengine Ark';
   if (model.startsWith('fal:')) return 'fal.ai';
   if (model.startsWith('wavespeed:')) return 'WaveSpeed';
+  if (model.startsWith('imagineart:')) return 'ImagineArt';
   if (node.type === 'video' && /^minimax\/h3/.test(model) && (!providerId || providerId === 'atlascloud')) return 'AtlasCloud';
 }
 
