@@ -284,7 +284,7 @@ export async function listCompatibleModels(opts: CatalogRequest & {
       const video = isArkVideoModel(opts.providerId, opts.baseUrl, id) ? arkVideoFeatures(id) : undefined;
       const modality = video ? 'video' : /tts|speech|audio/.test(lower) || nonSpeech.test(id)
         ? 'audio'
-        : /dall-e|image|flux|sdxl|gpt-image|(?:^|\/)(?:doubao-)?seedream(?:[-.]|$)/.test(lower)
+        : /dall-e|image|flux|sdxl|gpt-image|nano[-_]?banana|(?:^|\/)(?:doubao-)?seedream(?:[-.]|$)/.test(lower)
           ? 'image'
           : 'text';
       results.set(id, {

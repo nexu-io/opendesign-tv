@@ -178,3 +178,18 @@ for (const retry of ['automatic', 'background'] as const) {
     assert.equal(calls, 7);
   });
 }
+
+test('compatible model discovery classifies Nano Banana aliases as image models', async t => {
+  const ids = ['gemini-nano-banana-3', 'vendor/nano_banana_pro', 'nanobanana', 'gemini-2.5-flash'];
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    assert.equal(url, baseUrl + '/models');
+    return Response.json({ data: ids.map(id => ({ id })) });
+  });
+  const models = await listCompatibleModels({ providerId: 'offline-nano-banana', baseUrl });
+  assert.deepEqual(models.map(({ id, modality, categories }) => ({ id, modality, categories })), [
+    { id: ids[0], modality: 'image', categories: ['TEXT-TO-IMAGE'] },
+    { id: ids[1], modality: 'image', categories: ['TEXT-TO-IMAGE'] },
+    { id: ids[2], modality: 'image', categories: ['TEXT-TO-IMAGE'] },
+    { id: ids[3], modality: 'text', categories: ['LLM'] },
+  ]);
+});
