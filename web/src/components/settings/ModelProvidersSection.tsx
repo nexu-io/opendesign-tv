@@ -442,7 +442,7 @@ export function ModelProvidersSection() {
   const emptyMessage = !visibleModels.length && emptyModels();
 
   const isBuiltinProvider = (id: string) =>
-    ['opendesign-account', 'atlascloud', 'fal', 'wavespeed', 'openrouter', 'new-api', 'openai', 'gemini', 'deepseek', 'comfyui', 'local-minimax-h3'].includes(id);
+    ['opendesign-account', 'atlascloud', 'fal', 'wavespeed', 'pixelrouter', 'openrouter', 'new-api', 'openai', 'gemini', 'deepseek', 'comfyui', 'local-minimax-h3'].includes(id);
 
   return (
     <div className="otv-sc-split otv-sc-providers" data-testid="settings-providers-panel">

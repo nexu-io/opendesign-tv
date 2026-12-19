@@ -586,8 +586,7 @@ export type ProviderKind =
   | 'opendesign-account'
   | 'atlascloud'
   | 'openai-compatible'
-  | 'fal'
-  | 'wavespeed'
+  | 'fal' | 'wavespeed' | 'pixelrouter'
   | 'local-video'
   | 'local-agent';
 

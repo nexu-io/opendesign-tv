@@ -1,3 +1,4 @@
+import { checkPixelRouter, generate as generatePixelRouter, pixelModels } from './pixelrouter.ts';
 import { configuredModelDefaults, effectiveModelDefaults, recordModelChoices } from './model-preferences.ts';
 import { currentGeneration } from '../generation-tracking.ts';
 import type { CatalogQuery } from './catalog-query.ts';
@@ -121,7 +122,7 @@ import {
   clearOpenDesignCaches, withWorkflowAccount, hasWorkflowAccount,
   generateOpenDesignAudio, generateOpenDesignImage, generateOpenDesignText, generateOpenDesignVideo,
   validateOpenDesignSpeechVoice, recoverOpenDesignVideo,
-  type BeforeVideoDispatch, type VideoQueueStateEvent, type VideoReceipt,
+  type BeforeVideoDispatch, type VideoQueueStateEvent,
   getAccountBalanceUsd as getOpenDesignAccountBalanceUsd,
   getAccountStatus as getOpenDesignAccountStatus,
   getAgentLinkProfile as getOpenDesignAgentLinkProfile,
@@ -177,77 +178,8 @@ export interface TextGenerationResult extends AtlasTextResponse {
   estimatedCostUsd: number;
 }
 
-export interface ImageGenerationRequest {
-  beforeDispatch?: () => Promise<void>;
-  requiredProviderId?: string;
-  model?: string;
-  providerId?: string;
-  prompt: string;
-  negativePrompt?: string;
-  aspectRatio?: string;
-  resolution?: string;
-  background?: 'auto' | 'opaque' | 'transparent';
-  outscale?: number;
-  mode?: string;
-  referenceImages?: Array<string | Buffer>;
-  consistencyImagePaths?: string[];
-  extraParams?: Record<string, unknown>;
-  saveToPath?: string;
-  idempotencyKey?: string;
-  onProgress?: (status: string) => void | Promise<void>;
-  onProgressUpdate?: (progress: number, message?: string) => void;
-  signal?: AbortSignal;
-}
-
-export interface VideoGenerationRequest {
-  beforeDispatch?: BeforeVideoDispatch;
-  onDispatchRejected?: () => void;
-  onTerminalError?: (error: unknown) => void;
-  onQueueState?: (state: VideoQueueStateEvent) => Promise<void> | void;
-  requiredProviderId?: string;
-  onReceipt?: (receipt: VideoReceipt) => Promise<void>;
-  model?: string;
-  mode?: string;
-  nodeMode?: string;
-  providerId?: string;
-  prompt: string;
-  image?: string | Buffer;
-  lastImage?: string | Buffer;
-  referenceImages?: Array<string | Buffer>;
-  video?: string | Buffer;
-  audio?: string | Buffer;
-  duration?: number;
-  resolution?: string;
-  aspectRatio?: string;
-  generateAudio?: boolean;
-  extraParams?: Record<string, unknown>;
-  saveToPath?: string;
-  idempotencyKey?: string;
-  queueTicket?: number;
-  queueMaxConcurrency?: number;
-  queueAbortSignal?: AbortSignal;
-  onQueueEntered?: () => void;
-  onProgress?: (status: string) => void | Promise<void>;
-  onProgressUpdate?: (progress: number, message?: string) => void;
-  signal?: AbortSignal;
-}
-
-export interface AudioGenerationRequest {
-  beforeDispatch?: () => Promise<void>;
-  requiredProviderId?: string;
-  model?: string;
-  providerId?: string;
-  prompt: string;
-  voice?: string;
-  mode?: string;
-  audioTrackKind?: 'voiceover' | 'bgm' | 'sfx';
-  duration?: number;
-  extraParams?: Record<string, unknown>;
-  saveToPath?: string;
-  idempotencyKey?: string;
-  onProgress?: (status: string) => void | Promise<void>;
-  signal?: AbortSignal;
-}
+import type { ImageGenerationRequest, VideoGenerationRequest, AudioGenerationRequest } from './media-requests.ts';
+export type { ImageGenerationRequest, VideoGenerationRequest, AudioGenerationRequest } from './media-requests.ts';
 
 export interface ResolveModelContext {
   requireTextModel?: boolean;
@@ -325,7 +257,7 @@ const MODALITY_ZH: Record<ModelModality, string> = {
 };
 
 export function providerNeedsApiKey(provider: ProviderConfig): boolean {
-  if (provider.kind === 'atlascloud' || provider.kind === 'fal' || provider.kind === 'wavespeed') {
+  if (provider.kind === 'atlascloud' || provider.kind === 'fal' || provider.kind === 'wavespeed' || provider.kind === 'pixelrouter') {
     return !provider.apiKey?.trim();
   }
   if (provider.kind === 'openai-compatible' && requiresCompatibleKey(provider.id, provider.baseUrl)) {
@@ -640,6 +572,15 @@ function buildDefaultProviders(): ProviderConfig[] {
       updatedAt: now,
     },
     {
+      id: 'pixelrouter',
+      kind: 'pixelrouter',
+      name: 'Pixel Router',
+      enabled: false,
+      baseUrl: 'https://pixelrouter.ai',
+      notes: 'Auto routes text prompts. Sandbox keys return samples. Live caps are $0.25 per image and $2 per video.',
+      updatedAt: now,
+    },
+    {
       id: 'wavespeed',
       kind: 'wavespeed',
       name: 'WaveSpeedAI',
@@ -889,7 +830,7 @@ export class ProviderService {
 
   async listProviderDiagnostics() {
     return (await this.loadInternalProviders()).map(({ kind, enabled, apiKey, baseUrl }) => ({
-      kind: ['opendesign-account', 'atlascloud', 'openai-compatible', 'fal', 'wavespeed', 'local-video'].includes(kind)
+      kind: ['opendesign-account', 'atlascloud', 'openai-compatible', 'fal', 'wavespeed', 'pixelrouter', 'local-video'].includes(kind)
         ? kind : 'unknown',
       enabled: enabled === true,
       hasApiKey: isConfigured(apiKey),
@@ -1405,6 +1346,10 @@ export class ProviderService {
             latencyMs: Date.now() - started,
           });
         }
+      } else if (provider.kind === 'pixelrouter') {
+        if (!apiKey) throw new MissingProviderCredentialsError('Pixel Router API key is missing.');
+        await checkPixelRouter(apiKey);
+        models = pixelModels(provider.id);
       } else if (provider.kind === 'wavespeed') {
         models = await listWaveSpeedModels({
           apiKey,
@@ -1581,6 +1526,7 @@ export class ProviderService {
           });
           return annotateProviderModels(p, models);
         }
+        if (p.kind === 'pixelrouter' && p.apiKey?.trim()) return pixelModels(p.id);
         if ((p.kind === 'fal' || p.kind === 'wavespeed') && p.apiKey?.trim()) {
           if (opts.modality === 'text') return [];
           const list = p.kind === 'fal' ? listFalModels : listWaveSpeedModels;
@@ -1721,12 +1667,22 @@ export class ProviderService {
       checkProviderSupport(pinned, fallbackModality, alias?.id ?? (barePinnedId === rawId ? resolvedId : resolveModelAlias(barePinnedId)));
       const prefixKind = resolvedId.startsWith('opendesign:') ? 'opendesign-account'
         : resolvedId.startsWith('fal:') ? 'fal'
+        : resolvedId.startsWith('pixelrouter:') ? 'pixelrouter'
         : resolvedId.startsWith('wavespeed:') ? 'wavespeed'
         : undefined;
       if (providerNeedsApiKey(pinned) || (prefixKind && prefixKind !== pinned.kind)) {
         if (missingArkKey(providers, fallbackModality, rawId, pinned.id)) throw new MissingArkCredentialsError();
         throw new MissingProviderCredentialsError(`Required provider "${pinned.id}" has no credentials or conflicts with the requested model. No fallback is authorized.`);
       }
+    }
+    if (resolvedId.startsWith('pixelrouter:') || pinned?.kind === 'pixelrouter') {
+      const provider = pinned ?? enabled.find(p => p.kind === 'pixelrouter');
+      if (provider?.kind !== 'pixelrouter' || !provider.apiKey?.trim()) {
+        throw new MissingProviderCredentialsError('Enable Pixel Router and add an API key.');
+      }
+      const model = pixelModels(provider.id).find(m => m.id === resolvedId && m.modality === fallbackModality);
+      if (!model) throw new Error('Unsupported Pixel Router model or modality.');
+      return { provider, model };
     }
     const media = !localOnly && fallbackModality !== 'text' && mediaRequest(providers, fallbackModality, rawId, explicitProviderId);
     if (media) {
@@ -2506,6 +2462,7 @@ export class ProviderService {
       const localProviderId = enabled.find((p) => p.kind === 'local-video')?.id || 'local-minimax-h3';
       return { model: rawModel, providerId: localProviderId };
     }
+    if (rawModel.startsWith('pixelrouter:')) return { model: rawModel, providerId: 'pixelrouter' };
     if (rawModel.startsWith('fal:') || rawModel.startsWith('wavespeed:')) {
       const kind = rawModel.startsWith('fal:') ? 'fal' : 'wavespeed';
       const selected = providers.find(provider => provider.id === rawProviderId && provider.kind === kind);
@@ -2941,6 +2898,16 @@ export class ProviderService {
       };
     }
 
+    if (provider.kind === 'pixelrouter') {
+      if (req.referenceImages?.length) throw new Error('Pixel Router Auto requires text only.');
+      const result = await generatePixelRouter({
+        type: 'image', prompt: req.prompt, aspect_ratio: req.aspectRatio,
+      }, { key: provider.apiKey?.trim() ?? '', limit: 0.25, signal: req.signal, token: req.idempotencyKey });
+      const downloaded = await downloadMediaOutput(result.url, { signal: req.signal });
+      const outputs = await saveOutputIfRequested([downloaded], req.saveToPath);
+      return { modelId: model.id, providerId: provider.id, predictionId: result.id, estimatedCostUsd: result.costUsd, outputs };
+    }
+
     if (provider.kind === 'wavespeed') {
       if (!provider.apiKey?.trim()) throw new MissingProviderCredentialsError('WaveSpeed API key is missing.');
       const res = await generateWaveSpeedMedia({
@@ -3155,6 +3122,16 @@ export class ProviderService {
         estimatedCostUsd: 0,
         outputs,
       };
+    }
+
+    if (provider.kind === 'pixelrouter') {
+      if (req.image || req.lastImage || req.video || req.audio || req.referenceImages?.length) throw new Error('Pixel Router Auto requires text only.');
+      const result = await generatePixelRouter({
+        type: 'video', prompt: req.prompt, aspect_ratio: req.aspectRatio, duration: req.duration,
+      }, { key: provider.apiKey?.trim() ?? '', limit: 2, signal: req.signal, token: req.idempotencyKey });
+      const downloaded = await downloadMediaOutput(result.url, { signal: req.signal });
+      const outputs = await saveOutputIfRequested([downloaded], req.saveToPath);
+      return { modelId: model.id, providerId: provider.id, predictionId: result.id, estimatedCostUsd: result.costUsd, outputs };
     }
 
     if (provider.kind === 'wavespeed') {

@@ -96,7 +96,7 @@ function providerCoversNodeType(
   // Media-only providers (fal / wavespeed) do not support text/script/director LLM runs.
   if (
     (nodeType === 'text' || nodeType === 'script' || nodeType === 'director') &&
-    (provider.kind === 'fal' || provider.kind === 'wavespeed')
+    (provider.kind === 'fal' || provider.kind === 'wavespeed' || provider.kind === 'pixelrouter')
   ) {
     return false;
   }
@@ -118,6 +118,7 @@ export function setupProvider(node: CanvasNode | undefined, providers: readonly 
   const providerId = node.data.providerId?.trim() || (model.includes('/') && isArkProvider(prefix, '') ? prefix : undefined);
   if (missingArkKey(providers, node.type, model, providerId)) return 'Volcengine Ark';
   if (model.startsWith('fal:')) return 'fal.ai';
+  if (model.startsWith('pixelrouter:')) return 'Pixel Router';
   if (model.startsWith('wavespeed:')) return 'WaveSpeed';
   if (node.type === 'video' && /^minimax\/h3/.test(model) && (!providerId || providerId === 'atlascloud')) return 'AtlasCloud';
 }
