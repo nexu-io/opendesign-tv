@@ -47,7 +47,7 @@ export type ModelModality = 'text' | 'image' | 'video' | 'audio';
 
 export type CostTier = 'budget-10x' | 'standard' | 'flagship';
 
-export type AspectRatio = 'auto' | '9:16' | '16:9' | '1:1' | '4:3' | '3:4' | '3:2' | '2:3' | '21:9' | '2.39:1';
+export type AspectRatio = 'auto' | '9:16' | '16:9' | '1:1' | '4:3' | '3:4' | '3:2' | '2:3' | '5:4' | '4:5' | '2:1' | '1:2' | '21:9' | '9:21' | '2.39:1';
 
 export * from './asset-types.ts';
 

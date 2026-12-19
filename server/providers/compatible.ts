@@ -10,7 +10,7 @@ import { resolveMediaBinaries, validateMp4Buffer } from '../media/ffmpeg.ts';
 import { validateProviderMediaInput } from '../media/validate-media.ts';
 import { readErrorBody } from './error-body.ts';
 import { isArkProvider, isArkVideoModel } from '../../shared/compatible-provider.ts';
-import { arkImageFeatures, compatibleImageSpec } from '../../shared/ark-image.ts';
+import { arkImageFeatures, compatibleGptImageCapabilities, compatibleImageSpec } from '../../shared/ark-image.ts';
 import type { ModelDescriptor, ProviderTestResult } from '../../shared/types.ts';
 import { buildProviderConnectionFailure } from '../../shared/provider-errors.ts';
 import { normalizeVideoMode } from '../../shared/node-validation.ts';
@@ -260,9 +260,11 @@ export async function listCompatibleModels(opts: CatalogRequest & {
   const results = new Map<string, ModelDescriptor>();
   const ark = isArkProvider(opts.providerId, opts.baseUrl);
   for (const custom of opts.customModels ?? []) {
+    const imageCapabilities = !ark && custom.modality === 'image' ? compatibleGptImageCapabilities(custom.id) : undefined;
     results.set(custom.id, {
       ...custom,
       ...(ark && custom.modality === 'image' && arkImageFeatures(custom.id, custom)),
+      ...(imageCapabilities && { capabilities: { ...imageCapabilities, ...custom.capabilities } }),
       ...(custom.modality === 'audio' && speechFeatures(custom.id, ark, custom)),
       ...(custom.modality === 'video' && isArkVideoModel(opts.providerId, opts.baseUrl, custom.id) &&
         arkVideoFeatures(custom.id, custom)),
@@ -287,8 +289,10 @@ export async function listCompatibleModels(opts: CatalogRequest & {
         : /dall-e|image|flux|sdxl|gpt-image|(?:^|\/)(?:doubao-)?seedream(?:[-.]|$)/.test(lower)
           ? 'image'
           : 'text';
+      const imageCapabilities = !ark && modality === 'image' ? compatibleGptImageCapabilities(id) : undefined;
       results.set(id, {
         id,
+        ...(imageCapabilities && { capabilities: imageCapabilities }),
         name: id,
         displayName: id,
         providerId: opts.providerId,

@@ -1,4 +1,5 @@
 import { isArkProvider } from './compatible-provider.ts';
+import { FIXED_IMAGE_RATIOS, imageSizeForRatio } from './image-ratios.ts';
 import { canonicalizeImageMode } from './model-capabilities.ts';
 import type { ModelDescriptor } from './types.ts';
 
@@ -9,6 +10,26 @@ const sizes: Record<string, Record<string, string>> = {
   '3K': { '1:1': '3072x3072', '16:9': '4096x2304', '9:16': '2304x4096', '4:3': '3456x2592', '3:4': '2592x3456' },
   '4K': { '1:1': '4096x4096', '16:9': '5376x3024', '9:16': '3024x5376', '4:3': '4608x3456', '3:4': '3456x4608' },
 };
+
+const imageTierEdges = new Map([
+  ['1K', 1024], ['1.5K', 1536], ['2K', 2048], ['3K', 3072], ['4K', 4096],
+]);
+
+export function compatibleGptImageCapabilities(model: string) {
+  if (!/^gpt-image-2\.[56](?:-(?:flare|sunburst))?$/.test(model)) return undefined;
+  return { aspectRatios: ['auto', ...FIXED_IMAGE_RATIOS], resolutions: ['1K', '2K', '4K'] };
+}
+
+function compatibleGptImageSpec(model: string, params: { aspectRatio?: string; resolution?: string }) {
+  const ratio = params.aspectRatio?.trim() || 'auto';
+  if (ratio === 'auto' || ratio === 'adaptive' || !compatibleGptImageCapabilities(model)) return {};
+  const resolution = params.resolution?.trim().toUpperCase() || '1K';
+  const edge = imageTierEdges.get(resolution) ?? 1024;
+  // Preserve existing compatible sizes where both dimensions fit the OpenAI limit.
+  const previousSize = edge <= 2048 && FIXED_IMAGE_RATIOS.includes(ratio) ? sizes[resolution]?.[ratio] : undefined;
+  const size = previousSize || imageSizeForRatio(ratio, Math.min(edge ** 2, 8_294_400), 16, 3840);
+  return size ? { size } : { error: `${model} does not support the ${ratio} image aspect ratio.` };
+}
 
 function seedreamProfile(model: string) {
   const version = /^(?:doubao-)?seedream-(.+?)(?:-\d{6,8})?$/i.exec(model)?.[1].toLowerCase();
@@ -43,7 +64,7 @@ export function arkImageFeatures(model: string, custom?: ModelDescriptor) {
     capabilities: {
       ...custom?.capabilities, ...profile, maxInputImages, defaultResolution: profile.maxInputImages ? '2K' : '1K', strictImageSize: true,
       imageProfiles: undefined, imageEditProfiles: undefined,
-      aspectRatios: ['auto', ...Object.keys(sizes['2K'])],
+      aspectRatios: ['auto', ...(profile.maxInputImages ? FIXED_IMAGE_RATIOS : Object.keys(sizes['1K']))],
     },
   };
 }
@@ -61,7 +82,7 @@ export function compatibleImageSpec(
   if (required !== 'text-to-image' && !features?.supportedModes.includes(required)) {
     return { error: `${model} does not support image editing or upscale on this endpoint. 此渠道不支持参考编辑或高清放大。` };
   }
-  if (!ark) return {};
+  if (!ark) return compatibleGptImageSpec(model, params);
   if (required === 'text-to-image' && features && !features.supportedModes.includes(required)) {
     return { error: `${model} does not support text-to-image. 当前模型不支持文生图。` };
   }
@@ -81,7 +102,11 @@ export function compatibleImageSpec(
     return {};
   }
   const resolution = params.resolution?.trim().toUpperCase() || profile.defaultResolution;
-  const size = ratio === 'auto' ? (profile.defaultResolution === '1K' ? '1024x1024' : resolution) : sizes[resolution]?.[ratio];
+  const edge = imageTierEdges.get(resolution);
+  const size = ratio === 'auto'
+    ? (profile.defaultResolution === '1K' ? '1024x1024' : resolution)
+    : sizes[resolution]?.[ratio] ??
+      (profile.maxInputImages && edge ? imageSizeForRatio(ratio, edge ** 2, 1) : undefined);
   if (!profile.resolutions.includes(resolution) || typeof size !== 'string') {
     return { error: `Ark ${model} does not support ${ratio} ${resolution}. 请选择支持的画幅和分辨率（${profile.resolutions.join(' / ')}）。` };
   }
