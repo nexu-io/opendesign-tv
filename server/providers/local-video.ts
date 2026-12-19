@@ -325,23 +325,23 @@ export async function testLocalVideoConnection(
 
 function computeDimensions(
   aspectRatio?: string,
-  resolution?: string,
+  resolution?: string, multiple: 16 | 32 = 16,
 ): { width: number; height: number } {
   const shortSide = resolution === '480p' ? 480 : resolution === '1080p' ? 1080 : 720;
-  const round16 = (n: number) => Math.max(256, Math.round(n / 16) * 16);
+  const round = (n: number) => Math.max(256, Math.round(n / multiple) * multiple);
 
   switch (aspectRatio) {
     case '9:16':
-      return { width: round16(shortSide), height: round16((shortSide * 16) / 9) };
+      return { width: round(shortSide), height: round((shortSide * 16) / 9) };
     case '1:1':
-      return { width: round16(shortSide), height: round16(shortSide) };
+      return { width: round(shortSide), height: round(shortSide) };
     case '4:3':
-      return { width: round16((shortSide * 4) / 3), height: round16(shortSide) };
+      return { width: round((shortSide * 4) / 3), height: round(shortSide) };
     case '3:4':
-      return { width: round16(shortSide), height: round16((shortSide * 4) / 3) };
+      return { width: round(shortSide), height: round((shortSide * 4) / 3) };
     case '16:9':
     default:
-      return { width: round16((shortSide * 16) / 9), height: round16(shortSide) };
+      return { width: round((shortSide * 16) / 9), height: round(shortSide) };
   }
 }
 
@@ -1045,7 +1045,7 @@ export async function generateLocalVideo(opts: LocalVideoGenerationOptions): Pro
     return generateViaSglangVideo(opts);
   }
   if (engine === 'tela') {
-    const { width, height } = computeDimensions(opts.aspectRatio, opts.resolution);
+    const { width, height } = computeDimensions(opts.aspectRatio, opts.resolution, 32);
     return generateViaTelaVideo({
       ...opts,
       width,
@@ -1109,7 +1109,7 @@ export async function generateLocalImage(
   opts: LocalImageGenerationOptions,
 ): Promise<LocalGenerationResult> {
   const engine = detectLocalVideoEngine({ baseUrl: opts.baseUrl, notes: opts.notes });
-  const { width, height } = computeDimensions(opts.aspectRatio, opts.resolution);
+  const { width, height } = computeDimensions(opts.aspectRatio, opts.resolution, engine === 'tela' ? 32 : 16);
 
   if (engine === 'tela') {
     return generateViaTelaImage({

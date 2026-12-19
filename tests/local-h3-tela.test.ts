@@ -212,6 +212,8 @@ describe('Local MiniMax H3 BYO Tela Server Suite', () => {
     assert.equal(videoRes.outputs.length, 1);
     assert.deepEqual(videoRes.outputs[0].buffer, SYNTHETIC_MP4);
     assert.equal(captured.videoPayload?.model, checkpoints[1]);
+    // tela requires both dimensions to be multiples of 32 (720 -> 736).
+    assert.equal(captured.videoPayload?.size, '1280x736');
     assert.equal(Array.isArray(captured.videoPayload?.refs) ? captured.videoPayload.refs.length : 0, 2);
     assert.equal(deletedJobId, 'vid_tela_01');
     assert.ok(progressLog.some((line) => line.includes('50%')));
@@ -227,6 +229,7 @@ describe('Local MiniMax H3 BYO Tela Server Suite', () => {
     });
     assert.equal(captured.imagePath, '/v1/images/generations');
     assert.equal(captured.imagePayload?.model, checkpoints[2]);
+    assert.equal(captured.imagePayload?.size, '736x736');
     assert.deepEqual(t2iRes.outputs[0].buffer, SYNTHETIC_PNG);
 
     const editRes = await generateLocalImage({
